@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QSplitter,
     QStackedWidget,
     QTableWidget,
@@ -52,10 +53,10 @@ _SETTINGS_KEY = "mcp/last_agent_workspace_path"
 _DEFAULT_WORKSPACE = Path.home() / "ankiforge_agentique"
 
 _MATRIX_ROWS: list[tuple[str, str, DriftCategory, str | None]] = [
-    ("Structure", "ph.table", DriftCategory.STRUCTURE, ""),
+    ("Structure", "ph.table", DriftCategory.STRUCTURE, "AGENT.md"),
     ("Profil actif", "ph.info", DriftCategory.ACTIVE_PROFILE, ".agents/active-profile.md"),
     ("Catalogue FastMCP", "ph.magnifying-glass", DriftCategory.MCP_CATALOG, ".agents/mcp-catalog.md"),
-    ("Conventions", "ph.layout", DriftCategory.CORE_SYSTEM, ".agents/rules/ankidraft-conventions.md"),
+    ("Conventions", "ph.layout", DriftCategory.CORE_SYSTEM, ".agents/rules/ankiforge-conventions.md"),
     ("Compétences", "ph.robot", DriftCategory.SKILLS, None),
     ("Éléments utilisateur protégés", "ph.folder", DriftCategory.USER_CONTEXT, None),
 ]
@@ -343,13 +344,10 @@ class MCPWorkspaceGuideWidget(QWidget):
     def _restore_workspace_path(self) -> None:
         value = self._settings.value(_SETTINGS_KEY)
         candidate: Path | None = Path(str(value)) if value is not None and str(value) else None
-        if candidate is not None and candidate.exists():
+        if candidate is not None and candidate.exists() and candidate.resolve() != Path.home().resolve():
             self.edit_workspace_path.setText(str(candidate))
             return
-        if _DEFAULT_WORKSPACE.exists():
-            self.edit_workspace_path.setText(str(_DEFAULT_WORKSPACE))
-            return
-        self.edit_workspace_path.setText(str(Path.home()))
+        self.edit_workspace_path.setText(str(_DEFAULT_WORKSPACE))
 
     # ── Actions ─────────────────────────────────────────────────────────────
 
@@ -377,7 +375,7 @@ class MCPWorkspaceGuideWidget(QWidget):
             try:
                 report = action(path)
             except ValueError as exc:
-                show_toast(self, str(exc), level="danger")
+                show_toast(self, str(exc), level="error")
                 return None
         finally:
             QApplication.restoreOverrideCursor()
@@ -390,21 +388,64 @@ class MCPWorkspaceGuideWidget(QWidget):
         if report is None:
             return
         self._refresh_ui_state(report)
-        show_toast(self, tr("Audit terminé : %1 écart(s)", report.drift_count), level="info")
+        if not report.is_initialized:
+            show_toast(self, self.tr("Workspace non initialisé dans ce répertoire."), level="warning")
+        elif report.drift_count > 0:
+            show_toast(self, tr("Audit terminé : %1 écart(s) détecté(s).", report.drift_count), level="warning")
+        else:
+            show_toast(self, self.tr("Audit terminé : workspace conforme et synchronisé."), level="success")
 
     def _on_sync_workspace(self) -> None:
         report = self._run_service_action(self._service.sync_workspace)
         if report is None:
             return
         self._refresh_ui_state(report)
-        show_toast(self, tr("Resynchronisation terminée : %1 écart(s)", report.drift_count), level="info")
+        if report.drift_count == 0 and report.is_initialized:
+            show_toast(self, self.tr("Resynchronisation terminée : workspace conforme."), level="success")
+        else:
+            show_toast(self, tr("Resynchronisation terminée : %1 écart(s) restant(s).", report.drift_count), level="warning")
 
     def _on_init_workspace(self) -> None:
         report = self._run_service_action(self._service.initialize_workspace)
         if report is None:
             return
+
+        if not report.is_initialized:
+            reason = report.items[0].message if report.items else self.tr("Impossible d'amorcer ce répertoire.")
+            if any("force=True" in item.message for item in report.items):
+                reply = QMessageBox.question(
+                    self,
+                    self.tr("Répertoire non vide"),
+                    tr(
+                        "Le répertoire « %1 » contient déjà des fichiers sans signature AnkiDraft.\n\n"
+                        "Voulez-vous y déployer l'arborescence du workspace agentique (AGENT.md, .agents/, guides) ? "
+                        "Vos fichiers personnels existants seront conservés.",
+                        self._workspace_path(),
+                    ),
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.Yes,
+                )
+                if reply == QMessageBox.StandardButton.Yes:
+                    report = self._run_service_action(lambda p: self._service.initialize_workspace(p, force=True))
+                    if report is None:
+                        return
+                else:
+                    self._refresh_ui_state(report)
+                    show_toast(self, self.tr("Amorçage annulé : le répertoire sélectionné n'est pas vide."), level="warning")
+                    return
+            else:
+                self._refresh_ui_state(report)
+                show_toast(self, reason, level="error")
+                return
+
         self._refresh_ui_state(report)
-        show_toast(self, tr("Workspace amorcé : %1 écart(s)", report.drift_count), level="info")
+        if report.is_initialized and report.drift_count == 0:
+            show_toast(self, self.tr("Workspace agentique amorcé avec succès."), level="success")
+        elif report.is_initialized:
+            show_toast(self, tr("Workspace amorcé : %1 écart(s)", report.drift_count), level="info")
+        else:
+            reason = report.items[0].message if report.items else self.tr("Échec de l'amorçage du workspace.")
+            show_toast(self, reason, level="error")
 
     # ── Rafraîchissement de l'UI à partir d'un rapport ──────────────────────
 
@@ -491,7 +532,7 @@ class MCPWorkspaceGuideWidget(QWidget):
             return self._item_status(item) if item else (self.tr("Absent"), "danger", self.tr(".agents/mcp-catalog.md manquant"))
 
         if category == DriftCategory.CORE_SYSTEM:
-            item = items_by_path.get(".agents/rules/ankidraft-conventions.md")
+            item = items_by_path.get(".agents/rules/ankiforge-conventions.md") or items_by_path.get(".agents/rules/ankidraft-conventions.md")
             return self._item_status(item) if item else (self.tr("Absent"), "danger", self.tr("Conventions manquantes"))
 
         if category == DriftCategory.SKILLS:
@@ -523,10 +564,24 @@ class MCPWorkspaceGuideWidget(QWidget):
         if row is None:
             return
         report = self._current_report
+        item = self._find_inspector_item(report, row)
+        self._show_inspector(item, report)
+
+    def _find_inspector_item(self, report: WorkspaceDriftReport, row: int) -> DriftItem | None:
+        category = _MATRIX_ROWS[row][2]
         target = _MATRIX_ROWS[row][3]
         items_by_path = {item.relative_path: item for item in report.items}
-        item = items_by_path.get(target) if target else None
-        self._show_inspector(item, report)
+        if target and target in items_by_path:
+            return items_by_path[target]
+        if category == DriftCategory.SKILLS:
+            skill_items = [i for i in report.items if i.category == DriftCategory.SKILLS]
+            return max(skill_items, key=lambda i: _SEVERITY_RANK[i.severity]) if skill_items else None
+        if category == DriftCategory.USER_CONTEXT:
+            protected_items = [i for i in report.items if i.is_user_protected]
+            return protected_items[0] if protected_items else None
+        if category == DriftCategory.STRUCTURE and report.items:
+            return items_by_path.get("") or report.items[0]
+        return None
 
     def _show_inspector(self, item: DriftItem | None, report: WorkspaceDriftReport) -> None:
         root = Path(report.workspace_path)

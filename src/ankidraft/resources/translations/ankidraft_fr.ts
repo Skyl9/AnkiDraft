@@ -1054,7 +1054,7 @@ Le document `%1` n&apos;a pas pu être chargé.</source>
     </message>
     <message>
         <location filename="../../ui/dialogs/document_scope_dialog.py" line="+212"/>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="+544"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="+596"/>
         <source>%1 — %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5026,22 +5026,29 @@ Cette action est irréversible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="-151"/>
-        <source>Audit terminé : %1 écart(s)</source>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="-202"/>
+        <source>Audit terminé : %1 écart(s) détecté(s).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
-        <source>Resynchronisation terminée : %1 écart(s)</source>
+        <location line="+12"/>
+        <source>Resynchronisation terminée : %1 écart(s) restant(s).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+14"/>
+        <source>Le répertoire « %1 » contient déjà des fichiers sans signature AnkiDraft.
+
+Voulez-vous y déployer l&apos;arborescence du workspace agentique (AGENT.md, .agents/, guides) ? Vos fichiers personnels existants seront conservés.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+25"/>
         <source>Workspace amorcé : %1 écart(s)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+16"/>
         <source>%1 écart(s)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19563,7 +19570,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
 <context>
     <name>MCPWorkspaceGuideWidget</name>
     <message>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="-364"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="-404"/>
         <source>Espace de travail agentique</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19574,20 +19581,20 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
     </message>
     <message>
         <location line="+4"/>
-        <location line="+269"/>
+        <location line="+309"/>
         <location line="+17"/>
         <source>Non Initialisé</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-282"/>
-        <location line="+266"/>
+        <location line="-322"/>
+        <location line="+306"/>
         <location line="+85"/>
         <source>—</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-345"/>
+        <location line="-385"/>
         <source>Répertoire de travail :</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19643,13 +19650,13 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
     </message>
     <message>
         <location line="+6"/>
-        <location line="+276"/>
+        <location line="+327"/>
         <location line="+26"/>
         <source>Sélectionnez un composant dans la matrice.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-294"/>
+        <location line="-345"/>
         <source>Explication</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19664,7 +19671,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+79"/>
         <source>Sélectionner le répertoire cible du workspace</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19674,7 +19681,47 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+23"/>
+        <source>Workspace non initialisé dans ce répertoire.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Audit terminé : workspace conforme et synchronisé.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Resynchronisation terminée : workspace conforme.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Impossible d&apos;amorcer ce répertoire.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Répertoire non vide</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Amorçage annulé : le répertoire sélectionné n&apos;est pas vide.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Workspace agentique amorcé avec succès.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Échec de l&apos;amorçage du workspace.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>Aucun écart</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19775,7 +19822,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+39"/>
         <source>Aucun détail disponible.</source>
         <translation type="unfinished"></translation>
     </message>

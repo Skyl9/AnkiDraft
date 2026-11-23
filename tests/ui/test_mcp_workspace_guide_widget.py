@@ -63,10 +63,12 @@ def test_qsettings_persistence_across_instances(qtbot, ws_path: Path, service: W
 
 
 def test_qsettings_fallback_path(qtbot, service: WorkspaceSyncService) -> None:
-    """Sans chemin mémorisé, repli sur le répertoire personnel de l'utilisateur."""
+    """Sans chemin mémorisé (ou si le chemin mémorisé est la racine home), repli sur ~/ankiforge_agentique."""
     widget = MCPWorkspaceGuideWidget(service=service)
     qtbot.addWidget(widget)
-    expected = str(Path.home() / "ankiforge_agentique") if (Path.home() / "ankiforge_agentique").exists() else str(Path.home())
+    widget._settings.remove("mcp/last_agent_workspace_path")
+    widget._restore_workspace_path()
+    expected = str(Path.home() / "ankiforge_agentique")
     assert widget.edit_workspace_path.text() == expected
 
 
@@ -148,3 +150,46 @@ def test_cleanup_qt_widgets(qtbot, service: WorkspaceSyncService) -> None:
     qtbot.addWidget(widget)
     widget.edit_workspace_path.setText(str(Path.home() / ".ankidraft-test-workspaces-ui"))
     widget.btn_verify_drift.click()
+
+
+def test_init_workspace_non_empty_dir_prompts_and_forces(qtbot, ws_path: Path, service: WorkspaceSyncService) -> None:
+    """Un dossier non vide sans signature demande confirmation puis force l'amorçage."""
+    from PySide6.QtWidgets import QMessageBox
+
+    (ws_path / "notes_existantes.txt").write_text("contenu", encoding="utf-8")
+
+    widget = MCPWorkspaceGuideWidget(service=service)
+    qtbot.addWidget(widget)
+    widget.edit_workspace_path.setText(str(ws_path))
+
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes) as mock_question:
+        widget.btn_init_workspace.click()
+        mock_question.assert_called_once()
+
+    assert (ws_path / "AGENT.md").is_file()
+    assert "Synchronisé" in widget.hero_badge.text()
+    # La ligne Conventions (index 3) doit être conforme et non 'Absent'
+    assert widget.matrix.item(3, 2).text() != "Conventions manquantes"
+
+
+def test_init_workspace_ignores_ds_store_without_prompt(qtbot, ws_path: Path, service: WorkspaceSyncService) -> None:
+    """Un dossier ne contenant que .DS_Store est considéré comme vide et s'amorce directement."""
+    from PySide6.QtWidgets import QMessageBox
+
+    (ws_path / ".DS_Store").write_bytes(b"\x00\x00\x00\x01Bud1")
+
+    widget = MCPWorkspaceGuideWidget(service=service)
+    qtbot.addWidget(widget)
+    widget.edit_workspace_path.setText(str(ws_path))
+
+    with patch.object(QMessageBox, "question") as mock_question:
+        widget.btn_init_workspace.click()
+        mock_question.assert_not_called()
+
+    assert (ws_path / "AGENT.md").is_file()
+    assert "Synchronisé" in widget.hero_badge.text()
+
+    # Sélection de chaque ligne de la matrice pour vérifier l'inspecteur contextuel
+    for row_idx in range(widget.matrix.rowCount()):
+        widget.matrix.selectRow(row_idx)
+    assert widget.lbl_inspector_target.text() != ""

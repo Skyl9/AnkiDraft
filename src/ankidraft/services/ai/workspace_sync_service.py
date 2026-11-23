@@ -42,6 +42,9 @@ SYSTEM_ROOTS = ("/", "/System", "/etc", "/usr", "/bin", "/sbin")
 # Fichiers maîtres dont l'absence place l'espace de travail à l'état non initialisé.
 CORE_FILES = ("AGENT.md", ".agents/mcp-catalog.md")
 
+# Fichiers métadonnées d'OS ignorés lors du contrôle de vacuité du dossier cible.
+_IGNORED_OS_Entries = frozenset({".DS_Store", "Thumbs.db", "desktop.ini"})
+
 # Manifeste de synchronisation interne (empreinte de distribution initiale, 3-way merge).
 SYNC_MANIFEST_NAME = ".agents/.ankidraft-sync.json"
 
@@ -308,25 +311,27 @@ class WorkspaceSyncService:
         root_str = str(root)
 
         with self._lock:
-            if root.is_dir() and any(root.iterdir()):
-                has_signature = any((root / core).is_file() for core in CORE_FILES)
-                if not has_signature and not force:
-                    return WorkspaceDriftReport(
-                        workspace_path=root_str,
-                        is_initialized=False,
-                        overall_status=DriftSeverity.CRITICAL,
-                        items=[
-                            DriftItem(
-                                relative_path="",
-                                category=DriftCategory.STRUCTURE,
-                                severity=DriftSeverity.CRITICAL,
-                                message="Dossier non vide sans signature AnkiDraft ; utilisez force=True pour initialiser.",
-                            )
-                        ],
-                        active_profile_name=self.active_profile,
-                        detected_profile_name=None,
-                        drift_count=1,
-                    )
+            if root.is_dir():
+                significant_entries = [p for p in root.iterdir() if p.name not in _IGNORED_OS_Entries]
+                if significant_entries:
+                    has_signature = any((root / core).is_file() for core in CORE_FILES)
+                    if not has_signature and not force:
+                        return WorkspaceDriftReport(
+                            workspace_path=root_str,
+                            is_initialized=False,
+                            overall_status=DriftSeverity.CRITICAL,
+                            items=[
+                                DriftItem(
+                                    relative_path="",
+                                    category=DriftCategory.STRUCTURE,
+                                    severity=DriftSeverity.CRITICAL,
+                                    message="Dossier non vide sans signature AnkiDraft ; utilisez force=True pour initialiser.",
+                                )
+                            ],
+                            active_profile_name=self.active_profile,
+                            detected_profile_name=None,
+                            drift_count=1,
+                        )
 
             root.mkdir(parents=True, exist_ok=True)
 
