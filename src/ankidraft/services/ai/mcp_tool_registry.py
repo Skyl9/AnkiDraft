@@ -256,7 +256,6 @@ def _restore_latex_blocks(html: str, blocks: list[str]) -> str:
     return _LATEX_PLACEHOLDER_RE.sub(_replace, html)
 
 
-_SQL_COMMENT_RE = re.compile(r"--[^\n]*|/\*.*?\*/", re.DOTALL)
 _SQL_START_RE = re.compile(r"^\s*(SELECT|WITH)\b", re.IGNORECASE)
 _SQL_SENSITIVE_COLUMN_RE = re.compile(
     r"(api[_-]?key|secret|password|passwd|credential|bearer|auth[_-]?token|access[_-]?token|private[_-]?key)",
@@ -282,6 +281,54 @@ _SQL_AUTHORIZED_ACTIONS = frozenset(
         sqlite3.SQLITE_RECURSIVE,
     }
 )
+
+
+def _prepare_peewee_sql_query(sql_query: str) -> tuple[str, bool]:
+    """Retire les commentaires sans altérer les littéraux et repère les instructions multiples."""
+    cleaned: list[str] = []
+    separators: list[int] = []
+    index = 0
+
+    while index < len(sql_query):
+        char = sql_query[index]
+
+        if char in ("'", '"', "`", "["):
+            closing = "]" if char == "[" else char
+            cleaned.append(char)
+            index += 1
+            while index < len(sql_query):
+                quoted_char = sql_query[index]
+                cleaned.append(quoted_char)
+                index += 1
+                if quoted_char == closing:
+                    if closing != "]" and index < len(sql_query) and sql_query[index] == closing:
+                        cleaned.append(sql_query[index])
+                        index += 1
+                    else:
+                        break
+            continue
+
+        if sql_query.startswith("--", index):
+            cleaned.append(" ")
+            index += 2
+            while index < len(sql_query) and sql_query[index] != "\n":
+                index += 1
+            continue
+
+        if sql_query.startswith("/*", index):
+            cleaned.append(" ")
+            comment_end = sql_query.find("*/", index + 2)
+            index = len(sql_query) if comment_end == -1 else comment_end + 2
+            continue
+
+        if char == ";":
+            separators.append(len(cleaned))
+        cleaned.append(char)
+        index += 1
+
+    sql_clean = "".join(cleaned)
+    has_multiple_statements = len(separators) > 1 or (bool(separators) and bool(sql_clean[separators[0] + 1 :].strip()))
+    return sql_clean.strip(), has_multiple_statements
 
 
 def _sql_authorizer(action: int, arg1: str | None, arg2: str | None, db_name: str | None, source: str | None) -> int:
@@ -1715,11 +1762,11 @@ class MCPToolRegistry:
     @staticmethod
     def query_peewee(sql_query: str, limit: int = 50, offset: int = 0) -> str:
         """Exécute une requête SQL SELECT en lecture seule avec pagination (limit, offset) sur SQLite."""
-        sql_clean = _SQL_COMMENT_RE.sub(" ", sql_query).strip().rstrip(";").strip()
+        sql_clean, has_multiple_statements = _prepare_peewee_sql_query(sql_query)
 
         if not sql_clean:
             return "Erreur : requête vide."
-        if ";" in sql_clean:
+        if has_multiple_statements:
             return "Erreur : une seule instruction SQL SELECT est autorisée par mesure de sécurité."
         if not _SQL_START_RE.match(sql_clean):
             return "Erreur : Seules les requêtes SELECT (lecture seule) sont autorisées par mesure de sécurité."

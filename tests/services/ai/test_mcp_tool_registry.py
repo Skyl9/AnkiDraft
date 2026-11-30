@@ -96,9 +96,29 @@ def test_audit_deck_wozniak_aligned_on_contract(mock_db, monkeypatch):
 def test_mcp_tool_registry_query_peewee_security(mock_db):
     """Vérifie que query_peewee autorise les requêtes SELECT sécurisées et bloque les écritures ou accès sensibles."""
     DeckModel.create(name="Deck Test MCP Registry")
+    DeckModel.create(name="Deck &nbsp; entity")
+    DeckModel.create(name="Deck -&gt; entity")
     # Requête SELECT normale
     res = MCPToolRegistry.query_peewee("SELECT name FROM deckmodel;")
     assert "Deck Test MCP Registry" in res or "name" in res or "[]" in res
+
+    nbsp_result = MCPToolRegistry.query_peewee("SELECT name FROM deckmodel WHERE name LIKE '%&nbsp;%'")
+    assert "Deck &nbsp; entity" in nbsp_result
+    entity_result = MCPToolRegistry.query_peewee("SELECT name FROM deckmodel WHERE name LIKE '%-&gt;%'")
+    assert "Deck -&gt; entity" in entity_result
+
+    literal_result = MCPToolRegistry.query_peewee("SELECT '-- literal; /* still literal */' AS value")
+    assert "-- literal; /* still literal */" in literal_result
+    escaped_quote_result = MCPToolRegistry.query_peewee("SELECT 'a''; DROP TABLE notemodel' AS value")
+    assert "a'; DROP TABLE notemodel" in escaped_quote_result
+
+    commented_result = MCPToolRegistry.query_peewee("-- leading comment\nSELECT 1 /* ignored ; */")
+    assert "1" in commented_result
+    multi_statement_result = MCPToolRegistry.query_peewee("SELECT 1; DROP TABLE notemodel")
+    assert "une seule instruction SQL" in multi_statement_result
+    commented_multi_statement_result = MCPToolRegistry.query_peewee("SELECT 1; -- trailing comment\nDROP TABLE notemodel")
+    assert "une seule instruction SQL" in commented_multi_statement_result
+    assert NoteModel.select().count() == 0
 
     # Requête bloquée sur table sensible
     res_secret = MCPToolRegistry.query_peewee("SELECT * FROM llm_configs;")
