@@ -236,11 +236,20 @@ def test_process_latex_blocks_none_compiler_fallback() -> None:
     assert "x^2" in result
 
 
-def test_render_anki_card_latex_with_compiler_ready() -> None:
-    """render_anki_card remplace [latex] par une image SVG quand le compilateur est prêt."""
-    raw_html = "Formule : [latex]\\frac{1}{2}[/latex]"
-    css = ""
-    fields = {}
+@pytest.mark.parametrize(
+    ("line_breaks", "arrow"),
+    [
+        (("\n", "\n"), "->"),
+        (("<br/>", "<br />"), "-&gt;"),
+        (("<BR>", "<br>"), "-&amp;gt;"),
+    ],
+    ids=["sauts-de-ligne", "entite-html", "entite-doublement-echappee"],
+)
+def test_render_anki_card_latex_with_compiler_ready(line_breaks: tuple[str, str], arrow: str) -> None:
+    """Le compilateur reçoit le TeX du champ et le HTML environnant est conservé."""
+    first_break, second_break = line_breaks
+    latex_field = rf"[latex]\schemestart{first_break}\chemfig{{A}}\arrow{{{arrow}[\(\ce{{H+}}\)]}}{second_break}\chemfig{{B}}\schemestop[/latex]"
+    expected_snippet = "\n".join((r"\schemestart", r"\chemfig{A}\arrow{->[\(\ce{H+}\)]}", r"\chemfig{B}\schemestop"))
     note_type = _make_mock_note_type()
 
     with patch("ankidraft.utils.anki_renderer.LatexCompilerService") as mock_compiler_cls:
@@ -248,15 +257,27 @@ def test_render_anki_card_latex_with_compiler_ready() -> None:
         mock_compiler_cls.return_value = compiler_instance
 
         result = render_anki_card(
-            raw_html=raw_html,
-            css=css,
-            fields_dict=fields,
+            raw_html="{{Introduction}}<div>{{Schema}}</div>",
+            css="",
+            fields_dict={"Introduction": "<em>A -&amp;gt; B</em>", "Schema": latex_field},
             is_recto=True,
             note_type=note_type,
         )
 
-        assert '<img class="latex" src="latex-abc123.svg">' in result
-        assert "[latex]" not in result
+    compiler_instance.compile_snippet_to_media.assert_called_once_with(expected_snippet, note_type)
+    assert '<em>A -&amp;gt; B</em><div><img class="latex" src="latex-abc123.svg"></div>' in result
+    assert "af-latex-uncompiled" not in result
+
+
+def test_render_anki_card_latex_preserves_tex_alignment() -> None:
+    snippet = r"$\begin{array}{cc}0&noteworthy;\end{array}$"
+    note_type = _make_mock_note_type()
+    compiler = _make_mock_compiler()
+
+    with patch("ankidraft.utils.anki_renderer.LatexCompilerService", return_value=compiler):
+        render_anki_card("{{Formule}}", "", {"Formule": f"[latex]{snippet}[/latex]"}, note_type=note_type)
+
+    compiler.compile_snippet_to_media.assert_called_once_with(snippet, note_type)
 
 
 def test_render_anki_card_latex_without_compiler_fallback() -> None:

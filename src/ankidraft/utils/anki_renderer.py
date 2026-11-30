@@ -6,6 +6,7 @@ import logging
 import re
 from collections.abc import Mapping
 from html import escape as html_escape
+from html.entities import html5
 from typing import TYPE_CHECKING, Any
 
 from ankidraft.services.cards.latex_compiler_service import LatexCompilerService
@@ -451,7 +452,7 @@ def _process_media_references(html: str) -> str:
     return html
 
 
-def _process_latex_blocks(html: str, note_type: "NoteTypeModel | None", compiler_service: Any) -> str:
+def _process_latex_blocks(rendered_html: str, note_type: "NoteTypeModel | None", compiler_service: Any) -> str:
     """Remplace les balises [latex]...[/latex], [$]...[/$], [$$]...[/$$] par des images SVG compilées.
 
     - Si le compilateur est disponible : chaque bloc est compilé via
@@ -462,15 +463,15 @@ def _process_latex_blocks(html: str, note_type: "NoteTypeModel | None", compiler
       avec une infobulle explicative (aucun crash JS KaTeX).
 
     Args:
-        html: HTML contenant d'éventuelles balises LaTeX à compiler.
+        rendered_html: HTML contenant d'éventuelles balises LaTeX à compiler.
         note_type: NoteTypeModel fournissant latex_pre / latex_post / latex_svg.
         compiler_service: Instance de LatexCompilerService (ou None).
 
     Returns:
         HTML avec les balises LaTeX remplacées par des images ou des spans de repli.
     """
-    if not html:
-        return html
+    if not rendered_html:
+        return rendered_html
 
     compiler_ready = compiler_service is not None and note_type is not None and compiler_service.is_ready()
 
@@ -479,7 +480,16 @@ def _process_latex_blocks(html: str, note_type: "NoteTypeModel | None", compiler
         return f'<span class="af-latex-uncompiled" title="{tr("Compilation LaTeX indisponible")}">{escaped}</span>'
 
     def _compile_replace(m: re.Match[str]) -> str:
-        snippet = m.group(1).strip()
+        snippet = re.sub(r"<br\s*/?\s*>", "\n", m.group(1), flags=re.IGNORECASE)
+        # Les champs HTML existants peuvent contenir deux couches d'échappement.
+        # Exiger un nom exact et un point-virgule pour préserver les alignements TeX.
+        for _ in range(2):
+            snippet = re.sub(
+                r"&(#[0-9]+;|#[xX][0-9a-fA-F]+;|[a-zA-Z][a-zA-Z0-9]*;)",
+                lambda entity: html.unescape(entity[0]) if entity[1].startswith("#") else html5.get(entity[1], entity[0]),
+                snippet,
+            )
+        snippet = snippet.strip()
         if not compiler_ready:
             return _fallback(snippet)
         try:
@@ -488,10 +498,9 @@ def _process_latex_blocks(html: str, note_type: "NoteTypeModel | None", compiler
         except Exception:
             return _fallback(snippet)
 
-    html = re.sub(r"\[latex\](.*?)\[/latex\]", _compile_replace, html, flags=re.DOTALL | re.IGNORECASE)
-    html = re.sub(r"\[\$](.*?)\[/\$]", _compile_replace, html, flags=re.DOTALL | re.IGNORECASE)
-    html = re.sub(r"\[\$\$](.*?)\[/\$\$]", _compile_replace, html, flags=re.DOTALL | re.IGNORECASE)
-    return html
+    rendered_html = re.sub(r"\[latex\](.*?)\[/latex\]", _compile_replace, rendered_html, flags=re.DOTALL | re.IGNORECASE)
+    rendered_html = re.sub(r"\[\$](.*?)\[/\$]", _compile_replace, rendered_html, flags=re.DOTALL | re.IGNORECASE)
+    return re.sub(r"\[\$\$](.*?)\[/\$\$]", _compile_replace, rendered_html, flags=re.DOTALL | re.IGNORECASE)
 
 
 def render_anki_card(
