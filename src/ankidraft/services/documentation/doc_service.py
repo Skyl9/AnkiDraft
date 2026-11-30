@@ -7,13 +7,202 @@ import re
 import sqlite3
 import threading
 import tomllib
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
 from ankidraft.utils.paths import get_docs_path, get_user_docs_path, get_zensical_config_path
 
 logger = logging.getLogger(__name__)
+
+_SEARCH_STOPWORDS = frozenset(
+    {
+        "a",
+        "about",
+        "after",
+        "all",
+        "also",
+        "am",
+        "an",
+        "and",
+        "any",
+        "are",
+        "as",
+        "at",
+        "be",
+        "been",
+        "before",
+        "between",
+        "both",
+        "but",
+        "by",
+        "can",
+        "could",
+        "did",
+        "do",
+        "does",
+        "down",
+        "during",
+        "each",
+        "for",
+        "from",
+        "had",
+        "has",
+        "have",
+        "he",
+        "her",
+        "here",
+        "him",
+        "his",
+        "how",
+        "i",
+        "if",
+        "in",
+        "into",
+        "is",
+        "it",
+        "its",
+        "just",
+        "me",
+        "more",
+        "most",
+        "my",
+        "no",
+        "nor",
+        "not",
+        "of",
+        "off",
+        "on",
+        "once",
+        "only",
+        "or",
+        "other",
+        "our",
+        "out",
+        "over",
+        "own",
+        "same",
+        "she",
+        "should",
+        "so",
+        "some",
+        "such",
+        "than",
+        "that",
+        "the",
+        "their",
+        "them",
+        "then",
+        "there",
+        "these",
+        "they",
+        "this",
+        "those",
+        "through",
+        "to",
+        "too",
+        "under",
+        "until",
+        "up",
+        "very",
+        "was",
+        "we",
+        "were",
+        "what",
+        "when",
+        "where",
+        "which",
+        "while",
+        "who",
+        "whom",
+        "why",
+        "will",
+        "with",
+        "would",
+        "you",
+        "your",
+        "au",
+        "aux",
+        "avec",
+        "c",
+        "ce",
+        "ces",
+        "comment",
+        "d",
+        "dans",
+        "de",
+        "des",
+        "du",
+        "elle",
+        "en",
+        "et",
+        "est",
+        "eux",
+        "il",
+        "j",
+        "je",
+        "l",
+        "la",
+        "le",
+        "les",
+        "leur",
+        "lui",
+        "ma",
+        "mais",
+        "meme",
+        "mes",
+        "moi",
+        "mon",
+        "n",
+        "ne",
+        "nos",
+        "notre",
+        "nous",
+        "ou",
+        "par",
+        "pas",
+        "pour",
+        "pourquoi",
+        "qu",
+        "que",
+        "qui",
+        "sa",
+        "sans",
+        "se",
+        "ses",
+        "son",
+        "sont",
+        "sur",
+        "ta",
+        "te",
+        "tes",
+        "toi",
+        "ton",
+        "tous",
+        "tout",
+        "tu",
+        "un",
+        "une",
+        "vos",
+        "votre",
+        "vous",
+    }
+)
+_SEARCH_SYNONYM_GROUPS = (
+    frozenset({"apkg", "anki", "package", "packages", "paquet", "paquets", "deck", "decks"}),
+    frozenset({"import", "importer", "imports", "importing"}),
+    frozenset({"shortcut", "shortcuts", "raccourci", "raccourcis"}),
+    frozenset({"wozniak", "atomicite", "atomicity"}),
+    frozenset({"cloze", "trou", "trous"}),
+    frozenset({"ocr", "pdf", "marker"}),
+)
+_SEARCH_SYNONYMS = {term: group for group in _SEARCH_SYNONYM_GROUPS for term in group}
+
+
+def _normalize_search_text(text: str) -> str:
+    """Normalise la casse et les accents pour les correspondances non indexées."""
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
 
 
 def strip_yaml_frontmatter(raw_text: str) -> tuple[dict[str, str], str]:
@@ -408,12 +597,29 @@ class AppDocumentationService:
                 sections_count,
             )
 
-    def _sanitize_fts_query(self, raw_query: str) -> str:
-        """Nettoie et formate la requête pour SQLite FTS5 avec préfixe wildcard."""
+    def _sanitize_fts_query(self, raw_query: str) -> tuple[str, str]:
+        """Produit les variantes AND et OR d'une requête FTS5 enrichie."""
         tokens = re.findall(r"[\w]+", raw_query, flags=re.UNICODE)
         if not tokens:
-            return ""
-        return " ".join(f'"{tok}"*' for tok in tokens)
+            return "", ""
+
+        meaningful_tokens = [token for token in tokens if _normalize_search_text(token) not in _SEARCH_STOPWORDS]
+        if not meaningful_tokens:
+            meaningful_tokens = tokens
+
+        groups: list[str] = []
+        seen_groups: set[frozenset[str]] = set()
+        for token in meaningful_tokens:
+            normalized = _normalize_search_text(token)
+            alternatives = _SEARCH_SYNONYMS.get(normalized, frozenset({token}))
+            group_key = frozenset(alternatives)
+            if group_key in seen_groups:
+                continue
+            seen_groups.add(group_key)
+            expression = " OR ".join(f'"{alternative}"*' for alternative in sorted(alternatives))
+            groups.append(f"({expression})")
+
+        return " AND ".join(groups), " OR ".join(groups)
 
     def search(self, query: str, category: str = "", limit: int = 5) -> list[DocSearchResult]:
         """Recherche des passages pertinents dans la documentation Zensical via FTS5 BM25.
@@ -430,53 +636,49 @@ class AppDocumentationService:
         if self._db is None or not query.strip():
             return []
 
-        fts_query = self._sanitize_fts_query(query)
-        if not fts_query:
+        and_query, or_query = self._sanitize_fts_query(query)
+        if not and_query:
             return []
 
+        normalized_category = _normalize_search_text(category.strip())
         with self._db_lock:
             try:
-                if category.strip():
-                    sql = """
-                        SELECT page_path, page_title, category, section_title, anchor,
-                               snippet(app_docs_fts, 5, '**', '**', '...', 25),
-                               bm25(app_docs_fts)
-                        FROM app_docs_fts
-                        WHERE app_docs_fts MATCH ? AND category LIKE ?
-                        ORDER BY bm25(app_docs_fts)
-                        LIMIT ?
-                    """
-                    params: tuple[Any, ...] = (fts_query, f"%{category.strip()}%", limit)
-                else:
-                    sql = """
-                        SELECT page_path, page_title, category, section_title, anchor,
-                               snippet(app_docs_fts, 5, '**', '**', '...', 25),
-                               bm25(app_docs_fts)
-                        FROM app_docs_fts
-                        WHERE app_docs_fts MATCH ?
-                        ORDER BY bm25(app_docs_fts)
-                        LIMIT ?
-                    """
-                    params = (fts_query, limit)
-
-                cursor = self._db.execute(sql, params)
-                results: list[DocSearchResult] = []
-                for row in cursor.fetchall():
-                    p_path, p_title, cat, sec_title, anchor, snip, score = row
-                    ref = f"{p_path}{anchor}" if anchor else p_path
-                    results.append(
-                        DocSearchResult(
-                            page_path=p_path,
-                            page_title=p_title,
-                            category=cat,
-                            section_title=sec_title,
-                            anchor=anchor,
-                            snippet=snip,
-                            score=float(score),
-                            ref=ref,
+                sql = """
+                    SELECT page_path, page_title, category, section_title, anchor,
+                           snippet(app_docs_fts, 5, '**', '**', '...', 25),
+                           bm25(app_docs_fts, 0.0, 5.0, 2.0, 4.0, 0.0, 1.0)
+                    FROM app_docs_fts
+                    WHERE app_docs_fts MATCH ?
+                    ORDER BY bm25(app_docs_fts, 0.0, 5.0, 2.0, 4.0, 0.0, 1.0)
+                """
+                if limit == 0:
+                    return []
+                fts_queries = (and_query,) if and_query == or_query else (and_query, or_query)
+                for fts_query in fts_queries:
+                    cursor = self._db.execute(sql, (fts_query,))
+                    results: list[DocSearchResult] = []
+                    for row in cursor:
+                        p_path, p_title, cat, sec_title, anchor, snip, score = row
+                        if normalized_category and normalized_category not in _normalize_search_text(cat):
+                            continue
+                        ref = f"{p_path}{anchor}" if anchor else p_path
+                        results.append(
+                            DocSearchResult(
+                                page_path=p_path,
+                                page_title=p_title,
+                                category=cat,
+                                section_title=sec_title,
+                                anchor=anchor,
+                                snippet=snip,
+                                score=float(score),
+                                ref=ref,
+                            )
                         )
-                    )
-                return results
+                        if limit >= 0 and len(results) >= limit:
+                            break
+                    if results:
+                        return results
+                return []
 
             except Exception as e:
                 logger.error("Erreur lors de la recherche FTS doc : %s", e)
@@ -641,9 +843,6 @@ def search_app_documentation(query: str, category: str = "", limit: int = 5, sco
     """Recherche des extraits pertinents dans la documentation officielle d'AnkiDraft."""
     service = AppDocumentationService.get_instance(scope=scope)
     results = service.search(query=query, category=category, limit=limit)
-    if not results and scope == "user":
-        dev_service = AppDocumentationService.get_instance(scope="dev")
-        results = dev_service.search(query=query, category=category, limit=limit)
     if not results:
         return f"Aucun résultat trouvé dans la documentation pour la recherche : '{query}'" + (f" (catégorie: {category})" if category else "") + "."
 

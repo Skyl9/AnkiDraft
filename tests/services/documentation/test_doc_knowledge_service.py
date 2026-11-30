@@ -108,6 +108,53 @@ def test_app_doc_service_indexing_and_search(temp_docs_env: tuple[Path, Path]):
     assert len(res_none) == 0
 
 
+def test_search_understands_natural_language_and_anki_synonyms(temp_docs_env: tuple[Path, Path]) -> None:
+    docs_dir, config_file = temp_docs_env
+    (docs_dir / "features" / "import.md").write_text(
+        "# Importer un paquet Anki\n\nImport an Anki package from an apkg deck.",
+        encoding="utf-8",
+    )
+    service = AppDocumentationService(docs_dir=docs_dir, config_path=config_file)
+
+    results = service.search("comment importer un paquet anki")
+
+    assert results
+    assert results[0].page_path == "features/import.md"
+
+
+def test_search_falls_back_to_or_and_normalizes_category(temp_docs_env: tuple[Path, Path]) -> None:
+    docs_dir, config_file = temp_docs_env
+    service = AppDocumentationService(docs_dir=docs_dir, config_path=config_file)
+
+    results = service.search("unmatchedtoken react", category="FONCTIONNALITES")
+
+    assert results
+    assert all(result.category == "Fonctionnalités" for result in results)
+
+
+def test_search_preserves_all_stopwords_and_prioritizes_titles(temp_docs_env: tuple[Path, Path]) -> None:
+    docs_dir, config_file = temp_docs_env
+    (docs_dir / "features" / "title-match.md").write_text(
+        "# Mango Kiwi\n\nA brief guide.",
+        encoding="utf-8",
+    )
+    (docs_dir / "features" / "content-match.md").write_text(
+        "# General Guide\n\n## Other\n\nMango kiwi.",
+        encoding="utf-8",
+    )
+    (docs_dir / "features" / "stopwords.md").write_text(
+        "# The Guide\n\nThe and.",
+        encoding="utf-8",
+    )
+    service = AppDocumentationService(docs_dir=docs_dir, config_path=config_file)
+
+    ranked_results = service.search("mango kiwi")
+    stopword_results = service.search("the and")
+
+    assert ranked_results[0].page_path == "features/title-match.md"
+    assert any(result.page_path == "features/stopwords.md" for result in stopword_results)
+
+
 def test_get_page_content(temp_docs_env: tuple[Path, Path]):
     docs_dir, config_file = temp_docs_env
     service = AppDocumentationService(docs_dir=docs_dir, config_path=config_file)
@@ -148,7 +195,7 @@ def test_real_docs_service_singleton():
     topics = service.get_topics()
     assert len(topics) >= 20
 
-    res_fts = search_app_documentation("nuitka compilation")
+    res_fts = search_app_documentation("nuitka", scope="dev")
     assert "Résultats de recherche" in res_fts
     assert "nuitka" in res_fts.lower()
 
@@ -192,3 +239,30 @@ def test_bilingual_user_docs_and_scopes() -> None:
     # Repli transparent vers dev pour un chemin d'architecture explicite
     arch_page = read_app_doc_page("Dossier_architecture/02_architecture_technique.md", scope="user")
     assert "02_architecture_technique.md" in arch_page
+
+
+def test_search_app_documentation_keeps_user_scope_isolated(
+    temp_docs_env: tuple[Path, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    docs_dir, config_file = temp_docs_env
+    dev_docs_dir = docs_dir.parent / "dev-docs"
+    dev_docs_dir.mkdir()
+    (dev_docs_dir / "internal.md").write_text(
+        "# Internal architecture\n\nprivate_scope_marker",
+        encoding="utf-8",
+    )
+    user_service = AppDocumentationService(docs_dir=docs_dir, config_path=config_file, scope="user")
+    dev_service = AppDocumentationService(docs_dir=dev_docs_dir, config_path=config_file, scope="dev")
+    assert dev_service.search("private_scope_marker")
+
+    monkeypatch.setattr(
+        AppDocumentationService,
+        "get_instance",
+        classmethod(lambda cls, language=None, scope="user": user_service if scope == "user" else dev_service),
+    )
+
+    result = search_app_documentation("private_scope_marker", scope="user")
+
+    assert "Aucun résultat" in result
+    assert "Internal architecture" not in result
