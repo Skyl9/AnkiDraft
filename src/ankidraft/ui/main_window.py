@@ -1410,11 +1410,13 @@ class MainWindow(QMainWindow):
         from PySide6.QtWidgets import QMessageBox
 
         from ankidraft.database.seeds.demo_seed import INTRO_PROFILE_ID, get_profile_display_name, seed_intro_example_data
+        from ankidraft.services.ai.workspace_sync_service import WORKSPACE_PATH_SETTINGS_KEY, WorkspaceSyncService
         from ankidraft.services.profile_lock_service import ProfileLockService
         from ankidraft.services.profile_manager import ProfileManager
         from ankidraft.ui.layouts.layout_manager import LayoutManager
         from ankidraft.ui.widgets.profile_switch_overlay import ProfileSwitchOverlay
         from ankidraft.ui.widgets.toast import show_toast
+        from ankidraft.utils.environment import get_app_qsettings
 
         display_name = get_profile_display_name(new_profile)
 
@@ -1462,6 +1464,13 @@ class MainWindow(QMainWindow):
             seed_intro_example_data()
         self.profile_name = new_profile
         self.setWindowTitle(self._format_window_title(new_profile))
+
+        workspace_path = str(get_app_qsettings().value(WORKSPACE_PATH_SETTINGS_KEY, "") or "").strip()
+        if workspace_path:
+            try:
+                WorkspaceSyncService().sync_active_profile_pointer(workspace_path)
+            except (OSError, UnicodeError, ValueError) as exc:
+                logger.warning("Profil basculé, mais pointeur du workspace agentique non synchronisé : %s", exc)
 
         # 2. Mettre à jour le profil sur le layout actif
         if self.current_layout is not None:

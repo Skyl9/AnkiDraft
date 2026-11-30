@@ -1,3 +1,6 @@
+import shutil
+import uuid
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -5,10 +8,16 @@ from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from ankidraft.database.base import db
 from ankidraft.database.migration import run_migrations
+from ankidraft.services.ai.workspace_sync_service import (
+    _TEMPLATE_TARGETS,
+    WORKSPACE_PATH_SETTINGS_KEY,
+    WorkspaceSyncService,
+)
 from ankidraft.services.profile_manager import ProfileManager
 from ankidraft.ui.main_window import MainWindow
 from ankidraft.ui.widgets.profile_selector import ProfileSelectorDialog
 from ankidraft.ui.widgets.profile_switch_overlay import ProfileSwitchOverlay
+from ankidraft.utils.environment import get_app_qsettings
 
 pytestmark = pytest.mark.integration
 
@@ -135,14 +144,62 @@ def test_profile_selector_dialog_secondary_actions_bar(qtbot):
 
 @pytest.mark.slow
 def test_main_window_switch_profile(qtbot, mock_profiles_dir):
-    ai_mock = MagicMock()
-    window = MainWindow(ai_manager=ai_mock, profile_name="default")
-    qtbot.addWidget(window)
+    workspace = Path.home() / ".ankidraft-test-workspaces" / f"profile-switch-{uuid.uuid4().hex}"
+    workspace.mkdir(parents=True)
+    active_profile_path = workspace / ".agents" / "active-profile.md"
+    active_profile_path.parent.mkdir(parents=True)
+    service = WorkspaceSyncService(mcp_tools=[], active_profile="default")
+    active_profile_template = next(template for template, target in _TEMPLATE_TARGETS.items() if target == ".agents/active-profile.md")
+    active_profile_path.write_text(service._render(active_profile_template), encoding="utf-8")
 
-    window.switch_to_profile("test_switch")
-    assert window.profile_name == "test_switch"
-    if window.sidebar:
-        assert "test_switch" in window.sidebar.profile_name
+    protected_contents = {
+        workspace / ".agents" / "profiles" / "test_switch" / "profile-context.md": "profil 1\n",
+        workspace / ".agents" / "profiles" / "test_second" / "profile-context.md": "profil 2\n",
+        workspace / ".agents" / "rules" / "_shared_models" / "model.md": "modèle partagé\n",
+        workspace / ".agents" / "rules" / "_shared_domain" / "domain.md": "domaine partagé\n",
+    }
+    for path, content in protected_contents.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
+    settings = get_app_qsettings()
+    previous_workspace = settings.value(WORKSPACE_PATH_SETTINGS_KEY)
+    settings.setValue(WORKSPACE_PATH_SETTINGS_KEY, str(workspace))
+    ai_mock = MagicMock()
+    try:
+        window = MainWindow(ai_manager=ai_mock, profile_name="default")
+        qtbot.addWidget(window)
+
+        window.switch_to_profile("test_switch")
+        assert window.profile_name == "test_switch"
+        assert "Profil actif : test_switch" in active_profile_path.read_text(encoding="utf-8")
+        assert ".agents/profiles/test_switch/profile-context.md" in active_profile_path.read_text(encoding="utf-8")
+        if window.sidebar:
+            assert "test_switch" in window.sidebar.profile_name
+
+        window.switch_to_profile("test_second")
+        content_after_second_switch = active_profile_path.read_bytes()
+        assert b"Profil actif : test_second" in content_after_second_switch
+        assert b".agents/profiles/test_second/profile-context.md" in content_after_second_switch
+
+        automatic_sync = WorkspaceSyncService()
+        with patch.object(automatic_sync, "_introspect_mcp_tools", side_effect=AssertionError("MCP ne doit pas être chargé")):
+            automatic_sync.sync_active_profile_pointer(workspace)
+        assert active_profile_path.read_bytes() == content_after_second_switch
+        assert {path: path.read_text(encoding="utf-8") for path in protected_contents} == protected_contents
+
+        symlink_target = workspace / "symlink-target.md"
+        symlink_target.write_text("contenu utilisateur\n", encoding="utf-8")
+        active_profile_path.unlink()
+        active_profile_path.symlink_to(symlink_target)
+        WorkspaceSyncService(mcp_tools=[]).sync_active_profile_pointer(workspace)
+        assert symlink_target.read_text(encoding="utf-8") == "contenu utilisateur\n"
+    finally:
+        if previous_workspace is None:
+            settings.remove(WORKSPACE_PATH_SETTINGS_KEY)
+        else:
+            settings.setValue(WORKSPACE_PATH_SETTINGS_KEY, previous_workspace)
+        shutil.rmtree(workspace, ignore_errors=True)
 
 
 def _appliquer_toutes_les_migrations(pm: ProfileManager, profile_name: str) -> None:

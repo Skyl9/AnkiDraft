@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 )
 
 from ankidraft.services.ai.workspace_sync_service import (
+    WORKSPACE_PATH_SETTINGS_KEY,
     DriftCategory,
     DriftItem,
     DriftSeverity,
@@ -49,7 +50,7 @@ from ankidraft.utils.icon_loader import load_phosphor_icon
 
 logger = logging.getLogger(__name__)
 
-_SETTINGS_KEY = "mcp/last_agent_workspace_path"
+_SETTINGS_KEY = WORKSPACE_PATH_SETTINGS_KEY
 _DEFAULT_WORKSPACE = Path.home() / "ankiforge_agentique"
 
 _MATRIX_ROWS: list[tuple[str, str, DriftCategory, str | None]] = [

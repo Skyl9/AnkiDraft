@@ -33,6 +33,9 @@ logger = logging.getLogger(__name__)
 # Répertoire des gabarits Jinja2 de référence du workspace agentique.
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates" / "workspace"
 
+# Clé QSettings partagée par le widget de configuration et le changement de profil.
+WORKSPACE_PATH_SETTINGS_KEY = "mcp/last_agent_workspace_path"
+
 # Dossiers utilisateur sanctuarisés : jamais modifiés ni comparés aux gabarits.
 PROTECTED_DIRS = ("profiles", "_shared_models")
 
@@ -258,11 +261,11 @@ class WorkspaceSyncService:
             logger.debug("Introspection des outils MCP indisponible : %s", exc)
             return []
 
-    def _render(self, template_rel: str) -> str:
+    def _render(self, template_rel: str, *, mcp_tools: list[str] | None = None) -> str:
         template = self._jinja_env.get_template(template_rel)
         return template.render(
             active_profile=self.active_profile,
-            mcp_tools=self.mcp_tools,
+            mcp_tools=self.mcp_tools if mcp_tools is None else mcp_tools,
         )
 
     def _try_init_git(self, target_dir: Path) -> bool:
@@ -415,6 +418,25 @@ class WorkspaceSyncService:
             self._write_manifest_atomic(root, manifest_data)
 
         return self.audit_workspace(root)
+
+    def sync_active_profile_pointer(self, workspace_path: str | Path) -> bool:
+        """Met à jour uniquement le pointeur du profil dans un workspace existant."""
+        root = validate_workspace_path(workspace_path)
+        agents_dir = root / ".agents"
+        active_profile_path = agents_dir / "active-profile.md"
+
+        if not root.is_dir() or agents_dir.is_symlink() or not agents_dir.is_dir() or active_profile_path.is_symlink() or not active_profile_path.is_file():
+            return False
+
+        template_rel = self._template_for_target(".agents/active-profile.md")
+        if template_rel is None:
+            raise RuntimeError("Gabarit active-profile.md absent du workspace.")
+
+        rendered = self._render(template_rel, mcp_tools=[])
+        with self._lock:
+            if active_profile_path.read_text(encoding="utf-8") != rendered:
+                active_profile_path.write_text(rendered, encoding="utf-8")
+        return True
 
     def audit_workspace(self, workspace_path: str | Path) -> WorkspaceDriftReport:
         """Audite le workspace et retourne un :class:`WorkspaceDriftReport`.
