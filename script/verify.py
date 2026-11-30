@@ -10,7 +10,7 @@ typage, sécurité et tests pré-push du projet :
 5. mypy src/ankidraft          (Typage statique strict 100%)
 6. bandit -c pyproject.toml -r src/ (Audit sécurité statique)
 7. python script/crap.py --changed --threshold 25 (Contrôle score CRAP sur le diff Git)
-8. pytest -m "not slow"        (Tests unitaires et headless rapides < 15s)
+8. pytest -m "not slow"        (Tests hors marqueur slow avec couverture)
 
 Utilisation :
     uv run python script/verify.py             # Exécution standard fail-fast (8 étapes)
@@ -136,7 +136,7 @@ CANONICAL_STEPS: list[VerificationStep] = [
             "--cov-report=lcov:coverage/lcov.info",
             "--cov-fail-under=0",
         ],
-        description="Suite de tests rapides non-slow (< 15s) avec couverture LCOV (Pytest)",
+        description="Suite de tests hors marqueur slow avec couverture LCOV (Pytest)",
         timeout=240.0,
     ),
     VerificationStep(

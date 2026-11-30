@@ -20,7 +20,7 @@ from ankidraft.utils.region_address import (
     render_region_addresses,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.pure]
 
 
 class TestRegionScopeParsing:

@@ -18,7 +18,7 @@ from ankidraft.utils.hierarchy import (
     to_filename_safe,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.pure]
 
 
 class TestSplitHierarchy:

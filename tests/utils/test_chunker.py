@@ -6,7 +6,7 @@ from ankidraft.utils.chunker import (
     smart_chunk_text,
 )
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.pure]
 
 
 def test_protected_intervals_detection():

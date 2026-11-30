@@ -212,8 +212,16 @@ def minimal_valid_mp3_path(tmp_path: os.PathLike) -> Callable[[str], str]:
 
 
 @pytest.fixture(autouse=True)
+def _application_test_environment(request: pytest.FixtureRequest) -> None:
+    """Conserve l'isolation historique sauf pour les tests explicitement vérifiés purs."""
+    if request.node.get_closest_marker("pure") is None:
+        request.getfixturevalue("cleanup_qt_widgets")
+        request.getfixturevalue("mock_db")
+
+
+@pytest.fixture
 def mock_db():
-    """Cette base fantôme en RAM sera automatiquement utilisée pour TOUS les tests."""
+    """Isole les modèles et les préférences dans l'environnement de test."""
     # On crée une base en mémoire partagée entre threads pour supporter QThreadPool (isolée par worker xdist)
     worker_id = os.environ.get("PYTEST_XDIST_WORKER", "master")
     db_uri = f"file:memdb_test_{worker_id}?mode=memory&cache=shared"
@@ -345,7 +353,7 @@ def qapp_cls():
     return _AnkiDraftTestQApplication
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def cleanup_qt_widgets():
     """Nettoie les fenêtres et widgets Qt à la fin de chaque test."""
     yield

@@ -4,7 +4,7 @@ import pytest
 
 from ankidraft.services.ai.context_compactor import ContextCompactor
 
-pytestmark = pytest.mark.unit
+pytestmark = [pytest.mark.unit, pytest.mark.pure]
 
 
 def test_estimate_tokens_string():
