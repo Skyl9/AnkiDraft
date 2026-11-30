@@ -92,6 +92,10 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 - **Fil d'Ariane prévisionnel (de création)** : composant d'interface décomposant en temps réel les segments d'un chemin hiérarchique en cours de saisie, distinguant visuellement les conteneurs déjà existants de ceux qui seront créés à la validation.
   _Avoid_ : breadcrumb passif, prévisualisation texte, indicateur de chemin
 - **Surface documentaire** : ensemble cohérent des interactions permettant de sélectionner, importer, structurer, consulter, délimiter, indexer ou auditer un document. Une surface peut traverser plusieurs vues, widgets et dialogues.
+- **Recherche partielle de doublons** : comparaison portant sur une partie des notes du périmètre demandé. Le résultat indique le nombre de notes examinées et le total de notes distinctes du périmètre.
+  _Avoid_ : « aucun doublon dans le paquet » après un examen partiel
+- **Ambiguïté à reformuler** : deux cartes posent une question équivalente dont les réponses divergent. L’alerte invite à préciser le contexte nécessaire pour répondre.
+  _Avoid_ : doublon à fusionner sur la seule ressemblance des rectos
 - **Requête récursive de paquet (recursive deck query)** : paramètre booléen (`recursive: bool = True`) des outils MCP de consultation (`get_cards_by_deck_or_tag`, `get_notes_by_model`) qui, quand il est vrai, étend automatiquement le filtre `deck_name` à l'ensemble de la sous-arborescence (`Nom::%`). Par défaut à `True` pour correspondre à l'intuition utilisateur : interroger un paquet parent inclut sa descendance.
   _Avoid_ : include_subdecks, récursivité optionnelle, paramètre d'arborescence
 - **Paramètre `recursive` (MCP)** : nom canonique unifié pour le paramètre d'inclusion des sous-paquets dans les outils de consultation MCP, remplacé l'ancien `include_subdecks` pour cohérence avec les conventions d'API hiérarchiques (GitHub, AWS) et le vocabulaire arbre du domaine.
@@ -254,6 +258,8 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
   _Avoid_ : liste des outils, registre des fonctions, menu outils
 - **Télémétrie d'activité MCP** : espace de supervision en temps réel des invocations d'outils par les agents externes, présentant les métriques d'exécution (durée, statut, fréquence) et un inspecteur maître-détail d'arguments et de retours JSON sans blocage modal.
   _Avoid_ : logs MCP, journal d'appels, historique brut
+- **Socle commun du workspace agentique** : arborescence et compétences partagées installées lors de l’amorçage, avec un fichier `SKILL.md` par compétence. Chaque nouveau workspace reçoit ce socle et un espace vide pour son profil actif.
+  _Avoid_ : copie intégrale du workspace d’un profil existant
 - **Espace Guides & Workspaces MCP** : interface d'amorçage et de suivi des environnements de travail d'agents, permettant de générer les adaptateurs méthodologiques (`init_agent_workspace`), d'auditer la dérive de version des guides (`check_guide_version`) et de visualiser les personas MCP configurées.
   _Avoid_ : setup agents, dossier guides, onboarding mcp
 - **Vérificateur de Drift de Workspace (Workspace Drift Checker)** : moteur d'audit de conformité comparant l'arborescence d'un workspace agentique local aux gabarits canoniques Jinja2 d'AnkiForge, classifiant les anomalies par sévérité (`CRITICAL`, `DESYNC`, `OUTDATED`, `PROTECTED`), distinguant la conformité structurelle de la protection absolue du contenu utilisateur (`profiles/**`, `_shared_models/**`).
@@ -486,10 +492,6 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 - **Tutoriel interactif modulaire (`InteractiveTourController`)** : moteur de guidage réactif orienté actions réelles, structuré en un tronc commun court (« L'essentiel AnkiDraft ») suivi de modules thématiques au choix de l'utilisateur, pilotant un compagnon d'étape non bloquant synchronisé par les signaux métier Qt.
   _Avoid_ : diaporama passif sur la barre latérale, infobulle `ToolTip` bloquante, parcours linéaire imposé
 
-
-
-
-
-
-
-
+- **Voix de repli locale** : voix disponible sur la machine pour poursuivre une synthèse dans la langue demandée après un échec du moteur vocal. Le bilan du lot signale le changement de voix et les cartes dont l’audio reste à générer.
+- **Notes de version cumulées** : nouveautés et corrections livrées après la version installée, jusqu’à la version proposée incluse.
+  _Avoid_ : historique des modifications du profil
