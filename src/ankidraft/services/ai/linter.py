@@ -19,6 +19,88 @@ _LATEX_COMMAND_RE = re.compile(r"\\([a-zA-Z]+)")
 _CLOZE_RE = re.compile(r"\{\{c\d+::")
 _INTERFERENCE_SIMILARITY_THRESHOLD = 0.85
 
+_STANDARD_FRONT_FIELDS = ("Recto", "Front", "Text", "Texte", "Question")
+_TECHNICAL_FIELD_NAMES = frozenset(
+    {
+        "id",
+        "id (hidden)",
+        "image",
+        "question mask",
+        "answer mask",
+        "original mask",
+        "mask",
+        "masks",
+        "occlusion",
+        "audio",
+        "son",
+        "sound",
+    }
+)
+
+
+def _is_technical_field(field_name: str) -> bool:
+    """Retourne True si le champ correspond à une métadonnée technique ou média non textuelle."""
+    normalized = field_name.strip().lower()
+    return normalized in _TECHNICAL_FIELD_NAMES or "(hidden)" in normalized
+
+
+def _extract_schema_fields(note_type: Any) -> list[str]:
+    """Extrait la liste ordonnée des noms de champs depuis le schéma d'un modèle de note."""
+    if note_type is None:
+        return []
+    raw_schema = getattr(note_type, "fields_schema", None)
+    if not raw_schema:
+        return []
+    parsed: Any = raw_schema
+    if isinstance(raw_schema, str):
+        try:
+            parsed = json.loads(raw_schema)
+        except (json.JSONDecodeError, TypeError, ValueError):
+            return []
+    if not isinstance(parsed, list):
+        return []
+    fields: list[str] = []
+    for entry in parsed:
+        name = str(entry.get("name", "")).strip() if isinstance(entry, dict) else str(entry).strip()
+        if name:
+            fields.append(name)
+    return fields
+
+
+def resolve_audit_front(content: dict[str, Any], note_type: Any = None) -> str:
+    """Résout le premier champ texte métier non vide d'une note pour l'audit Wozniak.
+
+    Préserve les champs standard (`Recto`, `Front`, `Text`, `Texte`, `Question`),
+    puis suit l'ordre de `note_type.fields_schema` en ignorant les champs techniques
+    (`ID (hidden)`, `Image`, masques) et les valeurs vides.
+    """
+    if not isinstance(content, dict) or not content:
+        return ""
+
+    for std_key in _STANDARD_FRONT_FIELDS:
+        if std_key in content:
+            val_str = str(content[std_key])
+            if val_str.strip():
+                return val_str
+
+    for schema_field in _extract_schema_fields(note_type):
+        if _is_technical_field(schema_field):
+            continue
+        if schema_field in content:
+            val_str = str(content[schema_field])
+            if val_str.strip():
+                return val_str
+
+    for key, val in content.items():
+        if _is_technical_field(str(key)):
+            continue
+        val_str = str(val)
+        if val_str.strip():
+            return val_str
+
+    return ""
+
+
 _CATEGORY_PENALTY = {
     "cat-atomicite": 7,
     "cat-katex": 5,
@@ -147,7 +229,7 @@ class WozniakLinterEngine:
                         "id": note.id,
                         "note_type": note.note_type.name if note.note_type else "AnkiForge-Basic",
                         "tags": note.tags or "#general",
-                        "recto": content.get("Recto", content.get("Text", "")),
+                        "recto": resolve_audit_front(content, note.note_type),
                         "verso": content.get("Verso", ""),
                         "extra": content.get("Champ Annexe Extra", content.get("Extra", "")),
                     }
@@ -327,25 +409,26 @@ class WozniakLinterEngine:
     @staticmethod
     def _detect_interference_issues(notes: list[dict[str, Any]]) -> list[dict[str, Any]]:
         items: list[dict[str, Any]] = []
-        for i in range(len(notes)):
-            for j in range(i + 1, len(notes)):
-                sim = get_similarity(notes[i]["recto"], notes[j]["recto"])
+        non_empty_notes = [n for n in notes if str(n.get("recto", "")).strip()]
+        for i in range(len(non_empty_notes)):
+            for j in range(i + 1, len(non_empty_notes)):
+                sim = get_similarity(non_empty_notes[i]["recto"], non_empty_notes[j]["recto"])
                 if sim >= _INTERFERENCE_SIMILARITY_THRESHOLD:
                     items.append(
                         {
-                            "card_id": notes[j]["id"],
-                            "title": f"Cartes #{notes[i]['id']} & #{notes[j]['id']} · interférence",
+                            "card_id": non_empty_notes[j]["id"],
+                            "title": f"Cartes #{non_empty_notes[i]['id']} & #{non_empty_notes[j]['id']} · interférence",
                             "badge": "Interférence sémantique entre deux cartes",
                             "badge_color": DesignTokens.COLOR_BLUE_TEXT,
                             "schema": "interference",
-                            "original": notes[j],
+                            "original": non_empty_notes[j],
                             "proposal_summary": "PROPOSITION MCP : DESAMBIGUISER LE CONTEXTE",
                             "proposal": {
                                 "NoteType": "AnkiForge-Basic (Désambiguïsée)",
-                                "Recto": notes[j]["recto"],
-                                "Verso": notes[j]["verso"],
-                                "Champ Annexe Extra": notes[j]["extra"],
-                                "Tags": notes[j]["tags"] + " #disambiguation",
+                                "Recto": non_empty_notes[j]["recto"],
+                                "Verso": non_empty_notes[j]["verso"],
+                                "Champ Annexe Extra": non_empty_notes[j]["extra"],
+                                "Tags": non_empty_notes[j]["tags"] + " #disambiguation",
                             },
                         }
                     )

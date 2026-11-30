@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from ankidraft.services.ai.linter import WozniakLinterEngine
+from ankidraft.services.ai.linter import WozniakLinterEngine, resolve_audit_front
 
 pytestmark = pytest.mark.integration
 
@@ -121,3 +121,159 @@ def test_audit_deck_contract_exposes_score_global_and_titles():
     assert "notes_flagged" not in report
     for cat in report["categories"].values():
         assert "name" not in cat
+
+
+def test_detect_interference_ignores_empty_rectos():
+    """Des notes ayant un recto vide (ou uniquement des espaces) ne doivent pas générer de faux positifs quadratiques."""
+    notes = [_note(100 + idx, "" if idx % 2 == 0 else "   ", f"Réponse {idx}") for idx in range(10)]
+    items = WozniakLinterEngine._detect_interference_issues(notes)
+    assert items == []
+
+
+def test_resolve_audit_front_preserves_standard_and_resolves_custom_schema():
+    """resolve_audit_front préserve Recto/Front/Text et résout le premier champ métier non technique du schéma."""
+    import json
+    from types import SimpleNamespace
+
+    assert resolve_audit_front({"Recto": "Q1", "Verso": "R1"}, None) == "Q1"
+    assert resolve_audit_front({"Front": "F1", "Back": "B1"}, None) == "F1"
+    assert resolve_audit_front({"Text": "T1 {{c1::a}}"}, None) == "T1 {{c1::a}}"
+
+    custom_nt = SimpleNamespace(fields_schema=json.dumps(["Anglais", "Français"]))
+    assert resolve_audit_front({"Anglais": "ephemeral", "Français": "éphémère"}, custom_nt) == "ephemeral"
+
+    ioe_nt = SimpleNamespace(fields_schema=json.dumps(["ID (hidden)", "Image", "Header", "Footer"]))
+    assert resolve_audit_front({"ID (hidden)": "42", "Image": "<img src='a.png'>", "Header": "Schéma cœur", "Footer": ""}, ioe_nt) == "Schéma cœur"
+    assert resolve_audit_front({"ID (hidden)": "42", "Image": "<img src='a.png'>", "Header": "", "Footer": ""}, ioe_nt) == ""
+
+
+def test_audit_deck_custom_model_without_recto_no_quadratic_false_positives():
+    """Un paquet de 55 notes distinctes sans champ Recto ne doit produire aucun faux positif quadratique, tout en détectant une vraie collision."""
+    import json
+
+    from ankidraft.database.models import CardModel, DeckModel, NoteModel, NoteTypeModel, NoteVersionModel
+
+    deck = DeckModel.create(name="Prépa année 2::Anglais::Vocabulaire")
+    nt_vocab = NoteTypeModel.create(
+        name="Anglais vocabulaire",
+        fields_schema=json.dumps(["Anglais", "Français"]),
+    )
+
+    distinct_words = [
+        "aberration",
+        "brevity",
+        "cacophony",
+        "dauntless",
+        "ebullient",
+        "facetious",
+        "garrulous",
+        "halcyon",
+        "iconoclast",
+        "juxtapose",
+        "kaleidoscope",
+        "labyrinth",
+        "magnanimous",
+        "nefarious",
+        "obfuscate",
+        "palliate",
+        "quixotic",
+        "recalcitrant",
+        "sagacious",
+        "taciturn",
+        "ubiquitous",
+        "vacillate",
+        "wanderlust",
+        "xenophobia",
+        "yearning",
+        "zealous",
+        "alacrity",
+        "bellicose",
+        "candor",
+        "deleterious",
+        "ephemeral",
+        "fastidious",
+        "gregarious",
+        "harbinger",
+        "idiosyncrasy",
+        "jubilant",
+        "kinetic",
+        "laconic",
+        "malleable",
+        "nonchalant",
+        "ostentatious",
+        "paradox",
+        "quintessential",
+        "resilient",
+        "serendipity",
+        "tenacious",
+        "unanimous",
+        "veracity",
+        "whimsical",
+        "zenith",
+        "amalgamate",
+        "benevolent",
+        "clairvoyant",
+        "dichotomy",
+        "equanimity",
+    ]
+    for idx, word in enumerate(distinct_words):
+        note = NoteModel.create(note_type=nt_vocab, tags="#vocab")
+        NoteVersionModel.create(
+            note=note,
+            version_number=1,
+            content=json.dumps({"Anglais": word, "Français": f"traduction {idx}"}),
+            is_active=True,
+        )
+        CardModel.create(note=note, deck=deck, ord=0)
+
+    report = WozniakLinterEngine.audit_deck(deck_id=deck.id)
+    assert report["categories"]["cat-interference"]["count"] == 0
+    assert report["categories"]["cat-interference"]["items"] == []
+
+    # Ajout d'une vraie collision sur fields_schema[0] ("Anglais")
+    dup_note = NoteModel.create(note_type=nt_vocab, tags="#vocab")
+    NoteVersionModel.create(
+        note=dup_note,
+        version_number=1,
+        content=json.dumps({"Anglais": "aberration", "Français": "autre traduction"}),
+        is_active=True,
+    )
+    CardModel.create(note=dup_note, deck=deck, ord=0)
+
+    report_with_collision = WozniakLinterEngine.audit_deck(deck_id=deck.id)
+    assert report_with_collision["categories"]["cat-interference"]["count"] == 1
+
+
+def test_audit_deck_ioe_without_text_header_no_false_positives():
+    """Des notes Image Occlusion sans texte métier (uniquement ID (hidden) et Image) n'engendrent pas de faux positifs."""
+    import json
+
+    from ankidraft.database.models import CardModel, DeckModel, NoteModel, NoteTypeModel, NoteVersionModel
+
+    deck = DeckModel.create(name="Anatomie IOE")
+    nt_ioe = NoteTypeModel.create(
+        name="Image Occlusion Enhanced",
+        fields_schema=json.dumps(["ID (hidden)", "Image", "Header", "Question Mask", "Answer Mask", "Footer"]),
+    )
+
+    for idx in range(15):
+        note = NoteModel.create(note_type=nt_ioe, tags="#anatomie")
+        NoteVersionModel.create(
+            note=note,
+            version_number=1,
+            content=json.dumps(
+                {
+                    "ID (hidden)": f"ioe-{idx}",
+                    "Image": f"<img src='plate_{idx}.png'>",
+                    "Header": "",
+                    "Question Mask": f"<img src='q_{idx}.svg'>",
+                    "Answer Mask": f"<img src='a_{idx}.svg'>",
+                    "Footer": "",
+                }
+            ),
+            is_active=True,
+        )
+        CardModel.create(note=note, deck=deck, ord=0)
+
+    report = WozniakLinterEngine.audit_deck(deck_id=deck.id)
+    assert report["categories"]["cat-interference"]["count"] == 0
