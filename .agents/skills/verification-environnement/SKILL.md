@@ -32,7 +32,7 @@ En tant qu'**Agent de Développement opérant dans le dépôt AnkiForge**, ton r
    - *Garantie automatique* : Contrôle de style Ruff et revues.
 
 5. **Mocks obligatoires pour tout appel LLM & Réseau** :
-   - *Pourquoi* : Les tests doivent être déterministes, ultra-rapides (< 15s en fast) et autonomes. Aucun appel réel externe vers des API payantes ou locales (OpenAI, Gemini, Anthropic, Ollama) n'est toléré en test. Les fixtures pytest mockent systématiquement les réponses.
+   - *Pourquoi* : Les tests doivent être déterministes et autonomes. Aucun appel réel externe vers des API payantes ou locales (OpenAI, Gemini, Anthropic, Ollama) n'est toléré en test. Les fixtures pytest mockent systématiquement les réponses.
    - *Garantie automatique* : `ANKIFORGE_ENV=testing` + suite de tests mockés.
 
 6. **Conventions d'arborescence et anglais technique** :
@@ -116,7 +116,7 @@ En tant qu'**Agent de Développement opérant dans le dépôt AnkiForge**, ton r
     - *Garantie automatique* : Dans tout test d'audit de fuite de logs par sentinelle, filtrer explicitement sur les enregistrements du logger applicatif concerné (`[r for r in caplog.records if r.name.startswith("ankidraft.<service>")]`) ou isoler le logger Peewee (`logging.getLogger("peewee").setLevel(logging.INFO)`).
 
 27. **Principe de Parcimonie d'Exécution de la Porte Canonique (Frugalité CI/Agentique)** :
-    - *Pourquoi* : La suite pytest (> 3800 tests, ~45-90s) ne doit pas être relancée à l'aveugle sans modification de code. L'étape `crap-check` s'exécute en étape 8 après `pytest-fast` (étape 7) pour exploiter le rapport LCOV.
+    - *Pourquoi* : La suite pytest ne doit pas être relancée à l'aveugle sans modification de code. L'étape `crap-check` s'exécute en étape 8 après `pytest-fast` (étape 7) pour exploiter le rapport LCOV.
     - *Garantie automatique* : Privilégier `verify.py --no-tests` (~10s, étapes 1-6), `verify.py --crap` (< 1s), ou `--step <nom>`. Les sous-agents de revue ne doivent **jamais** relancer `verify.py` complet si l'état est déjà certifié.
 
 28. **Interdiction de `try: ... except: continue` sans logging (Règle Bandit B112 / CWE-703)** :

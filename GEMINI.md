@@ -5,7 +5,7 @@ Tu es l'**Agent Superviseur (Tech Lead / PM)** du projet AnkiDraft (Python 3.12+
 Ton rôle est d'analyser les requêtes, planifier les tâches (Plan-and-Execute), et t'appuyer sur la **Divulgation Progressive** (Progressive Disclosure) pour récupérer les connaissances techniques spécifiques avant de coder.
 
 ## 🧠 Workflow et Context Compaction
-1. **Analyse Initiale :** Décompose chaque demande en sous-tâches (UI, DB, Services, Parsing).
+1. **Analyse Initiale :** Pour une demande localisée, partir du symbole concerné. Décomposer le travail par domaine quand la demande en touche plusieurs.
 2. **JIT Retrieval (Skills) :** NE CODE PAS à l'aveugle. Lis les instructions des Skills pertinents listés ci-dessous en utilisant tes outils de lecture de fichiers.
 3. **Garde-fous :** Limite-toi à des itérations courtes. Résume systématiquement tes actions à l'utilisateur pour éviter la saturation du contexte (Context Compaction).
 
@@ -22,66 +22,77 @@ Si ta tâche touche à l'un de ces domaines, **TU DOIS** lire le fichier `.md` c
 <!-- CANONICAL:START:catalogue_skills -->
 <!-- ⚠️ BLOC AUTO-GÉNÉRÉ DEPUIS .agents/instructions/catalogue_skills.md - NE PAS MODIFIER MANUELLEMENT -->
 
-## Catalogue des Compétences Agentiques (`.agents/skills/`)
+## Compétences du dépôt
 
-Le dépôt héberge 56 compétences agentiques autonomes conformes au standard international `agentskills.io` et au principe de divulgation progressive (Progressive Disclosure à 3 niveaux).
-
-> [!IMPORTANT]
-> **Langue de communication & restitution obligatoire** : Toutes les synthèses, explications, interactions et propositions de commits adressées à l'utilisateur doivent être rédigées en **français**, même pour les compétences dont la spécification ou les déclencheurs emploient l'anglais.
+Consulter le fichier de la compétence qui correspond à la tâche. Chaque fichier décrit sa procédure et ses conditions d’emploi.
 
 ### 1. Méta & Maintenance du Dépôt
-- `mise-a-jour-metadonnees` (`.agents/skills/mise-a-jour-metadonnees/SKILL.md`) : Synchronisation des 15 fichiers de documentation et métadonnées post-feature (`GEMINI.md`, `AGENTS.md`, `DESIGN.md`, `docs/Dossier_architecture/`, etc.).
-- `gouvernance-skills` (`.agents/skills/gouvernance-skills/SKILL.md`) : Méta-gouverneur du parc de skills, audit statique (`auditer_coherence_skills.py`), détection des collisions Jaccard et grille de maturité 5 axes.
-- `session-retrospective` (`.agents/skills/session-retrospective/SKILL.md`) : Rétrospective critique de session et auto-amélioration continue du catalogue de compétences agentiques face aux dérives et erreurs constatées.
-- `documentation-zensical` (`.agents/skills/documentation-zensical/SKILL.md`) : Audit proactif, enrichissement et validation de la documentation Zensical (`uv run zensical build`).
-- `audit-ankidraft` (`.agents/skills/audit-ankidraft/SKILL.md`) : Orchestration de la batterie complète d'audits et de tests du projet avec consolidation de rapport.
-- `obsidian-vault` (`.agents/skills/obsidian-vault/SKILL.md`) : Gestionnaire du vault Obsidian (`ankiforge_obsidian/`), Kanban (`Avancement du projet.md`) et tickets en mode atomique one-shot anti-boucle.
-- `proposer-commits` (`.agents/skills/proposer-commits/SKILL.md`) : Formulation de propositions de commits atomiques conformes à Conventional Commits v1.0.0 en français (garde-fou interdisant tout commit autonome).
-- `verification-environnement` (`.agents/skills/verification-environnement/SKILL.md`) : Règles d'ingénierie préventives, interdits non négociables et exécution de la porte canonique (`script/verify.py`).
-- `revue-adr` (`.agents/skills/revue-adr/SKILL.md`) : Audit du cycle de vie, consolidation des ADRs, élimination de l'obsolescence et mise à jour des redirections dans `docs/adr/`.
+
+- `.agents/skills/mise-a-jour-metadonnees/SKILL.md`
+- `.agents/skills/gouvernance-skills/SKILL.md`
+- `.agents/skills/session-retrospective/SKILL.md`
+- `.agents/skills/documentation-zensical/SKILL.md`
+- `.agents/skills/audit-ankidraft/SKILL.md`
+- `.agents/skills/obsidian-vault/SKILL.md`
+- `.agents/skills/proposer-commits/SKILL.md`
+- `.agents/skills/verification-environnement/SKILL.md`
+- `.agents/skills/revue-adr/SKILL.md`
 
 ### 2. Socle Technique & Piliers d'Architecture
-- `peewee-expert` (`.agents/skills/peewee-expert/SKILL.md`) : Modélisation Peewee ORM, intégrité référentielle, migrations SQLite et élimination des requêtes N+1.
-- `ui-pyside6-design` (`.agents/skills/ui-pyside6-design/SKILL.md`) : Développement d'interfaces PySide6, dockings JetBrains, respect des tokens `DESIGN.md`, et internationalisation `tr()` (`ADR 0013`).
-- `ui-anti-slop` (`.agents/skills/ui-anti-slop/SKILL.md`) : Direction artistique et conception UX anti-slop, avec propositions ancrées dans le métier AnkiForge.
-- `ui-visual-polish` (`.agents/skills/ui-visual-polish/SKILL.md`) : Diagnostic et correction ciblée des défauts graphiques PySide6, avec validation des états et régressions visuelles.
-- `impeccable-pyside6` (`.agents/skills/impeccable-pyside6/SKILL.md`) : Craft UI de précision, éradication du slop Qt, regard nouvel utilisateur (first-eyes, clarify) et passes de finition chirurgicales (distill, arrange, typeset, harden, polish, quieter, bolder) selon DESIGN.md.
-- `ui-screenshot` (`.agents/skills/ui-screenshot/SKILL.md`) : Capture d'écrans haute résolution en mode headless/offscreen et inspection visuelle des vues.
-- `conception-graphisme` (`.agents/skills/conception-graphisme/SKILL.md`) : Recherche iconographique décentrée (artisans de niche et maîtres), laboratoire comparatif par écoles et fabrication vectorielle déterministe (`QPainterPath` CSG, glyphes typographiques, Gestalt).
-- `critique-design-contradictoire` (`.agents/skills/critique-design-contradictoire/SKILL.md`) : Jury contradictoire multi-experts (système/16px, anatomie OS/Bézier, métaphore/Gestalt & faux-amis du marché) poussant les icônes, logos et pages vitrines dans leurs retranchements.
-- `ingestion-multimedia` (`.agents/skills/ingestion-multimedia/SKILL.md`) : Parsing et extraction multimédia de sources brutes (Marker OCR, PDF, YouTube, audio, docx, epub) vers Markdown.
-- `rag-smart-coverage` (`.agents/skills/rag-smart-coverage/SKILL.md`) : Découpage sémantique (`ChunkingService`), vecteurs FAISS/ChromaDB et alignement déterministe de couverture (`ADR 0009` et `ADR 0010`).
-- `pipeline-dag-ia` (`.agents/skills/pipeline-dag-ia/SKILL.md`) : Moteur de DAG `PipelineOrchestrator`, 6 types d'étapes, budgets de tokens, surcharge locale `persona_override.py` et intégration MCP.
-- `modeles-cartes-jinja` (`.agents/skills/modeles-cartes-jinja/SKILL.md`) : Gabarits Jinja2/HTML/CSS de types de notes Anki, directives d'occlusion et linter des 20 règles de Piotr Wozniak.
-- `export-synchro-anki` (`.agents/skills/export-synchro-anki/SKILL.md`) : Import `.apkg`/`.colpkg` et export `.apkg`, synchronisation à IDs stables et déduplication des médias.
+
+- `.agents/skills/peewee-expert/SKILL.md`
+- `.agents/skills/ui-pyside6-design/SKILL.md`
+- `.agents/skills/ui-anti-slop/SKILL.md`
+- `.agents/skills/ui-visual-polish/SKILL.md`
+- `.agents/skills/impeccable-pyside6/SKILL.md`
+- `.agents/skills/ui-screenshot/SKILL.md`
+- `.agents/skills/conception-graphisme/SKILL.md`
+- `.agents/skills/critique-design-contradictoire/SKILL.md`
+- `.agents/skills/ingestion-multimedia/SKILL.md`
+- `.agents/skills/rag-smart-coverage/SKILL.md`
+- `.agents/skills/pipeline-dag-ia/SKILL.md`
+- `.agents/skills/modeles-cartes-jinja/SKILL.md`
+- `.agents/skills/export-synchro-anki/SKILL.md`
 
 ### 3. Audits Spécialisés Ciblés
-- `audit-dependances` (`.agents/skills/audit-dependances/SKILL.md`) : Chaîne d'approvisionnement, vulnérabilités `pip-audit`, paquets obsolètes et licences.
-- `audit-design-ui` (`.agents/skills/audit-design-ui/SKILL.md`) : Conformité au design system `DESIGN.md`, accessibilité WCAG et détection de couleurs codées en dur.
-- `audit-donnees` (`.agents/skills/audit-donnees/SKILL.md`) : Intégrité référentielle Peewee, clauses CASCADE, données orphelines et couverture des migrations.
-- `audit-ia-pipeline` (`.agents/skills/audit-ia-pipeline/SKILL.md`) : Robustesse du moteur DAG, sécurité des outils MCP, parsing JSON et suivi des budgets de tokens.
-- `audit-performance` (`.agents/skills/audit-performance/SKILL.md`) : Réactivité de la boucle d'événements Qt, délestage en workers d'arrière-plan et profils de requêtes.
-- `audit-qualite-code` (`.agents/skills/audit-qualite-code/SKILL.md`) : Typage strict `mypy`, conformité `ruff`, code mort et interdiction de `print()`.
-- `audit-securite` (`.agents/skills/audit-securite/SKILL.md`) : Audit statique Bandit, masquage des secrets et sécurité de la sandbox d'exécution.
-- `audit-tests-ci` (`.agents/skills/audit-tests-ci/SKILL.md`) : Discipline de mock des LLM, contraintes headless Qt et fiabilité des pipelines CI/CD.
-- `audit-ui-ux-holistique` (`.agents/skills/audit-ui-ux-holistique/SKILL.md`) : Audit transversal Senior UI/UX et architecture front PySide6, détection de dérive de design face à DESIGN.md et génération de tickets Obsidian.
-- `diagnostic-lacunes-collection` (`.agents/skills/diagnostic-lacunes-collection/SKILL.md`) : Audit neuro-symbolique et détection des lacunes de connaissances de la collection (Approche F, ADR 0057, 3 pathologies, décloisonnement et remédiation par Staged Bundles).
+
+- `.agents/skills/audit-dependances/SKILL.md`
+- `.agents/skills/audit-design-ui/SKILL.md`
+- `.agents/skills/audit-donnees/SKILL.md`
+- `.agents/skills/audit-ia-pipeline/SKILL.md`
+- `.agents/skills/audit-performance/SKILL.md`
+- `.agents/skills/audit-qualite-code/SKILL.md`
+- `.agents/skills/audit-securite/SKILL.md`
+- `.agents/skills/audit-tests-ci/SKILL.md`
+- `.agents/skills/audit-ui-ux-holistique/SKILL.md`
+- `.agents/skills/diagnostic-lacunes-collection/SKILL.md`
 
 ### 4. Flux d'Ingénierie Agentique (Workflow AnkiForge)
-- `ask-forge` (`.agents/skills/ask-forge/SKILL.md`) : Aiguilleur et routeur de tâches d'ingénierie articulé avec le suivi Kanban Obsidian.
-- `grill-with-docs` (`.agents/skills/grill-with-docs/SKILL.md`) : Cadrage d'architecture et interview contradictoire méthodique avec exploration de frontière de décision et traçabilité CONTEXT.md / ADRs.
-- `to-spec` (`.agents/skills/to-spec/SKILL.md`), `to-tickets` (`.agents/skills/to-tickets/SKILL.md`) : Formalisation de spécifications et découpage en tickets traçables dans le vault Obsidian.
-- `implement` (`.agents/skills/implement/SKILL.md`), `tdd` (`.agents/skills/tdd/SKILL.md`) : Réalisation pilotée par les tests (Red-Green-Refactor) liée au cycle de vie des tickets Obsidian.
-- `code-review` (`.agents/skills/code-review/SKILL.md`) : Revue de code contradictoire à deux axes (Standards du dépôt + Respect de la spécification) par sous-agents parallèles.
-- `diagnosing-bugs` (`.agents/skills/diagnosing-bugs/SKILL.md`), `triage` (`.agents/skills/triage/SKILL.md`) : Diagnostic systématique d'anomalies et qualification des retours sur le Kanban.
-- `wayfinder` (`.agents/skills/wayfinder/SKILL.md`) : Cartographie de feuilles de route et d'arbres décisionnels pour chantiers complexes.
-- `domain-modeling` (`.agents/skills/domain-modeling/SKILL.md`), `codebase-design` (`.agents/skills/codebase-design/SKILL.md`) : Modélisation du domaine (`CONTEXT.md`, ADRs) et conception de modules profonds.
-- `improve-codebase-architecture` (`.agents/skills/improve-codebase-architecture/SKILL.md`) : Analyse structurelle pour approfondir les interfaces et réduire les couplages.
-- `handoff` (`.agents/skills/handoff/SKILL.md`), `prototype` (`.agents/skills/prototype/SKILL.md`) : Compaction de contexte pour reprise de session et spikes jetables.
-- `research` (`.agents/skills/research/SKILL.md`) : Investigation documentaire et recherche adaptée au besoin (recherche web, sources primaires) sans interview prématurée `grill-with-docs`.
-- `doubt-driven-development` (`.agents/skills/doubt-driven-development/SKILL.md`), `source-driven-development` (`.agents/skills/source-driven-development/SKILL.md`) : Contre-revue contradictoire en contexte neutre et ancrage dans les documentations officielles vérifiées.
-- `resolving-merge-conflicts` (`.agents/skills/resolving-merge-conflicts/SKILL.md`), `code-simplification` (`.agents/skills/code-simplification/SKILL.md`) : Résolution d'intentions de fusion et simplification de clarté de code.
-- `wait-what` (`.agents/skills/wait-what/SKILL.md`), `writing-for-agents` (`.agents/skills/writing-for-agents/SKILL.md`), `to-questionnaire` (`.agents/skills/to-questionnaire/SKILL.md`), `setup-forge-workflow` (`.agents/skills/setup-forge-workflow/SKILL.md`) : Réparation de compréhension, rédaction de compétences, aide au choix éclairé et initialisation de workflow.
+
+- `.agents/skills/ask-forge/SKILL.md`
+- `.agents/skills/grill-with-docs/SKILL.md`
+- `.agents/skills/to-spec/SKILL.md`
+- `.agents/skills/to-tickets/SKILL.md`
+- `.agents/skills/implement/SKILL.md`
+- `.agents/skills/tdd/SKILL.md`
+- `.agents/skills/code-review/SKILL.md`
+- `.agents/skills/diagnosing-bugs/SKILL.md`
+- `.agents/skills/triage/SKILL.md`
+- `.agents/skills/wayfinder/SKILL.md`
+- `.agents/skills/domain-modeling/SKILL.md`
+- `.agents/skills/codebase-design/SKILL.md`
+- `.agents/skills/improve-codebase-architecture/SKILL.md`
+- `.agents/skills/handoff/SKILL.md`
+- `.agents/skills/prototype/SKILL.md`
+- `.agents/skills/research/SKILL.md`
+- `.agents/skills/doubt-driven-development/SKILL.md`
+- `.agents/skills/source-driven-development/SKILL.md`
+- `.agents/skills/resolving-merge-conflicts/SKILL.md`
+- `.agents/skills/code-simplification/SKILL.md`
+- `.agents/skills/wait-what/SKILL.md`
+- `.agents/skills/writing-for-agents/SKILL.md`
+- `.agents/skills/to-questionnaire/SKILL.md`
+- `.agents/skills/setup-forge-workflow/SKILL.md`
 <!-- CANONICAL:END:catalogue_skills -->
 
 <!-- CANONICAL:START:commandes -->
@@ -106,22 +117,27 @@ uv run ankidraft --smoke-test   # vérification d'intégrité binaire et de dém
 uv run ankidraft --clone-prod-to-dev # synchroniser la base prod vers dev pour investigation
 ```
 
-### Exécution des Tests
+### Choisir une vérification
+
+Pour une modification locale, cibler le fichier ou le cas concerné. Le lancement local est séquentiel, y compris au pré-push. Le parallélisme se demande explicitement avec `-n N`. Un filtre par marqueur collecte encore tout le périmètre fourni.
+
 ```bash
-uv run pytest                   # suite complète de tests (headless Qt via pytest-qt)
-uv run pytest -m "not slow"     # suite rapide pré-push (< 15s)
-uv run pytest -m unit           # tests unitaires purs et algorithmiques (< 2s, sans base ni Qt)
-uv run pytest -m integration    # tests d'intégration base de données Peewee et services
-uv run pytest -m ui             # tests headless PySide6 (widgets, signaux, formulaires)
 uv run pytest tests/path/test_file.py::TestClass::test_method
+uv run pytest -m unit           # catégorie unitaire
+uv run pytest -m integration    # intégration
+uv run pytest -m ui             # interface Qt
+uv run pytest -m "not slow"     # sélection du pré-push
+uv run pytest                   # suite complète
 ```
+
+Le marqueur complémentaire `pure` dispense du montage SQLite et du nettoyage Qt automatiques. Le réserver aux tests dont les dépendances ont été vérifiées.
 
 ### Porte de Vérification Canonique Unique (Verification Gate)
 La commande canonique unique `script/verify.py` applique séquentiellement l'ensemble des garde-fous de qualité avant tout push :
 ```bash
 uv run python script/verify.py              # chaîne canonique (8 étapes) : drift, shortcuts, ruff, format, mypy, bandit, pytest fast (cov LCOV), crap check
 uv run python script/verify.py --fix        # auto-correction (instructions, formatage et fix ruff) avant contrôle
-uv run python script/verify.py --no-tests   # chaîne statique rapide (étapes 1-6, sans pytest ni crap) sous le principe de parcimonie (~10s)
+uv run python script/verify.py --no-tests   # chaîne statique rapide (étapes 1-6, sans pytest ni crap)
 uv run python script/verify.py --crap       # contrôle ciblé du score CRAP seul sur le diff via le rapport LCOV existant (< 1s)
 uv run python script/verify.py --step <nom> # exécution d'une étape ciblée (ex: --step mypy, --step crap)
 uv run python script/verify.py --all-tests  # exécution avec la totalité des tests (sans filtre slow)
@@ -206,10 +222,8 @@ L'agent ne doit **JAMAIS** exécuter de `git commit` ou `git push` de manière a
 - **Orientation aval conditionnelle** : Ce n'est qu'une fois la documentation existante amenée, synthétisée et validée avec l'utilisateur qu'il convient d'orienter la suite (ex. arbitrage d'architecture via `/grill-with-docs`, spécification via `/to-spec`, ou spike via `/prototype`).
 
 ### 10. Principe de Parcimonie d'Exécution de la Porte de Vérification (`verify.py`)
-- **Frugalité d'exécution** : Interdiction formelle de relancer `script/verify.py` complet ou la suite pytest à l'aveugle lorsqu'aucune modification de code n'a eu lieu depuis la dernière exécution certifiée.
-- **Positionnement de CRAP après Pytest** : Le calcul du score CRAP ($CC^2 \times (1 - cov)^3 + CC$) s'exécute en étape 8, immédiatement après `pytest-fast` (étape 7), car il exploite le rapport de couverture LCOV (`coverage/lcov.info`) généré par les tests.
-- **Discipline des sous-agents de revue** : Les sous-agents de code-review ne doivent **JAMAIS** ré-exécuter un `verify.py` complet incluant pytest si la porte a déjà été validée sur le diff en cours. Ils doivent s'appuyer sur le statut certifié ou employer des contrôles ciblés (`uv run python script/verify.py --no-tests` pour les étapes statiques 1-6 en < 10s, `uv run python script/verify.py --crap` pour le diff CRAP seul en < 1s, ou un test unitaire ciblé).
-- **Développement itératif ciblé** : Pendant les phases de diagnostic, TDD ou retouches ponctuelles, cibler précisément les tests modifiés (`pytest tests/path/test_xxx.py`) et valider l'intégrité statique via `verify.py --no-tests` sans brûler les ~45s de la suite pytest complète à chaque micro-itération.
+- Pour une tâche locale, chercher le symbole ou le fichier concerné et lire le code voisin. Élargir aux appelants, aux tests ou à une décision d’architecture lorsqu’une question concrète reste ouverte. Arrêter l’exploration dès que le changement et son contrôle sont identifiés.
+- En itération, choisir le test ciblé ou le contrôle statique pertinent. Si pytest est exclu, utiliser une vérification statique adaptée. La porte complète au pré-push produit le rapport LCOV utilisé par CRAP. Réutiliser un résultat déjà validé sur le même diff.
 
 ### 11. Déclencheur Automatique de Doute Pré-Implémentation (`doubt-driven-development`)
 - **Éradication des suppositions de mémoire** : Tout plan d'implémentation doit reposer sur des faits prouvés par lecture physique directe des sources (`read_file`, schéma SQLite Peewee, AST, doc officielle), jamais sur des présomptions de mémoire.

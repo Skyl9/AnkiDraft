@@ -11,7 +11,7 @@ En tant qu'**Auditeur QA & CI/CD**, tu évalues la discipline de test (isolation
 
 - `GEMINI.md` règle 20 : pyramide de tests (unitaires purs < 10 ms, intégration BDD en mémoire partagée, UI pytest-qt headless), IA 100 % mockées, couverture CODEVIS ≥ 70 %, pré-push test+mypy.
 - `AGENTS.md` : « Testing Constraints » (tous LLM mockés, `QT_QPA_PLATFORM=offscreen`, `QTWEBENGINE_DISABLE_SANDBOX`, fixture `mock_db`, nettoyage widgets Qt), commandes qualité.
-- `pytest.ini` (xdist `-n auto`, `timeout=30.0`, `timeout_method=thread`), `tests/conftest.py`, `.pre-commit-config.yaml`, `.github/workflows/` (`ci.yml`, `docs.yml`, `nightly.yml`, `release.yml`).
+- `pytest.ini` (exécution séquentielle par défaut, `timeout=30.0`, `timeout_method=thread`), `tests/conftest.py`, `.pre-commit-config.yaml`, `.github/workflows/` (`ci.yml`, `docs.yml`, `nightly.yml`, `release.yml`).
 
 ## 2. Commandes d'Investigation
 

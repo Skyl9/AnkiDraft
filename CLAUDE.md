@@ -24,22 +24,27 @@ uv run ankidraft --smoke-test   # vérification d'intégrité binaire et de dém
 uv run ankidraft --clone-prod-to-dev # synchroniser la base prod vers dev pour investigation
 ```
 
-### Exécution des Tests
+### Choisir une vérification
+
+Pour une modification locale, cibler le fichier ou le cas concerné. Le lancement local est séquentiel, y compris au pré-push. Le parallélisme se demande explicitement avec `-n N`. Un filtre par marqueur collecte encore tout le périmètre fourni.
+
 ```bash
-uv run pytest                   # suite complète de tests (headless Qt via pytest-qt)
-uv run pytest -m "not slow"     # suite rapide pré-push (< 15s)
-uv run pytest -m unit           # tests unitaires purs et algorithmiques (< 2s, sans base ni Qt)
-uv run pytest -m integration    # tests d'intégration base de données Peewee et services
-uv run pytest -m ui             # tests headless PySide6 (widgets, signaux, formulaires)
 uv run pytest tests/path/test_file.py::TestClass::test_method
+uv run pytest -m unit           # catégorie unitaire
+uv run pytest -m integration    # intégration
+uv run pytest -m ui             # interface Qt
+uv run pytest -m "not slow"     # sélection du pré-push
+uv run pytest                   # suite complète
 ```
+
+Le marqueur complémentaire `pure` dispense du montage SQLite et du nettoyage Qt automatiques. Le réserver aux tests dont les dépendances ont été vérifiées.
 
 ### Porte de Vérification Canonique Unique (Verification Gate)
 La commande canonique unique `script/verify.py` applique séquentiellement l'ensemble des garde-fous de qualité avant tout push :
 ```bash
 uv run python script/verify.py              # chaîne canonique (8 étapes) : drift, shortcuts, ruff, format, mypy, bandit, pytest fast (cov LCOV), crap check
 uv run python script/verify.py --fix        # auto-correction (instructions, formatage et fix ruff) avant contrôle
-uv run python script/verify.py --no-tests   # chaîne statique rapide (étapes 1-6, sans pytest ni crap) sous le principe de parcimonie (~10s)
+uv run python script/verify.py --no-tests   # chaîne statique rapide (étapes 1-6, sans pytest ni crap)
 uv run python script/verify.py --crap       # contrôle ciblé du score CRAP seul sur le diff via le rapport LCOV existant (< 1s)
 uv run python script/verify.py --step <nom> # exécution d'une étape ciblée (ex: --step mypy, --step crap)
 uv run python script/verify.py --all-tests  # exécution avec la totalité des tests (sans filtre slow)
@@ -124,10 +129,8 @@ L'agent ne doit **JAMAIS** exécuter de `git commit` ou `git push` de manière a
 - **Orientation aval conditionnelle** : Ce n'est qu'une fois la documentation existante amenée, synthétisée et validée avec l'utilisateur qu'il convient d'orienter la suite (ex. arbitrage d'architecture via `/grill-with-docs`, spécification via `/to-spec`, ou spike via `/prototype`).
 
 ### 10. Principe de Parcimonie d'Exécution de la Porte de Vérification (`verify.py`)
-- **Frugalité d'exécution** : Interdiction formelle de relancer `script/verify.py` complet ou la suite pytest à l'aveugle lorsqu'aucune modification de code n'a eu lieu depuis la dernière exécution certifiée.
-- **Positionnement de CRAP après Pytest** : Le calcul du score CRAP ($CC^2 \times (1 - cov)^3 + CC$) s'exécute en étape 8, immédiatement après `pytest-fast` (étape 7), car il exploite le rapport de couverture LCOV (`coverage/lcov.info`) généré par les tests.
-- **Discipline des sous-agents de revue** : Les sous-agents de code-review ne doivent **JAMAIS** ré-exécuter un `verify.py` complet incluant pytest si la porte a déjà été validée sur le diff en cours. Ils doivent s'appuyer sur le statut certifié ou employer des contrôles ciblés (`uv run python script/verify.py --no-tests` pour les étapes statiques 1-6 en < 10s, `uv run python script/verify.py --crap` pour le diff CRAP seul en < 1s, ou un test unitaire ciblé).
-- **Développement itératif ciblé** : Pendant les phases de diagnostic, TDD ou retouches ponctuelles, cibler précisément les tests modifiés (`pytest tests/path/test_xxx.py`) et valider l'intégrité statique via `verify.py --no-tests` sans brûler les ~45s de la suite pytest complète à chaque micro-itération.
+- Pour une tâche locale, chercher le symbole ou le fichier concerné et lire le code voisin. Élargir aux appelants, aux tests ou à une décision d’architecture lorsqu’une question concrète reste ouverte. Arrêter l’exploration dès que le changement et son contrôle sont identifiés.
+- En itération, choisir le test ciblé ou le contrôle statique pertinent. Si pytest est exclu, utiliser une vérification statique adaptée. La porte complète au pré-push produit le rapport LCOV utilisé par CRAP. Réutiliser un résultat déjà validé sur le même diff.
 
 ### 11. Déclencheur Automatique de Doute Pré-Implémentation (`doubt-driven-development`)
 - **Éradication des suppositions de mémoire** : Tout plan d'implémentation doit reposer sur des faits prouvés par lecture physique directe des sources (`read_file`, schéma SQLite Peewee, AST, doc officielle), jamais sur des présomptions de mémoire.

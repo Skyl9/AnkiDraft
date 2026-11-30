@@ -17,22 +17,27 @@ uv run ankidraft --smoke-test   # vérification d'intégrité binaire et de dém
 uv run ankidraft --clone-prod-to-dev # synchroniser la base prod vers dev pour investigation
 ```
 
-### Exécution des Tests
+### Choisir une vérification
+
+Pour une modification locale, cibler le fichier ou le cas concerné. Le lancement local est séquentiel, y compris au pré-push. Le parallélisme se demande explicitement avec `-n N`. Un filtre par marqueur collecte encore tout le périmètre fourni.
+
 ```bash
-uv run pytest                   # suite complète de tests (headless Qt via pytest-qt)
-uv run pytest -m "not slow"     # suite rapide pré-push (< 15s)
-uv run pytest -m unit           # tests unitaires purs et algorithmiques (< 2s, sans base ni Qt)
-uv run pytest -m integration    # tests d'intégration base de données Peewee et services
-uv run pytest -m ui             # tests headless PySide6 (widgets, signaux, formulaires)
 uv run pytest tests/path/test_file.py::TestClass::test_method
+uv run pytest -m unit           # catégorie unitaire
+uv run pytest -m integration    # intégration
+uv run pytest -m ui             # interface Qt
+uv run pytest -m "not slow"     # sélection du pré-push
+uv run pytest                   # suite complète
 ```
+
+Le marqueur complémentaire `pure` dispense du montage SQLite et du nettoyage Qt automatiques. Le réserver aux tests dont les dépendances ont été vérifiées.
 
 ### Porte de Vérification Canonique Unique (Verification Gate)
 La commande canonique unique `script/verify.py` applique séquentiellement l'ensemble des garde-fous de qualité avant tout push :
 ```bash
 uv run python script/verify.py              # chaîne canonique (8 étapes) : drift, shortcuts, ruff, format, mypy, bandit, pytest fast (cov LCOV), crap check
 uv run python script/verify.py --fix        # auto-correction (instructions, formatage et fix ruff) avant contrôle
-uv run python script/verify.py --no-tests   # chaîne statique rapide (étapes 1-6, sans pytest ni crap) sous le principe de parcimonie (~10s)
+uv run python script/verify.py --no-tests   # chaîne statique rapide (étapes 1-6, sans pytest ni crap)
 uv run python script/verify.py --crap       # contrôle ciblé du score CRAP seul sur le diff via le rapport LCOV existant (< 1s)
 uv run python script/verify.py --step <nom> # exécution d'une étape ciblée (ex: --step mypy, --step crap)
 uv run python script/verify.py --all-tests  # exécution avec la totalité des tests (sans filtre slow)
