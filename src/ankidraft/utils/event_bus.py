@@ -417,6 +417,13 @@ class MCPPatchRejectedEvent(AppEvent):
 
 
 @dataclass(frozen=True)
+class MCPPatchAbortedEvent(AppEvent):
+    """Événement émis lorsqu'un patch MCP en attente est annulé par un agent."""
+
+    patch_id: str = ""
+
+
+@dataclass(frozen=True)
 class BatchTaskReviewedEvent(AppEvent):
     """Événement émis lorsqu'une tâche du Studio Batch est validée ou rejetée en revue."""
 
@@ -485,6 +492,7 @@ _EVENT_NAME_ALIASES: dict[str, type[AppEvent]] = {
     "view_navigated": ViewNavigatedEvent,
     "wozniak_audit_resolved": WozniakAuditResolvedEvent,
     "mcp_patch_rejected": MCPPatchRejectedEvent,
+    "mcp_patch_aborted": MCPPatchAbortedEvent,
     "batch_task_reviewed": BatchTaskReviewedEvent,
     "card_preview_toggled": CardPreviewToggledEvent,
     "package_exported": PackageExportedEvent,

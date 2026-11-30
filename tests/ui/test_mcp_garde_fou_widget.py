@@ -1250,15 +1250,39 @@ def test_mcp_garde_fou_widget_patch_abonne_cache_par_defaut(qtbot):
         target_id=note.id,
         diff_payload={"type": "card", "note_id": note.id, "title": "À Annuler"},
     )
-    StagedPatchRegistry.abort_staged_patch(patch.patch_id, reason="Plus nécessaire")
-
     widget = MCPGardeFouWidget()
     qtbot.addWidget(widget)
     widget.show()
     widget.reload_pending_patches()
 
+    assert widget.count() == 1
+    StagedPatchRegistry.abort_staged_patch(patch.patch_id, reason="Plus nécessaire")
+    qtbot.waitUntil(lambda: widget.count() == 0)
+
     assert widget.count() == 0
     assert widget._current_status_filter == "pending"
+
+
+def test_mcp_garde_fou_widget_clic_obsolete_ne_leve_pas_derreur(qtbot):
+    """Un clic sur une proposition devenue obsolète rafraîchit la liste sans exception."""
+    note = _make_note_abort("obsolette")
+    patch = StagedPatchRegistry.create_patch(
+        patch_type="card",
+        target_id=note.id,
+        diff_payload={"type": "card", "note_id": note.id, "title": "Obsolète"},
+    )
+    widget = MCPGardeFouWidget()
+    qtbot.addWidget(widget)
+    widget.show()
+    widget.reload_pending_patches()
+    assert widget.select_patch_by_id(patch.patch_id)
+
+    patch.status = "aborted"
+    patch.save()
+    widget._apply_current_patch()
+
+    assert widget.count() == 0
+    assert widget._current_patch is None
 
 
 def test_mcp_garde_fou_widget_filtre_annules_affiche_patch_abonne(qtbot):

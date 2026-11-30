@@ -1054,7 +1054,7 @@ Le document `%1` n&apos;a pas pu être chargé.</source>
     </message>
     <message>
         <location filename="../../ui/dialogs/document_scope_dialog.py" line="+212"/>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="+596"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="+599"/>
         <source>%1 — %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3591,7 +3591,7 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_garde_fou_widget.py" line="+101"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_garde_fou_widget.py" line="+106"/>
         <location line="+109"/>
         <source>Annulé</source>
         <translation type="unfinished"></translation>
@@ -4300,18 +4300,18 @@ Gabarits : %3</source>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+1264"/>
+        <location line="+1277"/>
         <source>Étape %1 — %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1261"/>
-        <location line="+1277"/>
+        <location line="-1274"/>
+        <location line="+1290"/>
         <source>Proposition — %1 #%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1241"/>
+        <location line="-1254"/>
         <source>CARTE</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4342,7 +4342,7 @@ Gabarits : %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+323"/>
+        <location line="+336"/>
         <location line="+649"/>
         <source>PROPOSITIONS EN ATTENTE</source>
         <translation type="unfinished"></translation>
@@ -4656,7 +4656,12 @@ Votre collection Anki est parfaitement synchronisée et protégée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+111"/>
+        <location line="+100"/>
+        <source>Cette proposition n&apos;est plus en attente. La liste a été actualisée.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>Étape %1 appliquée avec succès !</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5026,7 +5031,7 @@ Cette action est irréversible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="-202"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="-205"/>
         <source>Audit terminé : %1 écart(s) détecté(s).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19650,13 +19655,13 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
     </message>
     <message>
         <location line="+6"/>
-        <location line="+327"/>
+        <location line="+330"/>
         <location line="+26"/>
         <source>Sélectionnez un composant dans la matrice.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-345"/>
+        <location line="-348"/>
         <source>Explication</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19822,7 +19827,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+42"/>
         <source>Aucun détail disponible.</source>
         <translation type="unfinished"></translation>
     </message>

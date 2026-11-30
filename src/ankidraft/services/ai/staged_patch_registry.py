@@ -285,6 +285,12 @@ class StagedPatchRegistry:
             patch.save()
 
         logger.info("Patch annulé : %s (raison: %s)", patch.patch_id, reason)
+        try:
+            from ankidraft.utils.event_bus import MCPPatchAbortedEvent, event_bus
+
+            event_bus.publish(MCPPatchAbortedEvent(patch_id=patch.patch_id))
+        except Exception as e:
+            logger.debug("Erreur publication event_bus MCPPatchAbortedEvent : %s", e)
         return {
             "status": "aborted",
             "patch_id": patch.patch_id,
@@ -438,6 +444,18 @@ class StagedPatchRegistry:
             cls._current_bundle_id = None
 
         logger.info("Bundle %s marqué comme annulé (aborted).", b_id)
+        cls._notify_bundle_staged(
+            bundle_id=bundle.bundle_id,
+            title=bundle.title,
+            total_steps=bundle.total_steps,
+            status="aborted",
+            details={
+                "bundle_id": bundle.bundle_id,
+                "title": bundle.title,
+                "explanation": bundle.explanation,
+                "total_steps": bundle.total_steps,
+            },
+        )
         return True
 
     @classmethod

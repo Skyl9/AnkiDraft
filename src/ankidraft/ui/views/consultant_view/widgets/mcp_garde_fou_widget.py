@@ -53,7 +53,12 @@ from ankidraft.ui.widgets.card_create_view_widget import CardCreateViewWidget
 from ankidraft.ui.widgets.card_semantic_diff_widget import CardSemanticDiffWidget
 from ankidraft.ui.widgets.toast import show_toast
 from ankidraft.utils.environment import get_app_qsettings
-from ankidraft.utils.event_bus import MCPBundleStagedEvent, MCPPatchStagedEvent, event_bus
+from ankidraft.utils.event_bus import (
+    MCPBundleStagedEvent,
+    MCPPatchAbortedEvent,
+    MCPPatchStagedEvent,
+    event_bus,
+)
 from ankidraft.utils.i18n import tr
 from ankidraft.utils.icon_loader import load_on_accent_icon, load_phosphor_icon
 
@@ -411,6 +416,7 @@ class MCPGardeFouWidget(QWidget):
 
         # Abonnement direct au bus d'événements pour le rafraîchissement incrémental
         event_bus.subscribe(MCPPatchStagedEvent, self._on_mcp_patch_staged)
+        event_bus.subscribe(MCPPatchAbortedEvent, self._on_mcp_patch_aborted)
         event_bus.subscribe(MCPBundleStagedEvent, self._on_mcp_bundle_staged)
 
         self.reload_pending_patches()
@@ -508,6 +514,9 @@ class MCPGardeFouWidget(QWidget):
 
         if not event.bundle_id:
             return
+        if event.status == "aborted":
+            self.reload_pending_patches()
+            return
 
         # Récupérer le bundle depuis la BDD (nécessaire aussi pour mettre à jour un nœud existant)
         bundle = StagedBundleModel.get_or_none(StagedBundleModel.bundle_id == event.bundle_id)
@@ -568,6 +577,15 @@ class MCPGardeFouWidget(QWidget):
         # Si l'arbre était vide, sélectionner automatiquement le premier élément
         if total_count > 0 and self.patch_tree.currentItem() is None:
             self.patch_tree.setCurrentRow(0)
+
+    def _on_mcp_patch_aborted(self, event: MCPPatchAbortedEvent) -> None:
+        """Retire immédiatement une proposition annulée de la liste en attente."""
+        if not event.patch_id:
+            return
+        if self._current_status_filter == "pending":
+            self.reload_pending_patches()
+        else:
+            self.reload_pending_patches()
 
     def _on_mcp_patch_staged(self, event: MCPPatchStagedEvent) -> None:
         """Insère incrémentalement un patch dans l'arborescence (standalone ou enfant d'un bundle)."""
@@ -1601,6 +1619,11 @@ class MCPGardeFouWidget(QWidget):
             return
 
         patch_id = self._current_patch.patch_id
+        fresh_patch = StagedPatchRegistry.get_patch(patch_id)
+        if not fresh_patch or fresh_patch.status != "pending":
+            self.reload_pending_patches()
+            show_toast(self, tr("Cette proposition n'est plus en attente. La liste a été actualisée."), level="info")
+            return
         bundle = self._current_patch.bundle
         step_order = self._current_patch.step_order
 

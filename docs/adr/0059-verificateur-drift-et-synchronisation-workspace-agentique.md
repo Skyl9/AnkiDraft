@@ -4,7 +4,7 @@
 **Date** : 2026-11-11  
 **Décideurs** : Tristan Rigaud-Humbert, Agent Antigravity  
 **Contexte** : Cadrage `/grill-with-docs` sur le ticket `MCP et UI - Verificateur de Drift et Refonte de l Initialisation de Workspace Agentique`  
-**Référence Modèle** : `~/ankidraft_agentique/`
+**Référence Modèle** : `~/ankiforge_agentique/`
 
 ---
 
@@ -27,6 +27,10 @@ L'environnement de travail d'agents IA interagissant avec AnkiForge via le proto
 ---
 
 ## Décisions d'Architecture
+
+### Amorçage d’un workspace neuf — décision du 30 novembre 2026
+
+Le bouton « Amorcer le workspace » et l’outil MCP `init_agent_workspace`, lorsqu’une destination est fournie, doivent produire la même arborescence. Le socle commun reprend les compétences partagées du modèle, organisées sous `.agents/skills/<groupe>/<nom>/SKILL.md`. L’amorçage crée un espace vide pour le profil actif. Les contextes, compétences et données propres aux profils existants restent dans leur workspace d’origine. Une nouvelle exécution sur un workspace personnalisé doit préserver les fichiers de l’utilisateur.
 
 ```mermaid
 flowchart TD

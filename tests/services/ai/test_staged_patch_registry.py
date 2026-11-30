@@ -15,7 +15,7 @@ from ankidraft.database.models import (
 )
 from ankidraft.services.ai.mcp_server import mcp
 from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
-from ankidraft.utils.event_bus import MCPBundleStagedEvent, event_bus
+from ankidraft.utils.event_bus import MCPBundleStagedEvent, MCPPatchAbortedEvent, event_bus
 
 pytestmark = pytest.mark.integration
 
@@ -171,7 +171,16 @@ def test_abort_staged_patch_is_unitary(sample_data):
     sibling_patch = StagedPatchRegistry.create_patch(patch_type="card", diff_payload={"modified": {"Back": "Lyon"}})
     StagedPatchRegistry.commit_bundle(bundle_id)
 
-    result = StagedPatchRegistry.abort_staged_patch(first_patch.patch_id, reason="Correction ciblée")
+    captured: list[MCPPatchAbortedEvent] = []
+
+    def on_event(event: MCPPatchAbortedEvent) -> None:
+        captured.append(event)
+
+    event_bus.subscribe(MCPPatchAbortedEvent, on_event)
+    try:
+        result = StagedPatchRegistry.abort_staged_patch(first_patch.patch_id, reason="Correction ciblée")
+    finally:
+        event_bus.unsubscribe(MCPPatchAbortedEvent, on_event)
 
     assert result == {
         "status": "aborted",
@@ -182,6 +191,8 @@ def test_abort_staged_patch_is_unitary(sample_data):
     }
     assert StagedPatchRegistry.get_patch(first_patch.patch_id).status == "aborted"
     assert StagedPatchRegistry.get_patch(sibling_patch.patch_id).status == "pending"
+    assert len(captured) == 1
+    assert captured[0].patch_id == first_patch.patch_id
 
 
 def test_abort_staged_patch_tool_returns_structured_result(sample_data):
@@ -657,7 +668,20 @@ def test_abort_bundle_transitions_to_aborted(sample_data):
         diff_payload={"title": "Étape 1", "original": {}, "modified": {}},
         bundle_id=bundle_id,
     )
-    ok = StagedPatchRegistry.abort_bundle(bundle_id, reason="Annulation utilisateur")
+    captured: list[MCPBundleStagedEvent] = []
+
+    def on_event(event: MCPBundleStagedEvent) -> None:
+        captured.append(event)
+
+    event_bus.subscribe(MCPBundleStagedEvent, on_event)
+    try:
+        ok = StagedPatchRegistry.abort_bundle(bundle_id, reason="Annulation utilisateur")
+    finally:
+        event_bus.unsubscribe(MCPBundleStagedEvent, on_event)
+
     assert ok is True
     bundle = StagedBundleModel.get_or_none(StagedBundleModel.bundle_id == bundle_id)
     assert bundle.status == "aborted"
+    aborted_events = [event for event in captured if event.status == "aborted"]
+    assert len(aborted_events) == 1
+    assert aborted_events[0].bundle_id == bundle_id
