@@ -95,6 +95,131 @@ def test_find_duplicate_cards(sample_data):
     assert "doublon" in res.lower() or "similarité" in res.lower()
 
 
+def test_find_duplicate_cards_filters_image_occlusion_siblings_and_keeps_real_duplicates(sample_data):
+    deck = sample_data["deck"]
+    ioe_type = NoteTypeModel.create(
+        name=f"Image Occlusion Enhanced {sample_data['uid']}",
+        fields_schema=json.dumps(["ID (hidden)", "Image", "Question Mask", "Answer Mask", "Original Mask", "Header"]),
+    )
+    sibling_notes = []
+    for index in range(1, 5):
+        note = NoteModel.create(note_type=ioe_type)
+        NoteVersionModel.create(
+            note=note,
+            version_number=1,
+            content=json.dumps(
+                {
+                    "ID (hidden)": f"group-b20a425a-oa-{index}",
+                    "Image": "<img src='plate.png'>",
+                    "Question Mask": f"<img src='question-{index}.svg'>",
+                    "Answer Mask": f"<img src='answer-{index}.svg'>",
+                    "Original Mask": "<img src='original.svg'>",
+                    "Header": "Schéma anatomique",
+                }
+            ),
+            is_active=True,
+        )
+        CardModel.create(note=note, deck=deck)
+        sibling_notes.append(note)
+
+    for index in range(1, 5):
+        note = NoteModel.create(note_type=ioe_type)
+        NoteVersionModel.create(
+            note=note,
+            version_number=1,
+            content=json.dumps(
+                {
+                    "id": f"occl_1730000000_abcdef_{index}",
+                    "Image": "<img src='plate.png'>",
+                    "Question Mask": f"<img src='question-{index}.svg'>",
+                    "Answer Mask": f"<img src='answer-{index}.svg'>",
+                    "Original Mask": "<img src='original.svg'>",
+                    "Header": "Le noyau est entouré d'une membrane double.",
+                }
+            ),
+            is_active=True,
+        )
+        CardModel.create(note=note, deck=deck)
+        sibling_notes.append(note)
+
+    duplicate_notes = []
+    for _index in range(2):
+        note = NoteModel.create(note_type=sample_data["nt"])
+        NoteVersionModel.create(
+            note=note,
+            version_number=1,
+            content=json.dumps({"Front": "Quelle est la définition de la compacité ?", "Back": "Une propriété topologique."}),
+            is_active=True,
+        )
+        CardModel.create(note=note, deck=deck)
+        duplicate_notes.append(note)
+
+    result = MCPToolRegistry.find_duplicate_cards(deck.name, threshold=0.8)
+
+    assert f"Note #{duplicate_notes[0].id} vs Note #{duplicate_notes[1].id}" in result
+    assert all(f"Note #{note.id}" not in result for note in sibling_notes)
+
+
+def test_find_duplicate_cards_compares_image_occlusion_text_across_groups(sample_data):
+    deck = sample_data["deck"]
+    ioe_type = NoteTypeModel.create(
+        name=f"Image Occlusion Groups {sample_data['uid']}",
+        fields_schema=json.dumps(["ID (hidden)", "Image", "Question Mask", "Answer Mask", "Header"]),
+    )
+    group_notes = []
+    for group_index in range(2):
+        note = NoteModel.create(note_type=ioe_type)
+        NoteVersionModel.create(
+            note=note,
+            version_number=1,
+            content=json.dumps(
+                {
+                    "ID (hidden)": f"group-{group_index}-oa-1",
+                    "Image": f"<img src='plate-{group_index}.png'>",
+                    "Question Mask": f"<img src='question-{group_index}.svg'>",
+                    "Answer Mask": f"<img src='answer-{group_index}.svg'>",
+                    "Header": "Quelle structure anatomique est représentée ?",
+                }
+            ),
+            is_active=True,
+        )
+        CardModel.create(note=note, deck=deck)
+        group_notes.append(note)
+
+    result = MCPToolRegistry.find_duplicate_cards(deck.name, threshold=0.8)
+
+    assert f"Note #{group_notes[0].id} vs Note #{group_notes[1].id}" in result
+
+
+def test_find_duplicate_cards_ignores_image_occlusion_technical_fields(sample_data):
+    deck = sample_data["deck"]
+    ioe_type = NoteTypeModel.create(
+        name=f"Image Occlusion Technical {sample_data['uid']}",
+        fields_schema=json.dumps(["ID (hidden)", "Image", "Question Mask", "Answer Mask", "Original Mask"]),
+    )
+    for group_index in range(2):
+        note = NoteModel.create(note_type=ioe_type)
+        NoteVersionModel.create(
+            note=note,
+            version_number=1,
+            content=json.dumps(
+                {
+                    "ID (hidden)": f"group-{group_index}-oa-1",
+                    "Image": "<img src='plate.png'>",
+                    "Question Mask": "<img src='question.svg'>",
+                    "Answer Mask": "<img src='answer.svg'>",
+                    "Original Mask": "<img src='original.svg'>",
+                }
+            ),
+            is_active=True,
+        )
+        CardModel.create(note=note, deck=deck)
+
+    result = MCPToolRegistry.find_duplicate_cards(deck.name, threshold=0.8)
+
+    assert "Aucun doublon détecté" in result
+
+
 def test_propose_card_refactor_garde_fou(sample_data):
     note = sample_data["note1"]
     new_data = {"Front": "Question Reformulée", "Back": "Réponse Optimisée"}

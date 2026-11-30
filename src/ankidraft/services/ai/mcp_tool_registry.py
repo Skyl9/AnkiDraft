@@ -53,6 +53,49 @@ logger = logging.getLogger(__name__)
 _ACTIVE_RUNS: dict[int, tuple[Any, Any]] = {}
 _ACTIVE_RUNS_LOCK = threading.Lock()
 
+_IMAGE_OCCLUSION_TECHNICAL_FIELDS = frozenset(
+    {
+        "id",
+        "id (hidden)",
+        "image",
+        "question mask",
+        "answer mask",
+        "original mask",
+    }
+)
+_IMAGE_OCCLUSION_MARKER_FIELDS = frozenset({"image", "question mask", "answer mask"})
+_IMAGE_OCCLUSION_ID_FIELDS = frozenset({"id", "id (hidden)"})
+
+
+def _is_image_occlusion_note(content: dict[str, Any]) -> bool:
+    field_names = {name.casefold() for name in content}
+    return _IMAGE_OCCLUSION_MARKER_FIELDS.issubset(field_names)
+
+
+def duplicate_comparison_text(content: dict[str, Any]) -> str:
+    """Construit le texte métier d'une note Image Occlusion sans ses champs visuels."""
+    text_parts: list[str] = []
+    for field_name, value in content.items():
+        if field_name.casefold() in _IMAGE_OCCLUSION_TECHNICAL_FIELDS:
+            continue
+        if value is not None and str(value).strip():
+            text_parts.append(str(value).strip())
+    return " ".join(text_parts)
+
+
+def _image_occlusion_group_id(content: dict[str, Any]) -> str | None:
+    for field_name, value in content.items():
+        if field_name.casefold() not in _IMAGE_OCCLUSION_ID_FIELDS:
+            continue
+        identifier = str(value).strip()
+        anki_group = re.fullmatch(r"(.+)-oa-\d+", identifier)
+        if anki_group:
+            return anki_group.group(1)
+        native_group = re.fullmatch(r"(occl_\d+_[0-9a-f]{6})_.+", identifier, re.IGNORECASE)
+        if native_group:
+            return native_group.group(1)
+    return None
+
 
 class _DelegateWaiter:
     """Attente bloquante (avec timeout) du contenu généré par l'agent externe MCP.
@@ -392,22 +435,30 @@ class MCPToolRegistry:
             if len(notes) < 2:
                 return "Pas assez de cartes pour une recherche de doublons."
 
-            note_texts: list[tuple[int, str]] = []
+            note_texts: list[tuple[int, str, str | None]] = []
             for n in notes:
                 v = n.versions.where(NoteVersionModel.is_active == True).first()  # noqa: E712
                 if v and v.content:
+                    group_id: str | None = None
                     try:
                         d = json.loads(v.content)
-                        txt = d.get("Front", d.get("Recto", v.content))
+                        if isinstance(d, dict) and _is_image_occlusion_note(d):
+                            txt = duplicate_comparison_text(d)
+                            group_id = _image_occlusion_group_id(d)
+                        else:
+                            txt = d.get("Front", d.get("Recto", v.content))
                     except Exception:
                         txt = v.content
-                    note_texts.append((n.id, str(txt).strip()))
+                    if str(txt).strip():
+                        note_texts.append((n.id, str(txt).strip(), group_id))
 
             duplicates = []
             for i in range(len(note_texts)):
                 for j in range(i + 1, len(note_texts)):
-                    id1, txt1 = note_texts[i]
-                    id2, txt2 = note_texts[j]
+                    id1, txt1, group1 = note_texts[i]
+                    id2, txt2, group2 = note_texts[j]
+                    if group1 is not None and group1 == group2:
+                        continue
                     sim = get_similarity(txt1, txt2)
                     if sim >= threshold:
                         duplicates.append((id1, id2, sim, txt1[:50], txt2[:50]))
