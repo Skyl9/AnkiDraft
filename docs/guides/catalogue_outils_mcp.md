@@ -11,6 +11,7 @@ Le serveur MCP (`ankidraft.services.ai.mcp_server`) expose **29 outils**, **4 re
 | `audit_deck_wozniak` | `(deck_name: str) → str` | Audit global d'un paquet selon les 20 règles de Piotr Wozniak (atomicité, interférences, redondance). | Lecture seule. |
 | `audit_card_wozniak` | `(note_id: int) → str` | Analyse chirurgicale d'une carte spécifique au regard des 20 règles. | Lecture seule. |
 | `find_duplicate_cards` | `(deck_name: str = "", threshold: float = 0.75) → str` | Détection de cartes quasi-identiques via distance Levenshtein. | Lecture seule, seuil paramétrable. |
+| `check_card_exists` | `(query: str, deck_name: str = "", threshold: float = 0.8) → str` | Compare le recto d'une carte candidate aux versions actives du paquet exact ou de toute la collection. | Lecture seule. Le JSON donne le score maximal, jusqu'à cinq candidats et un verdict `SAFE_TO_CREATE`, `REVIEW_BEFORE_CREATE` ou `DO_NOT_CREATE`. |
 | `propose_card_refactor` | `(note_id: int, new_fields_json: str, explanation: str = "") → str` | Propose une reformulation de carte avec Diff pour validation humaine. | **Garde-Fou** : aucune écriture sans approbation explicite. |
 | `propose_card_split` | `(note_id: int, new_cards_json: str, explanation: str = "") → str` | Scinde une note dense en N cartes atomiques avec Diff comparatif. | **Garde-Fou** : même protection que refactor. |
 

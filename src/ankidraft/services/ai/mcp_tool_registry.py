@@ -1,4 +1,4 @@
-"""Registre canonique des 58 outils du serveur MCP d'AnkiForge (ADR 0043).
+"""Registre canonique des outils du serveur MCP d'AnkiForge (ADR 0043).
 
 Fournit les méthodes statiques in-process pour les agents externes et les pipelines DAG,
 entièrement découplées de toute session de chat conversationnel in-app.
@@ -10,15 +10,17 @@ import datetime
 import hashlib
 import json
 import logging
+import math
 import re
 import sqlite3
 import threading
 import uuid
 from collections.abc import Callable
+from operator import itemgetter
 from pathlib import Path
 from typing import Any, Literal
 
-from peewee import fn
+from peewee import PeeweeException, fn
 
 from ankidraft.database.base import db
 from ankidraft.database.models import (
@@ -39,7 +41,7 @@ from ankidraft.database.models import (
     PipelineStepModel,
 )
 from ankidraft.repositories.document_repository import DocumentRepository
-from ankidraft.services.ai.linter import WozniakLinterEngine
+from ankidraft.services.ai.linter import WozniakLinterEngine, resolve_audit_front
 from ankidraft.services.ai.state import PipelineRunState
 from ankidraft.services.tools.tool_service import ToolService
 from ankidraft.utils.c_bridge import get_similarity
@@ -95,6 +97,16 @@ def _image_occlusion_group_id(content: dict[str, Any]) -> str | None:
         if native_group:
             return native_group.group(1)
     return None
+
+
+def _duplicate_candidate_front(content: str, note_type: NoteTypeModel) -> str:
+    try:
+        fields = json.loads(content)
+    except json.JSONDecodeError:
+        return content.strip()
+    if isinstance(fields, dict):
+        return resolve_audit_front({name: value for name, value in fields.items() if value is not None}, note_type).strip()
+    return fields.strip() if isinstance(fields, str) else ""
 
 
 class _DelegateWaiter:
@@ -521,6 +533,88 @@ class MCPToolRegistry:
         except Exception as e:
             logger.error("Erreur find_duplicate_cards : %s", e)
             return f"Erreur lors de la recherche de doublons : {e}"
+
+    @staticmethod
+    def check_card_exists(query: str, deck_name: str = "", threshold: float = 0.8) -> str:
+        """Compare une carte candidate aux versions actives des notes du paquet exact ou du profil entier."""
+        query = query.strip()
+        deck_name = deck_name.strip()
+        if not query:
+            return json.dumps({"status": "error", "message": "Le paramètre query ne peut pas être vide."}, ensure_ascii=False)
+        if not math.isfinite(threshold):
+            return json.dumps({"status": "error", "message": "Le paramètre threshold doit être un nombre fini."}, ensure_ascii=False)
+        threshold = max(0.1, min(float(threshold), 1.0))
+
+        try:
+            # Un paquet déterministe par version, même si plusieurs modèles de carte partagent la note.
+            versions = (
+                NoteVersionModel.select(
+                    NoteVersionModel.content,
+                    NoteModel.id,
+                    NoteTypeModel.fields_schema,
+                    fn.MIN(DeckModel.name).alias("candidate_deck"),
+                )
+                .join(NoteModel)
+                .join(NoteTypeModel)
+                .switch(NoteModel)
+                .join(CardModel)
+                .join(DeckModel)
+                .where(NoteVersionModel.is_active)
+                .group_by(NoteVersionModel.id)
+                .order_by(NoteVersionModel.id)
+            )
+            if deck_name:
+                deck = DeckModel.get_or_none(DeckModel.name == deck_name)
+                if deck is None:
+                    return json.dumps({"status": "error", "message": f"Paquet introuvable : '{deck_name}'."}, ensure_ascii=False)
+                versions = versions.where(CardModel.deck == deck)
+
+            max_similarity = 0.0
+            best_match: dict[str, Any] | None = None
+            similar_candidates: list[dict[str, Any]] = []
+            for version in versions.iterator():
+                front = _duplicate_candidate_front(version.content, version.note.note_type)
+                if not front:
+                    continue
+                similarity = get_similarity(query, front)
+                candidate = {
+                    "note_id": version.note.id,
+                    "deck_name": version.candidate_deck,
+                    "similarity": similarity,
+                    "preview": front[:120],
+                }
+                if similarity > max_similarity:
+                    max_similarity = similarity
+                    best_match = candidate
+                if similarity >= 0.5:
+                    similar_candidates.append(candidate)
+                    similar_candidates.sort(key=itemgetter("similarity"), reverse=True)
+                    del similar_candidates[5:]
+        except PeeweeException:
+            logger.exception("Erreur lors de la recherche d'une carte similaire.")
+            return json.dumps({"status": "error", "message": "La recherche de carte similaire a échoué."}, ensure_ascii=False)
+
+        exists = max_similarity >= threshold
+        if exists:
+            recommendation = "DO_NOT_CREATE"
+        elif max_similarity >= 0.6:
+            recommendation = "REVIEW_BEFORE_CREATE"
+        else:
+            recommendation = "SAFE_TO_CREATE"
+        return json.dumps(
+            {
+                "status": "success",
+                "exists": exists,
+                "query": query,
+                "deck_name": deck_name,
+                "threshold": threshold,
+                "max_similarity": max_similarity,
+                "recommendation": recommendation,
+                "best_match": best_match if exists or max_similarity >= 0.5 else None,
+                "similar_candidates": similar_candidates,
+            },
+            ensure_ascii=False,
+        )
 
     @staticmethod
     def find_cards_by_content(query: str, deck_name: str = "", limit: int = 10, offset: int = 0) -> str:
@@ -5512,6 +5606,22 @@ DEFAULT_CONSULTANT_TOOLS: list[dict[str, Any]] = [
                     "deck_name": {"type": "string", "description": "Nom du paquet (optionnel)"},
                     "threshold": {"type": "number", "description": "Seuil de similarité entre 0.0 et 1.0 (défaut: 0.75)"},
                 },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "check_card_exists",
+            "description": "Vérifie avant création si une note active a un recto similaire et renvoie un verdict JSON.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "Question ou texte principal de la carte candidate."},
+                    "deck_name": {"type": "string", "default": "", "description": "Nom exact du paquet. Vide pour chercher dans toute la collection."},
+                    "threshold": {"type": "number", "default": 0.8, "description": "Seuil de similarité requis, borné entre 0.1 et 1.0."},
+                },
+                "required": ["query"],
             },
         },
     },

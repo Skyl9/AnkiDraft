@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -179,9 +180,10 @@ TOOL_DOMAIN_MAP: dict[str, str] = {
     "read_app_doc_page": DOMAIN_DOCS,
     "list_app_doc_topics": DOMAIN_DOCS,
     "get_feature_quick_help": DOMAIN_DOCS,
-    # 9. Notes & Cartes (20)
+    # 9. Notes & Cartes
     "audit_card_wozniak": DOMAIN_CARDS,
     "find_duplicate_cards": DOMAIN_CARDS,
+    "check_card_exists": DOMAIN_CARDS,
     "propose_card_refactor": DOMAIN_CARDS,
     "propose_cards_batch_refactor": DOMAIN_CARDS,
     "propose_card_split": DOMAIN_CARDS,
@@ -215,8 +217,17 @@ TOOL_DOMAIN_MAP: dict[str, str] = {
     "get_staged_pending_operations": DOMAIN_CARDS,
 }
 
+
 # Garde-fous et directives de sécurité spécifiques
-TOOL_SAFEGUARDS_MAP: dict[str, list[str]] = {
+def _check_card_exists_safeguards() -> list[str]:
+    return [
+        tr("Lecture seule des versions actives des notes du profil."),
+        tr("Le filtre cible un paquet exact et le résultat détaille au maximum cinq candidats similaires."),
+    ]
+
+
+TOOL_SAFEGUARDS_MAP: dict[str, list[str] | Callable[[], list[str]]] = {
+    "check_card_exists": _check_card_exists_safeguards,
     "diagnose_domain_knowledge_gaps": [
         "Lecture seule : aucun effet de bord physique sur la collection ni sur la base SQLite.",
         "Décloisonnement complet : inspecte 100% des cartes du profil pour éliminer les faux manques.",
@@ -494,7 +505,8 @@ def get_all_mcp_tools(raw_tools: list[Any] | None = None) -> list[MCPToolItem]:
         if not isinstance(params, dict):
             params = {}
 
-        safeguards = TOOL_SAFEGUARDS_MAP.get(name, [])
+        configured_safeguards = TOOL_SAFEGUARDS_MAP.get(name, [])
+        safeguards = configured_safeguards() if callable(configured_safeguards) else configured_safeguards
 
         items.append(
             MCPToolItem(

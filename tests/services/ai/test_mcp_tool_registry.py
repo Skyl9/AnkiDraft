@@ -1,18 +1,21 @@
 """Tests unitaires pour MCPToolRegistry (ADR 0034 §4).
 
-Vérifie l'extraction du registre des 58 outils MCP, son autonomie sans session de chat,
+Vérifie l'extraction du registre des outils MCP, son autonomie sans session de chat,
 la présence de l'alias de rétrocompatibilité ConsultantToolRegistry, et le bon fonctionnement
 des outils clés.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
+from typing import Any
 
 import pytest
 
 from ankidraft.database.models import CardModel, DeckModel, NoteModel, NoteTypeModel, NoteVersionModel
 from ankidraft.services.ai.linter import WozniakLinterEngine
+from ankidraft.services.ai.mcp_server import mcp
 from ankidraft.services.ai.mcp_tool_registry import (
     MCP_TOOLS,
     ConsultantToolRegistry,
@@ -36,6 +39,108 @@ def test_mcp_tool_registry_alias_and_catalogue():
     assert "list_albums" in tool_names
     assert "search_app_documentation" in tool_names
     assert "get_flagged_cards" in tool_names
+
+
+def test_check_card_exists_in_active_versions_and_exact_deck() -> None:
+    note_type = NoteTypeModel.create(name="Doublons", fields_schema='["Front", "Back"]', templates="[]")
+    other_deck = DeckModel.create(name="Autre paquet")
+    deck = DeckModel.create(name="Paquet ciblé")
+    child_deck = DeckModel.create(name="Paquet ciblé::Enfant")
+    note = NoteModel.create(guid="candidate-match", note_type=note_type)
+    NoteVersionModel.create(note=note, is_active=False, content='{"Front": "Ancienne question"}')
+    NoteVersionModel.create(note=note, version_number=2, content='{"Recto": "ABCDEFGHXX"}')
+    CardModel.create(note=note, deck=other_deck)
+    CardModel.create(note=note, deck=deck)
+    CardModel.create(note=note, deck=deck, template_index=1)
+    child_note = NoteModel.create(guid="child-match", note_type=note_type)
+    NoteVersionModel.create(note=child_note, content='{"Front": "ABCDEFGHIJ"}')
+    CardModel.create(note=child_note, deck=child_deck)
+
+    match = json.loads(MCPToolRegistry.check_card_exists("  ABCDEFGHIJ  ", deck.name))
+    expected_candidate = {"note_id": note.id, "deck_name": deck.name, "similarity": 0.8, "preview": "ABCDEFGHXX"}
+    assert match == {
+        "status": "success",
+        "exists": True,
+        "query": "ABCDEFGHIJ",
+        "deck_name": deck.name,
+        "threshold": 0.8,
+        "max_similarity": 0.8,
+        "recommendation": "DO_NOT_CREATE",
+        "best_match": expected_candidate,
+        "similar_candidates": [expected_candidate],
+    }
+
+    near_match = json.loads(MCPToolRegistry.check_card_exists("ABCDEFGHIJ", deck.name, 0.8001))
+    assert near_match["exists"] is False
+    assert near_match["recommendation"] == "REVIEW_BEFORE_CREATE"
+    assert near_match["best_match"] == expected_candidate
+
+    old_match = json.loads(MCPToolRegistry.check_card_exists("Ancienne question", deck.name))
+    assert old_match["recommendation"] == "SAFE_TO_CREATE"
+    assert old_match["best_match"] is None
+    assert old_match["similar_candidates"] == []
+
+    collection_match = json.loads(MCPToolRegistry.check_card_exists("ABCDEFGHIJ"))
+    assert collection_match["max_similarity"] == 1.0
+    assert collection_match["best_match"]["note_id"] == child_note.id
+    assert [item["note_id"] for item in collection_match["similar_candidates"]] == [child_note.id, note.id]
+
+
+@pytest.mark.parametrize(
+    ("query", "deck_name", "threshold", "message"),
+    [
+        ("  ", "", 0.8, "query"),
+        ("Question", "Absent", 0.8, "Paquet introuvable"),
+        ("Question", "", float("nan"), "threshold"),
+        ("Question", "", float("inf"), "threshold"),
+    ],
+)
+def test_check_card_exists_rejects_invalid_input(query: str, deck_name: str, threshold: float, message: str) -> None:
+    result = json.loads(MCPToolRegistry.check_card_exists(query, deck_name, threshold))
+    assert result["status"] == "error"
+    assert message in result["message"]
+
+
+def test_check_card_exists_handles_empty_collection() -> None:
+    result = json.loads(MCPToolRegistry.check_card_exists("Question", threshold=-1.0))
+    assert result["threshold"] == 0.1
+    assert result["exists"] is False
+    assert result["max_similarity"] == 0.0
+    assert result["recommendation"] == "SAFE_TO_CREATE"
+    assert result["best_match"] is None
+    assert result["similar_candidates"] == []
+
+
+def _extract_text(res: Any) -> str:
+    return str(res.content[0].text) if hasattr(res, "content") and res.content else str(res)
+
+
+def test_check_card_exists_mcp_scans_entire_deck_and_limits_candidates() -> None:
+    note_type = NoteTypeModel.create(name="Doublons", fields_schema='["Terme", "Définition"]', templates="[]")
+    deck = DeckModel.create(name="Grand paquet")
+    for index in range(305):
+        note = NoteModel.create(guid=f"candidate-{index}", note_type=note_type)
+        NoteVersionModel.create(note=note, content='{"Terme": "ABCDEFGHIJXX"}')
+        CardModel.create(note=note, deck=deck)
+    exact_note = NoteModel.create(guid="candidate-exact", note_type=note_type)
+    NoteVersionModel.create(note=exact_note, content='{"Définition": "Sur le verso", "Terme": "ABCDEFGHIJ"}')
+    CardModel.create(note=exact_note, deck=deck)
+
+    schemas = [tool["function"] for tool in MCP_TOOLS if tool["function"]["name"] == "check_card_exists"]
+    assert len(schemas) == 1
+    assert schemas[0]["parameters"]["required"] == ["query"]
+
+    async def _run() -> None:
+        result = await mcp.call_tool("check_card_exists", {"query": "ABCDEFGHIJ", "deck_name": deck.name, "threshold": 2.0})
+        report = json.loads(_extract_text(result))
+        assert report["threshold"] == 1.0
+        assert report["max_similarity"] == 1.0
+        assert report["exists"] is True
+        assert report["best_match"]["note_id"] == exact_note.id
+        assert len(report["similar_candidates"]) == 5
+        assert report["similar_candidates"][0] == report["best_match"]
+
+    asyncio.run(_run())
 
 
 def test_mcp_tool_registry_get_flagged_cards(mock_db):

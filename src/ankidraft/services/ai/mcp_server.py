@@ -304,6 +304,18 @@ def find_duplicate_cards(deck_name: str = "", threshold: float = 0.75) -> str:
 
 
 @mcp.tool()
+def check_card_exists(query: str, deck_name: str = "", threshold: float = 0.8) -> str:
+    """Vérifie avant création si une note active a un recto similaire et renvoie un verdict JSON.
+
+    Args:
+        query: Question ou texte principal de la carte candidate.
+        deck_name: Nom exact du paquet. Vide pour chercher dans toute la collection.
+        threshold: Seuil de similarité requis, borné entre 0.1 et 1.0.
+    """
+    return MCPToolRegistry.check_card_exists(query, deck_name, threshold)
+
+
+@mcp.tool()
 def propose_card_refactor(note_id: int, new_fields_json: str, explanation: str = "") -> str:
     """Propose une modification de carte avec Diff pour validation humaine (Garde-Fou)."""
     return MCPToolRegistry.propose_card_refactor(note_id, new_fields_json, explanation)
