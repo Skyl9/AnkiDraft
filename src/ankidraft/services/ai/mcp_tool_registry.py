@@ -16,7 +16,7 @@ import threading
 import uuid
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from peewee import fn
 
@@ -1724,8 +1724,13 @@ class MCPToolRegistry:
             )
 
     @staticmethod
-    def propose_css_tune(note_type_name: str, css_snippet: str, selector: str = "") -> str:
-        """Garde-fou : Propose un ajustement CSS pour un modèle de carte sans modification directe en BDD."""
+    def propose_css_tune(
+        note_type_name: str,
+        css_snippet: str,
+        selector: str = "",
+        mode: Literal["append", "replace"] = "append",
+    ) -> str:
+        """Propose un ajustement CSS à ajouter ou à remplacer, sans modification directe en BDD."""
         try:
             nt = NoteTypeModel.get_or_none(NoteTypeModel.name == note_type_name.strip())
             if not nt:
@@ -1743,8 +1748,8 @@ class MCPToolRegistry:
                 "type": "css",
                 "title": f"Proposition de Style CSS — Modèle '{nt.name}'",
                 "original": current_css,
-                "modified": current_css + f"\n\n/* Consultant IA */\n{snippet}",
-                "metadata": {"note_type_name": nt.name, "snippet": snippet},
+                "modified": snippet if mode == "replace" else current_css + f"\n\n/* Consultant IA */\n{snippet}",
+                "metadata": {"note_type_name": nt.name, "snippet": snippet, "mode": mode},
             }
 
             patch = StagedPatchRegistry.create_patch(
@@ -5616,6 +5621,12 @@ DEFAULT_CONSULTANT_TOOLS: list[dict[str, Any]] = [
                     "note_type_name": {"type": "string", "description": "Nom du modèle de carte"},
                     "css_snippet": {"type": "string", "description": "Snippet CSS à appliquer"},
                     "selector": {"type": "string", "description": "Sélecteur CSS optionnel"},
+                    "mode": {
+                        "type": "string",
+                        "enum": ["append", "replace"],
+                        "default": "append",
+                        "description": "Ajoute le snippet (append) ou remplace toute la feuille CSS (replace).",
+                    },
                 },
                 "required": ["note_type_name", "css_snippet"],
             },

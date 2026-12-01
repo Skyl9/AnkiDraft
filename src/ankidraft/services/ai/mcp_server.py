@@ -491,9 +491,14 @@ def get_staged_pending_operations(bundle_id: str = "") -> str:
 
 
 @mcp.tool()
-def propose_css_tune(note_type_name: str, css_snippet: str, selector: str = "") -> str:
-    """Propose un ajustement CSS pour un modèle de carte avec aperçu live avant enregistrement."""
-    return MCPToolRegistry.propose_css_tune(note_type_name, css_snippet, selector)
+def propose_css_tune(
+    note_type_name: str,
+    css_snippet: str,
+    selector: str = "",
+    mode: Literal["append", "replace"] = "append",
+) -> str:
+    """Ajoute un snippet CSS ou remplace la feuille entière (défaut : append), avec aperçu avant validation."""
+    return MCPToolRegistry.propose_css_tune(note_type_name, css_snippet, selector, mode)
 
 
 @mcp.tool()

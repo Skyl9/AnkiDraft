@@ -79,6 +79,7 @@ class ModelPatchApplier(PatchApplierStrategy):
         model_name = meta.get("note_type_name", "") or diff_data.get("note_type_name", "")
         snippet = meta.get("snippet", "") or diff_data.get("snippet", "")
         modified_css = diff_data.get("modified") if isinstance(diff_data.get("modified"), str) else ""
+        replace_empty = meta.get("mode") == "replace"
 
         nt = None
         if patch.target_id and patch.target_id > 0:
@@ -91,7 +92,7 @@ class ModelPatchApplier(PatchApplierStrategy):
             return {"status": "error", "message": f"Modèle de note '{model_name}' introuvable."}
 
         with db.atomic():
-            if modified_css:
+            if modified_css or replace_empty:
                 nt.css_style = modified_css
             else:
                 nt.css_style = (nt.css_style or "") + f"\n\n/* Appliqué via patch {patch_id} */\n{snippet}"

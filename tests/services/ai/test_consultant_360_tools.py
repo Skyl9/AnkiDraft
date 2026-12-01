@@ -1,7 +1,9 @@
 """Tests unitaires pour les outils de contrôle qualité et de diagnostic 360° du Consultant IA."""
 
+import asyncio
 import json
 import uuid
+from typing import Any
 
 import pytest
 
@@ -13,9 +15,15 @@ from ankidraft.database.models import (
     NoteTypeModel,
     NoteVersionModel,
 )
-from ankidraft.services.ai.mcp_tool_registry import MCPToolRegistry
+from ankidraft.services.ai.mcp_server import mcp
+from ankidraft.services.ai.mcp_tool_registry import DEFAULT_CONSULTANT_TOOLS, MCPToolRegistry
+from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
 
 pytestmark = pytest.mark.integration
+
+
+def _extract_text(res: Any) -> str:
+    return str(res.content[0].text) if hasattr(res, "content") and res.content else str(res)
 
 
 @pytest.fixture
@@ -256,8 +264,46 @@ def test_propose_card_split_garde_fou(sample_data):
 
 def test_propose_css_tune_garde_fou(sample_data):
     nt = sample_data["nt"]
-    res = MCPToolRegistry.propose_css_tune(nt.name, ".card.highlight { color: #8b5cf6; }")
+    current_css = nt.css_style
+    css_snippet = ".card.highlight { color: #8b5cf6; }"
+    res = MCPToolRegistry.propose_css_tune(nt.name, css_snippet)
 
     parsed = json.loads(res)
     assert parsed.get("status") == "staged_diff"
     assert parsed.get("type") == "css"
+    assert parsed.get("original") == current_css
+    assert parsed.get("modified") == f"{current_css}\n\n/* Consultant IA */\n{css_snippet}"
+
+    css_tool_schema = next(tool["function"] for tool in DEFAULT_CONSULTANT_TOOLS if tool["function"]["name"] == "propose_css_tune")
+    assert css_tool_schema["parameters"]["properties"]["mode"]["enum"] == ["append", "replace"]
+    assert css_tool_schema["parameters"]["properties"]["mode"]["default"] == "append"
+
+    replacement_css = ".card { color: #111827; }"
+
+    async def _call_replace_tool() -> dict[str, Any]:
+        tool_result = await mcp.call_tool(
+            "propose_css_tune",
+            {"note_type_name": nt.name, "css_snippet": replacement_css, "mode": "replace"},
+        )
+        return json.loads(_extract_text(tool_result))
+
+    replace_payload = asyncio.run(_call_replace_tool())
+
+    assert replace_payload.get("status") == "staged_diff"
+    assert replace_payload.get("original") == current_css
+    assert replace_payload.get("modified") == replacement_css
+    assert NoteTypeModel.get_by_id(nt.id).css_style == current_css
+
+    patch_id = replace_payload["patch_id"]
+    apply_result = StagedPatchRegistry.apply_staged_patch(patch_id)
+
+    assert apply_result["status"] == "applied"
+    assert NoteTypeModel.get_by_id(nt.id).css_style == replacement_css
+
+    empty_replace_res = MCPToolRegistry.propose_css_tune(nt.name, "", mode="replace")
+    empty_replace_payload = json.loads(empty_replace_res)
+    assert empty_replace_payload.get("modified") == ""
+
+    empty_apply_result = StagedPatchRegistry.apply_staged_patch(empty_replace_payload["patch_id"])
+    assert empty_apply_result["status"] == "applied"
+    assert NoteTypeModel.get_by_id(nt.id).css_style == ""
