@@ -1054,7 +1054,7 @@ Le document `%1` n&apos;a pas pu être chargé.</source>
     </message>
     <message>
         <location filename="../../ui/dialogs/document_scope_dialog.py" line="+212"/>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="+599"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="+600"/>
         <source>%1 — %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1957,7 +1957,7 @@ Voulez-vous vraiment %2 ? Ce travail sera perdu.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+41"/>
         <source>basculer vers l&apos;espace « %1 »</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1969,7 +1969,7 @@ L&apos;accès simultané au même profil est bloqué pour protéger vos données
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+69"/>
         <source>Espace de travail actif : « %1 »</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19888,7 +19888,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../ui/main_window.py" line="-1004"/>
+        <location filename="../../ui/main_window.py" line="-1013"/>
         <source>Nouveau jeton d&apos;authentification MCP généré.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19908,7 +19908,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+173"/>
+        <location line="+175"/>
         <source>Profil en cours d&apos;utilisation</source>
         <translation type="unfinished"></translation>
     </message>
