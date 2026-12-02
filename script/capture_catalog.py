@@ -656,8 +656,8 @@ def _run_creation_state(
         view = ctx.select_view("creation")
         if view is None:
             return ctx.window
-        if hasattr(view, "config_panel") and hasattr(view.config_panel, "set_current_tab"):
-            view.config_panel.set_current_tab(config_tab)
+        if hasattr(view, "config_panel") and hasattr(view.config_panel, "set_active_tab"):
+            view.config_panel.set_active_tab(config_tab)
         elif hasattr(view, "config_panel") and hasattr(view.config_panel, "tab_bar"):
             view.config_panel.tab_bar.setCurrentIndex(config_tab)
         if open_advanced:
@@ -679,8 +679,8 @@ def _run_creation_state(
             except Exception:
                 pass
         if hasattr(view, "results_panel"):
-            if hasattr(view.results_panel, "set_current_tab"):
-                view.results_panel.set_current_tab(results_tab)
+            if hasattr(view.results_panel, "set_active_tab"):
+                view.results_panel.set_active_tab(results_tab)
             elif hasattr(view.results_panel, "tab_bar"):
                 view.results_panel.tab_bar.setCurrentIndex(results_tab)
         ctx.flush(6)
@@ -734,8 +734,8 @@ def _run_analysis_tab(tab_index: int, open_doc_inspector: bool = False) -> Calla
         if view is None:
             return ctx.window
         if hasattr(view, "main_panel"):
-            if hasattr(view.main_panel, "set_current_tab"):
-                view.main_panel.set_current_tab(tab_index)
+            if hasattr(view.main_panel, "set_active_tab"):
+                view.main_panel.set_active_tab(tab_index)
             elif hasattr(view.main_panel, "tab_bar"):
                 view.main_panel.tab_bar.setCurrentIndex(tab_index)
         ctx.flush(6)
@@ -797,8 +797,8 @@ def _run_batch_state(terminal_tab: int = 0) -> Callable[[CaptureContext], Any]:
         if view is None:
             return ctx.window
         if hasattr(view, "terminal_panel"):
-            if hasattr(view.terminal_panel, "set_current_tab"):
-                view.terminal_panel.set_current_tab(terminal_tab)
+            if hasattr(view.terminal_panel, "set_active_tab"):
+                view.terminal_panel.set_active_tab(terminal_tab)
             elif hasattr(view.terminal_panel, "tab_bar"):
                 view.terminal_panel.tab_bar.setCurrentIndex(terminal_tab)
         ctx.flush(6)
@@ -832,8 +832,8 @@ def _run_documents_state(
             if hasattr(view, "inner_editor_stack") and view.inner_editor_stack.count() > inner_mode:
                 view.inner_editor_stack.setCurrentIndex(inner_mode)
         if hasattr(view, "coverage_panel"):
-            if hasattr(view.coverage_panel, "set_current_tab"):
-                view.coverage_panel.set_current_tab(coverage_tab)
+            if hasattr(view.coverage_panel, "set_active_tab"):
+                view.coverage_panel.set_active_tab(coverage_tab)
             elif hasattr(view.coverage_panel, "tab_bar"):
                 view.coverage_panel.tab_bar.setCurrentIndex(coverage_tab)
         if collapse_inspector and hasattr(view, "_toggle_coverage_panel"):
@@ -854,8 +854,8 @@ def _run_card_models_state(
         if view is None:
             return ctx.window
         if hasattr(view, "left_panel"):
-            if hasattr(view.left_panel, "set_current_tab"):
-                view.left_panel.set_current_tab(left_tab)
+            if hasattr(view.left_panel, "set_active_tab"):
+                view.left_panel.set_active_tab(left_tab)
             elif hasattr(view.left_panel, "tab_bar"):
                 view.left_panel.tab_bar.setCurrentIndex(left_tab)
         if hasattr(view, "editor_stack") and view.editor_stack.count() > editor_subtab:
@@ -929,9 +929,9 @@ def _run_settings_tab(tab_index: int | None = None, search_query: str | None = N
         modal.resize(1120, 760)
         modal.show()
         ctx.flush(6)
-        if tab_index is not None and hasattr(modal, "_select_tab"):
+        if tab_index is not None and hasattr(modal, "select_tab"):
             try:
-                modal._select_tab(tab_index)
+                modal.select_tab(tab_index)
             except Exception:
                 pass
         if search_query is not None and hasattr(modal, "_search_field"):
