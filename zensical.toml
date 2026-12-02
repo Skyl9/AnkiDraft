@@ -74,6 +74,7 @@ nav = [
       { "Compilation Binaire Nuitka" = "dev/compilation_nuitka.md" },
       { "Parcours de Test Consultant" = "dev/parcours_consultant.md" },
       { "Galerie de Widgets (mode développeur)" = "dev/galerie_widgets.md" },
+      { "Catalogue des Vues & Captures Maquette" = "dev/catalogue_vues_et_captures.md" },
   ]},
 ]
 

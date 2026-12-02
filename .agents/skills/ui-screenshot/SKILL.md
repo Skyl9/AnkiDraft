@@ -38,6 +38,14 @@ uv run python script/capture_view.py --view analysis --theme catppuccin_mocha --
 uv run python script/capture_view.py --all --output temp/screens/
 ```
 
+#### D. Capture cataloguée multi-états pour Maquette Studio (`script/capture_catalog.py`) :
+Pour capturer systématiquement chaque vue avec ses sous-onglets, panneaux et états (vide, peuplé, sandbox, replié, modales) dans un profil temporaire isolé avec génération automatique de `manifest.json`, `_view.json` et `INDEX.md` (référentiel complet dans `docs/dev/catalogue_vues_et_captures.md`) :
+```bash
+uv run python script/capture_catalog.py --tier extended --output temp/mockup_captures/
+uv run python script/capture_catalog.py --view edition --tier extended --output temp/mockup_captures/
+uv run python script/capture_catalog.py --tier full --list
+```
+
 ---
 
 ## 👁️ 2. Inspection Visuelle avec `view_file`
