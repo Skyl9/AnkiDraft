@@ -896,6 +896,7 @@ class NoteTypePatchWidget(QWidget):
         self._note_type: NoteTypeModel | None = None
         self._notes: list[NoteModel] = []
         self._edited_fields: dict[str, str] = {}
+        self._initial_preview_fields: dict[str, str] = {}
         self._edited_css: str = ""
         self._fields_schema: list[str] = []
         self._templates: list[dict[str, Any]] = []
@@ -1220,17 +1221,14 @@ class NoteTypePatchWidget(QWidget):
 
     def _on_note_selected(self, index: int) -> None:
         """Charge les champs de la note sélectionnée et rafraîchit l'aperçu."""
-        if not self._notes or index < 0 or index >= len(self._notes):
-            self._edited_fields = {str(f): f"Exemple {f}" for f in self._fields_schema}
-            self._rebuild_fields()
-            self._render_preview()
-            return
-        note = self._notes[index]
-        self._edited_fields = dict(self._extract_active_fields(note))
-        if not self._edited_fields:
-            self._edited_fields = {str(f): f"Exemple {f}" for f in self._fields_schema}
+        fields = self._extract_active_fields(self._notes[index]) if 0 <= index < len(self._notes) else {}
+        self._initial_preview_fields = fields or {str(f): f"Exemple {f}" for f in self._fields_schema}
+        self._edited_fields = dict(self._initial_preview_fields)
         self._rebuild_fields()
         self._render_preview()
+
+    def has_preview_field_edits(self) -> bool:
+        return self._edited_fields != self._initial_preview_fields
 
     def _on_field_changed(self, name: str, text: str) -> None:
         """Propagère la modification d'un champ vers l'aperçu."""

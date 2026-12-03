@@ -270,7 +270,7 @@ def test_mcp_garde_fou_widget_apply_split(qtbot, sample_note) -> None:
         "original": {"Front": "Question dense", "Back": "R1 et R2"},
         "modified": [
             {"Front": "Question atomique 1 ?", "Back": "Réponse 1"},
-            {"Front": "Question atomique 2 ?", "Back": "Réponse 2"},
+            {"Front": "Question atomique 2 ?"},
         ],
     }
     patch = StagedPatchRegistry.create_patch(
@@ -290,6 +290,8 @@ def test_mcp_garde_fou_widget_apply_split(qtbot, sample_note) -> None:
     applied_signals: list[str] = []
     widget.patch_applied.connect(applied_signals.append)
 
+    widget.diff_viewer.split_selector.setCurrentIndex(1)
+
     # Clic sur Appliquer
     widget.btn_apply.click()
 
@@ -300,6 +302,7 @@ def test_mcp_garde_fou_widget_apply_split(qtbot, sample_note) -> None:
     updated_patch = StagedPatchRegistry.get_patch(patch.patch_id)
     assert updated_patch is not None
     assert updated_patch.status == "applied"
+    assert updated_patch.was_edited_by_user is False
 
     # La note mère doit être archivée
     mother = NoteModel.get_by_id(sample_note.id)
@@ -643,7 +646,7 @@ def test_mcp_garde_fou_direct_edit_deck_create(qtbot) -> None:
     d_initial = f"Deck_Orig_{uuid.uuid4().hex[:6]}"
     d_retouche = f"Deck_Retouche_{uuid.uuid4().hex[:6]}"
 
-    StagedPatchRegistry.create_patch(
+    patch = StagedPatchRegistry.create_patch(
         patch_type="deck_create",
         diff_payload={"deck_name": d_initial, "title": "Créer paquet"},
     )
@@ -660,6 +663,7 @@ def test_mcp_garde_fou_direct_edit_deck_create(qtbot) -> None:
     widget.btn_apply.click()
 
     assert widget.count() == 0
+    assert StagedPatchModel.get_by_id(patch.id).was_edited_by_user is True
     assert DeckModel.get_or_none(DeckModel.name == d_retouche) is not None
     assert DeckModel.get_or_none(DeckModel.name == d_initial) is None
 
@@ -698,7 +702,7 @@ def test_mcp_garde_fou_deck_rename(qtbot) -> None:
     new_name = f"Deck_New_{uuid.uuid4().hex[:6]}"
     deck = DeckModel.create(name=old_name)
 
-    StagedPatchRegistry.create_patch(
+    patch = StagedPatchRegistry.create_patch(
         patch_type="deck_rename",
         target_id=deck.id,
         diff_payload={"old_name": old_name, "new_name": new_name, "title": "Renommer deck"},
@@ -715,6 +719,7 @@ def test_mcp_garde_fou_deck_rename(qtbot) -> None:
     widget.btn_apply.click()
 
     assert widget.count() == 0
+    assert StagedPatchModel.get_by_id(patch.id).was_edited_by_user is False
     reloaded_deck = DeckModel.get_by_id(deck.id)
     assert reloaded_deck.name == new_name
 
@@ -1125,7 +1130,8 @@ def test_mcp_garde_fou_widget_note_type_create_preview_no_notes(qtbot) -> None:
     assert view.get_modified_content()["css_style"] == ".card { color: purple; }"
 
 
-def test_mcp_garde_fou_widget_note_type_change_preview_with_notes(qtbot) -> None:
+@pytest.mark.parametrize("retouch", [True, False])
+def test_mcp_garde_fou_widget_note_type_change_preview_with_notes(qtbot, retouch: bool) -> None:
     """Un patch note_type_change prévisualise la note réelle et permet l'édition des champs et du CSS."""
     target_nt = NoteTypeModel.create(
         name=f"NT_Target_{uuid.uuid4().hex[:6]}",
@@ -1141,9 +1147,12 @@ def test_mcp_garde_fou_widget_note_type_change_preview_with_notes(qtbot) -> None
         is_active=True,
     )
 
+    other_note = NoteModel.create(note_type=target_nt)
+    NoteVersionModel.create(note=other_note, version_number=1, content='{"Recto": "Autre aperçu"}', is_active=True)
+
     payload = {
         "type": "note_type_change",
-        "note_ids": [note.id],
+        "note_ids": [note.id, other_note.id],
         "target_model": target_nt.name,
         "target_model_id": target_nt.id,
         "mapping_champs": {"Recto": "Recto", "Verso": "Verso"},
@@ -1162,8 +1171,17 @@ def test_mcp_garde_fou_widget_note_type_change_preview_with_notes(qtbot) -> None
 
     view = widget.note_type_view
     assert view.combo_note.isEnabled()
-    assert view.combo_note.count() == 1
+    assert view.combo_note.count() == 2
     assert view.preview.current_fields.get("Recto") == "Question Cible"
+
+    if not retouch:
+        view.combo_note.setCurrentIndex(1)
+        assert view.preview.current_fields["Recto"] == "Autre aperçu"
+        widget.btn_apply.click()
+        applied = StagedPatchModel.get_by_id(patch.id)
+        assert applied.status == "applied"
+        assert applied.was_edited_by_user is False
+        return
 
     # Édition d'un champ -> reflété dans l'aperçu
     view._field_edits["Recto"].setText("Question Retouchée")
@@ -1180,6 +1198,7 @@ def test_mcp_garde_fou_widget_note_type_change_preview_with_notes(qtbot) -> None
     assert widget.count() == 0
     updated_patch = StagedPatchRegistry.get_patch(patch.patch_id)
     assert updated_patch.status == "applied"
+    assert updated_patch.was_edited_by_user is True
     synced = json.loads(updated_patch.diff_payload)
     assert synced["fields"]["Recto"] == "Question Retouchée"
     assert synced["css_style"] == ".card { color: green; }"

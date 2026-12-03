@@ -685,3 +685,41 @@ def test_abort_bundle_transitions_to_aborted(sample_data):
     aborted_events = [event for event in captured if event.status == "aborted"]
     assert len(aborted_events) == 1
     assert aborted_events[0].bundle_id == bundle_id
+
+
+def test_governance_metrics_use_persisted_outcomes_and_pipeline_usage() -> None:
+    from datetime import datetime, timedelta
+
+    from ankidraft.database.models import PipelineModel, PipelineRunModel, StagedPatchModel, TokenUsageModel
+
+    old = datetime.now() - timedelta(days=12)
+    for patch_id, patch_type, status, edited in (
+        ("direct", "card", "applied", False),
+        ("retouch", "card", "applied", True),
+        ("refus", "css", "rejected", False),
+        ("abandon", "css", "aborted", False),
+        ("attente", "card", "pending", True),
+    ):
+        StagedPatchModel.create(patch_id=patch_id, patch_type=patch_type, status=status, diff_payload="{}", was_edited_by_user=edited)
+    StagedPatchModel.create(patch_id="ancien", patch_type="card", status="rejected", diff_payload="{}", created_at=old)
+    pipeline = PipelineModel.create(name="Test observabilité")
+    for state in ('{"total_tokens": 23}', "{cassé", "[]", '{"total_tokens": "invalide"}', '{"total_tokens": true}', '{"total_tokens": -8}'):
+        PipelineRunModel.create(pipeline=pipeline, state_data=state)
+    PipelineRunModel.create(pipeline=pipeline, state_data='{"total_tokens": 101}', created_at=old)
+    TokenUsageModel.create(provider="test", model_id="test", pipeline=pipeline, estimated_cost_usd=0.25)
+    TokenUsageModel.create(provider="test", model_id="test", pipeline=pipeline, estimated_cost_usd=0.75, created_at=old)
+    TokenUsageModel.create(provider="test", model_id="test", estimated_cost_usd=10.0)
+
+    recent = StagedPatchRegistry.get_governance_metrics(7)
+    assert recent.outcomes == {"applied_as_is": 1, "applied_edited": 1, "rejected": 1, "aborted": 1, "pending": 1}
+    assert recent.by_patch_type["card"]["applied_edited"] == 1
+    assert recent.by_patch_type["css"]["rejected"] == 1
+    assert recent.acceptance_rate == 0.5
+    assert recent.pipeline_tokens == 23
+    assert recent.pipeline_cost_usd == 0.25
+
+    total = StagedPatchRegistry.get_governance_metrics()
+    assert total.outcomes["rejected"] == 2
+    assert total.acceptance_rate == 0.4
+    assert total.pipeline_tokens == 124
+    assert total.pipeline_cost_usd == 1.0

@@ -1881,10 +1881,6 @@ class CardSemanticDiffWidget(QWidget):
 
     def _on_split_card_selected(self, index: int) -> None:
         """Bascule sur une autre carte atomique lors d'une scission."""
-        if 0 <= self._active_split_index < len(self._split_cards):
-            for f_name, row in self._field_rows.items():
-                self._split_cards[self._active_split_index][f_name] = row.current_modified_value
-
         if 0 <= index < len(self._split_cards):
             self._active_split_index = index
             self._populate_fields(self._split_cards[index])
@@ -1901,10 +1897,6 @@ class CardSemanticDiffWidget(QWidget):
         if self._patch_type == "batch_note_create" and self._batch_view is not None and hasattr(self._batch_view, "get_modified_content"):
             return self._batch_view.get_modified_content()
         if self._patch_type in ("split", "card_split") and self._split_cards:
-            curr = dict(self._split_cards[self._active_split_index])
-            for f_name, row in self._field_rows.items():
-                curr[f_name] = row.current_modified_value
-            self._split_cards[self._active_split_index] = curr
             return list(self._split_cards)
 
         if self._patch_type == "note_type_create":

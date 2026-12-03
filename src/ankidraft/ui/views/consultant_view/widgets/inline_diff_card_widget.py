@@ -37,6 +37,7 @@ from ankidraft.database.models import (
     NoteModel,
     NoteTypeModel,
     NoteVersionModel,
+    StagedPatchModel,
     db,
 )
 from ankidraft.ui.components import Badge, PrimaryButton, SecondaryButton
@@ -181,6 +182,7 @@ class FieldDiffWidget(QFrame):
         super().__init__(parent)
         self.field_name = field_name
         self.original_val = original_val
+        self.initial_modified_val = modified_val
         self.modified_val = modified_val
         self.is_applied = is_applied
         self.show_deletions = False  # Par défaut : Unification Totale (sans mots supprimés barrés)
@@ -881,19 +883,19 @@ class InlineDiffCardWidget(QFrame):
         for fw in self.field_widgets:
             fw.set_applied(True)
 
-    def _sync_staged_card_edits(self, staged_patch: Any, p_type: str) -> None:
-        """Met à jour le payload d'un patch en attente avec les retouches saisies dans l'IHM."""
-        if p_type != "card" or not self.field_widgets:
-            return
-        staged_modified = {fw.field_name: fw.get_current_value() for fw in self.field_widgets}
-        try:
-            p_data = json.loads(staged_patch.diff_payload) if isinstance(staged_patch.diff_payload, str) else staged_patch.diff_payload
-        except Exception as exc:
-            logger.debug("Payload staged illisible, réinitialisation : %s", exc)
-            p_data = {}
-        p_data["modified"] = staged_modified
-        staged_patch.diff_payload = json.dumps(p_data, ensure_ascii=False)
-        staged_patch.save()
+    def _staged_card_edit_payload(self, staged_patch: StagedPatchModel, p_type: str) -> dict[str, Any] | None:
+        """Prépare le payload des retouches à enregistrer lors de la validation."""
+        from ankidraft.services.ai.staged_patch_registry import staged_payload_of
+
+        if p_type != "card":
+            return None
+        edits = {fw.field_name: fw.get_current_value() for fw in self.field_widgets if fw.get_current_value() != fw.initial_modified_val}
+        if not edits:
+            return None
+        payload = staged_payload_of(staged_patch)
+        modified = payload.get("modified")
+        payload["modified"] = {**(modified if isinstance(modified, dict) else {}), **edits}
+        return payload
 
     def _apply_staged_patch(self, patch_id: Any, p_type: str) -> bool:
         """Applique un patch du registre StagedPatchRegistry s'il est en attente."""
@@ -903,8 +905,8 @@ class InlineDiffCardWidget(QFrame):
         if not (staged_patch and staged_patch.status == "pending"):
             return False
 
-        self._sync_staged_card_edits(staged_patch, p_type)
-        result = StagedPatchRegistry.apply_staged_patch(str(patch_id))
+        user_payload = self._staged_card_edit_payload(staged_patch, p_type)
+        result = StagedPatchRegistry.apply_staged_patch(str(patch_id), user_payload=user_payload)
         status = result.get("status")
         if status == "conflict":
             show_toast(self, result.get("message", "Conflit de version détecté."), is_error=True)

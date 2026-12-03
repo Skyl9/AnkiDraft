@@ -6,18 +6,48 @@ import datetime
 import json
 import logging
 import uuid
+from collections import Counter
+from dataclasses import dataclass
 from typing import Any
+
+from peewee import Database, fn
 
 from ankidraft.database.models import (
     NoteModel,
     NoteVersionModel,
+    PipelineRunModel,
     StagedBundleModel,
     StagedPatchModel,
+    TokenUsageModel,
     db,
 )
 from ankidraft.services.ai.patch_appliers import get_patch_applier
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class GovernanceMetrics:
+    outcomes: Counter[str]
+    by_patch_type: dict[str, Counter[str]]
+    pipeline_tokens: int
+    pipeline_cost_usd: float
+
+    @property
+    def acceptance_rate(self) -> float | None:
+        accepted = self.outcomes["applied_as_is"] + self.outcomes["applied_edited"]
+        decided = accepted + self.outcomes["rejected"] + self.outcomes["aborted"]
+        return accepted / decided if decided else None
+
+
+def _read_pipeline_tokens(state_data: str) -> int:
+    try:
+        state = json.loads(state_data)
+    except (ValueError, RecursionError):
+        logger.debug("État d'exécution illisible dans le calcul des métriques locales.")
+        return 0
+    tokens = state.get("total_tokens") if isinstance(state, dict) else None
+    return tokens if type(tokens) is int and tokens >= 0 else 0
 
 
 class StagedOverlay:
@@ -96,6 +126,37 @@ class StagedPatchRegistry:
 
     _active_bundles: dict[str, StagedOverlay] = {}
     _current_bundle_id: str | None = None
+
+    @staticmethod
+    def get_governance_metrics(days: int | None = None, *, database: Database | None = None) -> GovernanceMetrics:
+        """Agrège les propositions, les exécutions et les coûts selon leur date de création."""
+        database = database if database is not None else StagedPatchModel._meta.database
+        patch = StagedPatchModel
+        statuses = ("applied", "rejected", "aborted", "pending")
+        patches = (
+            patch.select(patch.patch_type, patch.status, patch.was_edited_by_user, fn.COUNT(patch.id))
+            .where(patch.status.in_(statuses))
+            .group_by(patch.patch_type, patch.status, patch.was_edited_by_user)
+        )
+        runs = PipelineRunModel.select(PipelineRunModel.state_data)
+        costs = TokenUsageModel.select(fn.SUM(TokenUsageModel.estimated_cost_usd)).where(TokenUsageModel.pipeline.is_null(False))
+        if days is not None:
+            since = datetime.datetime.now() - datetime.timedelta(days=days)
+            patches = patches.where(patch.created_at >= since)
+            runs = runs.where(PipelineRunModel.created_at >= since)
+            costs = costs.where(TokenUsageModel.created_at >= since)
+
+        outcomes: Counter[str] = Counter()
+        by_patch_type: dict[str, Counter[str]] = {}
+        for patch_type, status, edited, count in patches.tuples().execute(database):
+            outcome = ("applied_edited" if edited else "applied_as_is") if status == "applied" else status
+            outcomes[outcome] += count
+            by_patch_type.setdefault(patch_type, Counter())[outcome] += count
+
+        # Le journal d'appels stocke le coût estimé au tarif en vigueur lors de l'appel.
+        tokens = sum(_read_pipeline_tokens(state) for (state,) in runs.tuples().execute(database).iterator())
+        cost = float(costs.scalar(database) or 0.0)
+        return GovernanceMetrics(outcomes, by_patch_type, tokens, cost)
 
     @classmethod
     def create_patch(
@@ -213,7 +274,7 @@ class StagedPatchRegistry:
         return list(StagedPatchModel.select().where(StagedPatchModel.status == "pending").order_by(StagedPatchModel.created_at.asc(), StagedPatchModel.id.asc()))
 
     @classmethod
-    def apply_staged_patch(cls, patch_id: str) -> dict[str, Any]:
+    def apply_staged_patch(cls, patch_id: str, *, user_payload: dict[str, Any] | None = None) -> dict[str, Any]:
         """Applique un patch en attente avec validation optimiste de concurrence.
 
         Retourne un dictionnaire avec le statut ('applied', 'conflict', ou 'error').
@@ -232,6 +293,11 @@ class StagedPatchRegistry:
 
         if not isinstance(diff_data, dict):
             diff_data = {}
+
+        if user_payload is not None and user_payload != diff_data:
+            diff_data = user_payload
+            patch.diff_payload = json.dumps(user_payload, ensure_ascii=False)
+            patch.was_edited_by_user = True
 
         applier = get_patch_applier(patch.patch_type)
         if not applier:
@@ -306,10 +372,23 @@ class StagedPatchRegistry:
         if not patch or patch.status != "pending":
             return False
 
-        data = staged_payload_of(patch)
-        if not data:
+        original = staged_payload_of(patch)
+        if not original:
             return False
 
+        data = cls.payload_with_user_edit(patch, new_modified)
+        if data == original:
+            return True
+        return bool(
+            StagedPatchModel.update(diff_payload=json.dumps(data, ensure_ascii=False), was_edited_by_user=True)
+            .where((StagedPatchModel.id == patch.id) & (StagedPatchModel.status == "pending") & (StagedPatchModel.diff_payload == patch.diff_payload))
+            .execute()
+        )
+
+    @staticmethod
+    def payload_with_user_edit(patch: StagedPatchModel, new_modified: Any) -> dict[str, Any]:
+        """Construit le payload retouché à partir du format de la proposition."""
+        data = staged_payload_of(patch)
         if isinstance(new_modified, dict):
             # Si le patch contient déjà une section 'modified' pour les cartes
             if "modified" in data and not any(k in new_modified for k in ("deck_name", "tags", "tags_added", "new_name", "reason")):
@@ -321,12 +400,7 @@ class StagedPatchRegistry:
         else:
             data["modified"] = new_modified
 
-        with db.atomic():
-            patch.diff_payload = json.dumps(data, ensure_ascii=False)
-            patch.save()
-
-        logger.info("Patch %s synchronisé avec l'édition directe utilisateur.", patch_id)
-        return True
+        return data
 
     # ─────────────────────────────────────────────────────────────────────────
     # Moteur de Session & Staged Bundles (ADR 0043)
@@ -498,7 +572,7 @@ class StagedPatchRegistry:
         }
 
     @classmethod
-    def apply_bundle_step(cls, bundle_id: str, step_order: int) -> dict[str, Any]:
+    def apply_bundle_step(cls, bundle_id: str, step_order: int, *, user_payload: dict[str, Any] | None = None) -> dict[str, Any]:
         """Applique l'étape ordonnée spécifiée du bundle et met à jour l'avancement."""
         b_id = bundle_id.strip()
         bundle = StagedBundleModel.get_or_none(StagedBundleModel.bundle_id == b_id)
@@ -509,7 +583,7 @@ class StagedPatchRegistry:
         if not patch:
             return {"status": "error", "message": f"Étape {step_order} introuvable dans le bundle '{b_id}'."}
 
-        res = cls.apply_staged_patch(patch.patch_id)
+        res = cls.apply_staged_patch(patch.patch_id, user_payload=user_payload) if user_payload is not None else cls.apply_staged_patch(patch.patch_id)
         if res.get("status") == "applied":
             bundle.current_step = step_order + 1
             all_applied = not StagedPatchModel.select().where((StagedPatchModel.bundle == bundle) & (StagedPatchModel.status != "applied")).exists()
@@ -520,7 +594,7 @@ class StagedPatchRegistry:
         return res
 
     @classmethod
-    def apply_bundle_all(cls, bundle_id: str) -> dict[str, Any]:
+    def apply_bundle_all(cls, bundle_id: str, *, user_edit: tuple[str, dict[str, Any]] | None = None) -> dict[str, Any]:
         """Applique l'intégralité des étapes restantes du bundle sous transaction atomique SQLite unique."""
         b_id = bundle_id.strip()
         bundle = StagedBundleModel.get_or_none(StagedBundleModel.bundle_id == b_id)
@@ -536,7 +610,7 @@ class StagedPatchRegistry:
         terminal_count = StagedPatchModel.select().where((StagedPatchModel.bundle == bundle) & (StagedPatchModel.status.in_(("aborted", "rejected")))).count()
         with db.atomic() as txn:
             for p in patches:
-                res = cls.apply_staged_patch(p.patch_id)
+                res = cls.apply_staged_patch(p.patch_id, user_payload=user_edit[1]) if user_edit and p.patch_id == user_edit[0] else cls.apply_staged_patch(p.patch_id)
                 if res.get("status") != "applied":
                     txn.rollback()
                     return {

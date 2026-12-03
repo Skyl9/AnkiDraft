@@ -186,6 +186,7 @@ class StagedPatchModel(BaseModel):
     diff_payload = TextField()  # JSON sérialisé
     status = CharField(default="pending", index=True)  # "pending", "applied", "rejected", "aborted"
     reason = TextField(default="")  # Motif d'abandon (aborted) saisi par l'agent
+    was_edited_by_user = BooleanField(default=False)
     created_at = DateTimeField(default=datetime.datetime.now)
     applied_at = DateTimeField(null=True)
 

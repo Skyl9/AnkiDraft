@@ -7,6 +7,7 @@ import json
 import pytest
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QTableWidget
+from pytestqt.qtbot import QtBot
 
 from ankidraft.services.ai.mcp_tracker import MCPActivityTracker
 from ankidraft.ui.views.consultant_view.widgets.mcp_telemetry_widget import (
@@ -270,4 +271,28 @@ def test_mcp_telemetry_widget_refresh_theme(qtbot, custom_tracker: MCPActivityTr
     qtbot.addWidget(widget)
 
     widget.refresh_theme(JETBRAINS_LIGHT)
+    assert widget.table.rowCount() == 0
+
+
+def test_governance_period_filters_persisted_metrics(qtbot: QtBot, custom_tracker: MCPActivityTracker) -> None:
+    from datetime import datetime, timedelta
+
+    from ankidraft.database.models import PipelineModel, PipelineRunModel, StagedPatchModel, TokenUsageModel
+
+    old = datetime.now() - timedelta(days=40)
+    StagedPatchModel.create(patch_id="récent", patch_type="card", status="applied", diff_payload="{}")
+    StagedPatchModel.create(patch_id="ancien", patch_type="card", status="rejected", diff_payload="{}", created_at=old)
+    pipeline = PipelineModel.create(name="Test du filtre")
+    PipelineRunModel.create(pipeline=pipeline, state_data='{"total_tokens": 20}')
+    TokenUsageModel.create(provider="test", model_id="test", pipeline=pipeline, estimated_cost_usd=0.25)
+
+    widget = MCPTelemetryWidget(tracker=custom_tracker)
+    qtbot.addWidget(widget)
+    widget.show()
+    qtbot.waitUntil(lambda: "100" in widget.lbl_governance.text())
+    assert "20" in widget.lbl_pipeline_usage.text()
+    assert "0.25" in widget.lbl_pipeline_usage.text()
+
+    widget.governance_period.setCurrentIndex(2)
+    qtbot.waitUntil(lambda: "50" in widget.lbl_governance.text())
     assert widget.table.rowCount() == 0

@@ -11,8 +11,9 @@ import json
 import logging
 from typing import Any
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QFont, QGuiApplication
+from peewee import SqliteDatabase
+from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
+from PySide6.QtGui import QFont, QGuiApplication, QShowEvent
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
@@ -29,23 +30,53 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ankidraft.database.models import StagedPatchModel
 from ankidraft.services.ai.mcp_tracker import (
     MCPActivityRecord,
     MCPActivityTracker,
     get_mcp_activity_tracker,
 )
+from ankidraft.services.ai.staged_patch_registry import GovernanceMetrics, StagedPatchRegistry
 from ankidraft.ui.components.badges import StatusBadge
 from ankidraft.ui.components.buttons import (
     FilterChipButton,
     PrimaryButton,
     SecondaryButton,
 )
+from ankidraft.ui.components.inputs import StyledComboBox
 from ankidraft.ui.theme import DesignTokens
 from ankidraft.ui.widgets.toast import show_toast
 from ankidraft.utils.i18n import tr
 from ankidraft.utils.icon_loader import load_phosphor_icon
 
 logger = logging.getLogger(__name__)
+
+
+class _GovernanceSignals(QObject):
+    loaded = Signal(object)
+
+
+class _GovernanceTask(QRunnable):
+    def __init__(self, source: SqliteDatabase, days: int | None) -> None:
+        super().__init__()
+        self.days = days
+        self.signals = _GovernanceSignals()
+        # Fige la connexion du profil au moment de la demande.
+        self.database = SqliteDatabase(
+            source.database,
+            uri=source.connect_params.get("uri", False),
+            timeout=1,
+            pragmas={"query_only": 1},
+        )
+
+    def run(self) -> None:
+        try:
+            with self.database.connection_context(), self.database.atomic():
+                metrics = StagedPatchRegistry.get_governance_metrics(self.days, database=self.database)
+        except Exception:
+            logger.exception("Impossible de charger les métriques du Garde-Fou.")
+            metrics = None
+        self.signals.loaded.emit(metrics)
 
 
 class MCPTelemetryKpiCard(QFrame):
@@ -151,6 +182,7 @@ class MCPTelemetryWidget(QWidget):
         self._tracker = tracker if tracker is not None else get_mcp_activity_tracker()
         self._records: dict[str, MCPActivityRecord] = {}
         self._selected_call_id: str | None = None
+        self._governance_task: _GovernanceTask | None = None
 
         self._setup_ui()
         self._connect_signals()
@@ -180,6 +212,7 @@ class MCPTelemetryWidget(QWidget):
         # ── 1. Ruban supérieur de KPIs ───────────────────────────────────────
         kpi_ribbon = self._setup_kpi_ribbon()
         root_layout.addWidget(kpi_ribbon)
+        root_layout.addLayout(self._setup_governance_summary())
 
         # ── 2. Splitter horizontal (60% Table / 40% Inspecteur) ──────────────
         self.splitter = QSplitter(Qt.Orientation.Horizontal, self)
@@ -199,6 +232,72 @@ class MCPTelemetryWidget(QWidget):
         self.splitter.setSizes([600, 400])
 
         root_layout.addWidget(self.splitter, 1)
+
+    def _setup_governance_summary(self) -> QVBoxLayout:
+        layout = QVBoxLayout()
+        row = QHBoxLayout()
+        period_label = QLabel(self.tr("Période"))
+        row.addWidget(period_label)
+        self.governance_period = StyledComboBox(density="compact")
+        self.governance_period.setAccessibleName(period_label.text())
+        period_label.setBuddy(self.governance_period)
+        self.governance_period.addItem(self.tr("7 jours"), 7)
+        self.governance_period.addItem(self.tr("30 jours"), 30)
+        self.governance_period.addItem(self.tr("Tout"))
+        self.governance_period.currentIndexChanged.connect(self._refresh_governance)
+        row.addWidget(self.governance_period)
+        row.addStretch()
+        layout.addLayout(row)
+        self.lbl_governance = QLabel()
+        self.lbl_governance.setWordWrap(True)
+        self.lbl_governance.setToolTip(self.tr("Les propositions en attente sont exclues du calcul du taux. La période filtre la date de proposition."))
+        layout.addWidget(self.lbl_governance)
+        self.lbl_pipeline_usage = QLabel()
+        self.lbl_pipeline_usage.setWordWrap(True)
+        self.lbl_pipeline_usage.setToolTip(self.tr("Les jetons sont filtrés selon le début de l’exécution et les coûts selon la date de l’appel IA."))
+        layout.addWidget(self.lbl_pipeline_usage)
+        return layout
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        self._refresh_governance()
+
+    def _refresh_governance(self) -> None:
+        self.lbl_governance.setText(self.tr("Chargement de la synthèse locale…"))
+        self.lbl_pipeline_usage.clear()
+        if self._governance_task is not None:
+            return
+        source = StagedPatchModel._meta.database
+        task = _GovernanceTask(source, self.governance_period.currentData())
+        self._governance_task = task
+        task.signals.loaded.connect(self._show_governance_metrics, Qt.ConnectionType.QueuedConnection)
+        QThreadPool.globalInstance().start(task)
+
+    def _show_governance_metrics(self, metrics: GovernanceMetrics | None) -> None:
+        task = self._governance_task
+        self._governance_task = None
+        if task is None or task.database.database != StagedPatchModel._meta.database.database:
+            return
+        if task.days != self.governance_period.currentData():
+            self._refresh_governance()
+            return
+        if metrics is None:
+            self.lbl_governance.setText(self.tr("Synthèse locale indisponible"))
+            return
+
+        rate = metrics.acceptance_rate
+        self.lbl_governance.setText(
+            tr(
+                "Acceptation du Garde-Fou : %1 · %2 telles quelles · %3 retouchées · %4 rejetées · %5 abandonnées · %6 en attente",
+                f"{rate:.1%}" if rate is not None else "—",
+                metrics.outcomes["applied_as_is"],
+                metrics.outcomes["applied_edited"],
+                metrics.outcomes["rejected"],
+                metrics.outcomes["aborted"],
+                metrics.outcomes["pending"],
+            )
+        )
+        self.lbl_pipeline_usage.setText(tr("Pipelines : %1 jetons · %2 USD estimés", metrics.pipeline_tokens, f"{metrics.pipeline_cost_usd:.4f}"))
 
     def _setup_kpi_ribbon(self) -> QFrame:
         ribbon = QFrame(self)

@@ -137,8 +137,9 @@ def test_inline_diff_card_staged_patch_apply_conflict_and_failure(
     """Couvre l'application d'un StagedPatch pending, les conflits et les échecs."""
     _nt, _deck, note = _create_note_with_deck()
 
+    apply_patch = StagedPatchRegistry.apply_staged_patch
     staged = StagedPatchRegistry.create_patch(
-        patch_type="card_refactor",
+        patch_type="card",
         target_id=note.id,
         diff_payload={
             "type": "card",
@@ -152,7 +153,7 @@ def test_inline_diff_card_staged_patch_apply_conflict_and_failure(
     monkeypatch.setattr(
         StagedPatchRegistry,
         "apply_staged_patch",
-        staticmethod(lambda _pid: {"status": "conflict", "message": "Conflit détecté"}),
+        staticmethod(lambda _pid, **_kwargs: {"status": "conflict", "message": "Conflit détecté"}),
     )
     w_conflict = InlineDiffCardWidget(
         {
@@ -167,12 +168,13 @@ def test_inline_diff_card_staged_patch_apply_conflict_and_failure(
     w_conflict.btn_apply.click()
     assert w_conflict.is_applied is False
     assert "Conflit" in w_conflict.status_badge.text()
+    assert type(staged).get_by_id(staged.id).was_edited_by_user is False
 
     # 2. Échec générique
     monkeypatch.setattr(
         StagedPatchRegistry,
         "apply_staged_patch",
-        staticmethod(lambda _pid: {"status": "error", "message": "Erreur test"}),
+        staticmethod(lambda _pid, **_kwargs: {"status": "error", "message": "Erreur test"}),
     )
     w_err = InlineDiffCardWidget(
         {
@@ -184,19 +186,15 @@ def test_inline_diff_card_staged_patch_apply_conflict_and_failure(
         }
     )
     qtbot.addWidget(w_err)
+    w_err.field_widgets[0].sbs_editor.setPlainText("Retouche sans validation")
     w_err.btn_apply.click()
     assert w_err.is_applied is False
+    unchanged = type(staged).get_by_id(staged.id)
+    assert unchanged.was_edited_by_user is False
+    assert unchanged.diff_payload == staged.diff_payload
 
     # 3. Succès nominal avec synchronisation de la retouche directe
-    captured_payloads: list[dict[str, Any]] = []
-
-    def _fake_apply(pid: str) -> dict[str, Any]:
-        refreshed = StagedPatchRegistry.get_patch(pid)
-        assert refreshed is not None
-        captured_payloads.append(json.loads(refreshed.diff_payload))
-        return {"status": "applied", "message": "Patch appliqué !"}
-
-    monkeypatch.setattr(StagedPatchRegistry, "apply_staged_patch", staticmethod(_fake_apply))
+    monkeypatch.setattr(StagedPatchRegistry, "apply_staged_patch", staticmethod(apply_patch))
     w_ok = InlineDiffCardWidget(
         {
             "type": "card",
@@ -211,7 +209,10 @@ def test_inline_diff_card_staged_patch_apply_conflict_and_failure(
     w_ok.btn_apply.click()
 
     assert w_ok.is_applied is True
-    assert captured_payloads[0]["modified"]["Front"] == "Staged Front Modifié"
+    applied = type(staged).get_by_id(staged.id)
+    assert applied.status == "applied"
+    assert json.loads(applied.diff_payload)["modified"]["Front"] == "Staged Front Modifié"
+    assert applied.was_edited_by_user is True
 
 
 def test_inline_diff_card_css_and_split_patches(qtbot: QtBot) -> None:

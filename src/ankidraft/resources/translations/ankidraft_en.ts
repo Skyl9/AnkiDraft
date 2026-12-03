@@ -787,7 +787,7 @@ Cliquer pour voir les détails</source>
     <message>
         <location filename="../../ui/dialogs/addon_manager_dialog.py" line="+104"/>
         <location filename="../../ui/dialogs/human_validation_dialog.py" line="+72"/>
-        <location filename="../../ui/views/consultant_view/widgets/inline_diff_card_widget.py" line="+209"/>
+        <location filename="../../ui/views/consultant_view/widgets/inline_diff_card_widget.py" line="+211"/>
         <location filename="../../ui/views/pipelines_view/view.py" line="+809"/>
         <location filename="../../ui/widgets/note_editor_widget.py" line="+330"/>
         <source>&lt;b&gt;%1&lt;/b&gt;</source>
@@ -912,7 +912,7 @@ Cliquer pour voir les détails</source>
     <message>
         <location line="-9"/>
         <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-221"/>
-        <location line="+919"/>
+        <location line="+911"/>
         <source>Carte %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1443,7 +1443,7 @@ Nombre de planches : %2</source>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-1932"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-1924"/>
         <location line="+197"/>
         <source>Identique</source>
         <translation type="unfinished"></translation>
@@ -1499,7 +1499,7 @@ Nombre de planches : %2</source>
         <location line="+11"/>
         <location line="+29"/>
         <location filename="../../ui/widgets/card_create_view_widget.py" line="+66"/>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="+1982"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="+1974"/>
         <source>%1 / %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3591,7 +3591,7 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_garde_fou_widget.py" line="+106"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_garde_fou_widget.py" line="+107"/>
         <location line="+109"/>
         <source>Annulé</source>
         <translation type="unfinished"></translation>
@@ -3961,14 +3961,14 @@ Gabarits : %3</source>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+937"/>
+        <location line="+938"/>
         <location filename="../../ui/views/consultant_view/widgets/note_creation_view.py" line="+149"/>
         <location line="+173"/>
         <source>CRÉATION</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-906"/>
+        <location line="-907"/>
         <location filename="../../ui/widget_gallery/families/components.py" line="-4"/>
         <source>Nouveau</source>
         <translation type="unfinished"></translation>
@@ -4060,18 +4060,18 @@ Gabarits : %3</source>
     </message>
     <message>
         <location line="+56"/>
-        <location line="+310"/>
+        <location line="+311"/>
         <source>Note #%1 · %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-309"/>
-        <location line="+309"/>
+        <location line="-310"/>
+        <location line="+310"/>
         <source>Note #%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-305"/>
+        <location line="-306"/>
         <source>Aucun enregistrement à prévisualiser.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4131,7 +4131,7 @@ Gabarits : %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+96"/>
+        <location line="+97"/>
         <location line="+226"/>
         <source>Prévisualisation de type de note</source>
         <translation type="unfinished"></translation>
@@ -4246,7 +4246,7 @@ Gabarits : %3</source>
     </message>
     <message>
         <location line="+6"/>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_telemetry_widget.py" line="+580"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_telemetry_widget.py" line="+679"/>
         <location line="+19"/>
         <location line="+114"/>
         <source>%1 ms</source>
@@ -4300,18 +4300,18 @@ Gabarits : %3</source>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+1277"/>
+        <location line="+1278"/>
         <source>Étape %1 — %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1274"/>
-        <location line="+1290"/>
+        <location line="-1275"/>
+        <location line="+1291"/>
         <source>Proposition — %1 #%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1254"/>
+        <location line="-1255"/>
         <source>CARTE</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4342,7 +4342,7 @@ Gabarits : %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+336"/>
+        <location line="+337"/>
         <location line="+649"/>
         <source>PROPOSITIONS EN ATTENTE</source>
         <translation type="unfinished"></translation>
@@ -4656,12 +4656,12 @@ Votre collection Anki est parfaitement synchronisée et protégée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+102"/>
         <source>Cette proposition n&apos;est plus en attente. La liste a été actualisée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+10"/>
         <source>Étape %1 appliquée avec succès !</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4691,7 +4691,7 @@ Votre collection Anki est parfaitement synchronisée et protégée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+15"/>
         <source>Bundle appliqué avec succès (%1 étapes) !</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4701,7 +4701,7 @@ Votre collection Anki est parfaitement synchronisée et protégée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+37"/>
         <source>Échec lors de l&apos;application du bundle &apos;%1&apos;.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4849,7 +4849,18 @@ Cette action est irréversible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_telemetry_widget.py" line="-499"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_telemetry_widget.py" line="-521"/>
+        <source>Acceptation du Garde-Fou : %1 · %2 telles quelles · %3 retouchées · %4 rejetées · %5 abandonnées · %6 en attente</source>
+        <comment>{rate:.1%}</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Pipelines : %1 jetons · %2 USD estimés</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>TOTAL DES APPELS</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5137,7 +5148,7 @@ Voulez-vous y déployer l&apos;arborescence du workspace agentique (AGENT.md, .a
     </message>
     <message>
         <location line="-53"/>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-1492"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-1484"/>
         <source>Lot de création</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5484,7 +5495,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <location line="+3"/>
         <location filename="../../ui/widgets/card_create_view_widget.py" line="-494"/>
         <location line="+28"/>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="+1109"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="+1101"/>
         <location line="+2"/>
         <source>%1 mots</source>
         <translation type="unfinished"></translation>
@@ -7795,7 +7806,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-2318"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-2310"/>
         <source>Règle #4 (Atomicité) : Question trop verbeuse (%1 mots &gt; 25).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7885,12 +7896,12 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+1514"/>
+        <location line="+1506"/>
         <source>Voir Verso</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1463"/>
+        <location line="-1455"/>
         <source>Originale (BDD)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8114,7 +8125,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+179"/>
+        <location line="+171"/>
         <source>Nouveau Modèle</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19445,7 +19456,47 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
 <context>
     <name>MCPTelemetryWidget</name>
     <message>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_telemetry_widget.py" line="-490"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_telemetry_widget.py" line="-578"/>
+        <source>Période</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>7 jours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>30 jours</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Tout</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Les propositions en attente sont exclues du calcul du taux. La période filtre la date de proposition.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Les jetons sont filtrés selon le début de l’exécution et les coûts selon la date de l’appel IA.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Chargement de la synthèse locale…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Synthèse locale indisponible</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+42"/>
         <location line="+427"/>
         <source>0 erreur</source>
         <translation type="unfinished"></translation>

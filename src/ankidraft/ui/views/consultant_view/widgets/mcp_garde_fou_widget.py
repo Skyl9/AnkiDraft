@@ -9,6 +9,7 @@ avec barre d'action séquentielle pas-à-pas et arrêt en cascade.
 from __future__ import annotations
 
 import logging
+from copy import deepcopy
 from typing import Any
 
 from PySide6.QtCore import QSize, Qt, Signal
@@ -407,6 +408,7 @@ class MCPGardeFouWidget(QWidget):
         super().__init__(parent)
         self._patches: list[StagedPatchModel] = []
         self._current_patch: StagedPatchModel | None = None
+        self._initial_modified_content: Any = None
         self._notified_patch_ids: set[str] = set()
         self._current_status_filter: str = "pending"
         self._skip_confirm_for_test: bool = False
@@ -1567,6 +1569,8 @@ class MCPGardeFouWidget(QWidget):
             self.polymorphic_stack.setCurrentIndex(0)
             self.diff_viewer.set_patch(patch)
 
+        self._initial_modified_content = deepcopy(self._get_current_modified_content())
+
     def _get_current_modified_content(self) -> Any:
         """Extrait le contenu retouché de la vue polymorphe active."""
         idx = self.polymorphic_stack.currentIndex()
@@ -1627,15 +1631,9 @@ class MCPGardeFouWidget(QWidget):
         bundle = self._current_patch.bundle
         step_order = self._current_patch.step_order
 
-        # 1. Synchronisation de l'édition directe (uniquement pour les modifications, pas les créations ni lots bruts)
-        p_type = getattr(self._current_patch, "patch_type", "")
-        if p_type not in ("note_create", "batch_note_create", "batch_create"):
-            edited_content = self._get_current_modified_content()
-            if edited_content is not None:
-                StagedPatchRegistry.sync_direct_edit(patch_id, edited_content)
-
-        # 2. Application transactionnelle
-        res = StagedPatchRegistry.apply_bundle_step(bundle.bundle_id, step_order) if bundle else StagedPatchRegistry.apply_staged_patch(patch_id)
+        user_payload = self._current_patch_edit_payload(fresh_patch)
+        edit_args = {"user_payload": user_payload} if user_payload is not None else {}
+        res = StagedPatchRegistry.apply_bundle_step(bundle.bundle_id, step_order, **edit_args) if bundle else StagedPatchRegistry.apply_staged_patch(patch_id, **edit_args)
 
         if res.get("status") == "applied":
             show_toast(self, tr("Étape %1 appliquée avec succès !", patch_id[:8]), level="success")
@@ -1709,14 +1707,9 @@ class MCPGardeFouWidget(QWidget):
 
         bundle_id = self._current_patch.bundle.bundle_id
 
-        # Synchronisation de l'édition directe de l'étape active avant l'application globale (sauf créations et lots bruts)
-        p_type = getattr(self._current_patch, "patch_type", "")
-        if p_type not in ("note_create", "batch_note_create", "batch_create"):
-            edited_content = self._get_current_modified_content()
-            if edited_content is not None:
-                StagedPatchRegistry.sync_direct_edit(self._current_patch.patch_id, edited_content)
-
-        res = StagedPatchRegistry.apply_bundle_all(bundle_id)
+        patch = self._current_patch
+        user_payload = self._current_patch_edit_payload(patch)
+        res = StagedPatchRegistry.apply_bundle_all(bundle_id, user_edit=(patch.patch_id, user_payload)) if user_payload is not None else StagedPatchRegistry.apply_bundle_all(bundle_id)
         if res.get("status") == "applied":
             count = res.get("applied_steps_count", 0)
             show_toast(self, tr("Bundle appliqué avec succès (%1 étapes) !", count), level="success")
@@ -1725,6 +1718,20 @@ class MCPGardeFouWidget(QWidget):
         else:
             err_msg = res.get("message") or tr("Échec lors de l'application du bundle.")
             show_toast(self, err_msg, level="error")
+
+    def _current_patch_edit_payload(self, patch: StagedPatchModel) -> dict[str, Any] | None:
+        if patch.patch_type in ("note_create", "batch_note_create", "batch_create"):
+            return None
+        edited_content = self._get_current_modified_content()
+        if edited_content is None:
+            return None
+        if self.polymorphic_stack.currentWidget() is self.note_type_view:
+            edited_css = edited_content.get("css_style")
+            if edited_css == self._initial_modified_content.get("css_style") and not self.note_type_view.has_preview_field_edits():
+                return None
+        elif edited_content == self._initial_modified_content:
+            return None
+        return StagedPatchRegistry.payload_with_user_edit(patch, edited_content)
 
     def _apply_all_patches(self) -> None:
         """Applique l'ensemble des propositions et bundles en attente."""
