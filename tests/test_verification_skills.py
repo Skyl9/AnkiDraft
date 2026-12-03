@@ -12,7 +12,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILL_DIR = REPO_ROOT / ".agents" / "skills" / "verification-environnement"
 SKILL_FILE = SKILL_DIR / "SKILL.md"
 CLAUDE_SKILL_LINK = REPO_ROOT / ".claude" / "skills" / "verification-environnement"
-GEMINI_FILE = REPO_ROOT / "GEMINI.md"
 AGENTS_FILE = REPO_ROOT / "AGENTS.md"
 
 pytestmark = pytest.mark.unit
@@ -101,15 +100,11 @@ def test_claude_skill_symlink_exists() -> None:
     assert CLAUDE_SKILL_LINK.resolve() == SKILL_DIR.resolve(), f"Le symlink {CLAUDE_SKILL_LINK} doit pointer vers {SKILL_DIR}"
 
 
-def test_skill_registered_in_gemini_and_agents_docs() -> None:
-    """Le skill doit être enregistré dans GEMINI.md et dans AGENTS.md."""
-    assert GEMINI_FILE.is_file()
-    gemini_text = GEMINI_FILE.read_text(encoding="utf-8")
-    assert ".agents/skills/verification-environnement/SKILL.md" in gemini_text, "Le skill doit être référencé dans GEMINI.md"
-
+def test_skill_registered_in_agents_docs() -> None:
+    """Le skill doit être enregistré dans AGENTS.md."""
     assert AGENTS_FILE.is_file()
     agents_text = AGENTS_FILE.read_text(encoding="utf-8")
-    assert "verification-environnement" in agents_text, "Le skill doit être répertorié dans AGENTS.md sous Agent Skills Catalog"
+    assert ".agents/skills/verification-environnement/SKILL.md" in agents_text, "Le skill doit être répertorié dans AGENTS.md"
 
 
 def test_auditer_coherence_skills_passes() -> None:

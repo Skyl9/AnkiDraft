@@ -52,10 +52,9 @@ def test_extract_canonical_blocks() -> None:
 
 
 def test_target_adapters_registry_contains_required_targets() -> None:
-    """Le registre des cibles doit déclarer le quatuor d'adaptateurs requis."""
+    """Le registre des cibles doit déclarer le trio d'adaptateurs requis."""
     registered_paths = {adapter.path for adapter in TARGET_ADAPTERS}
     expected = {
-        "GEMINI.md",
         "AGENTS.md",
         "CLAUDE.md",
         ".github/copilot-instructions.md",

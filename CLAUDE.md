@@ -153,7 +153,7 @@ L'agent ne doit **JAMAIS** exécuter de `git commit` ou `git push` de manière a
 - **Serveur MCP Persistant In-Process & Priorité Externe (`ADR 0043`)** : Serveur MCP autonome intégré (`mcp_server.py`) exposant l'outillage de consultation, d'audit et de mutation à des agents externes via le protocole standardisé, avec validation humaine systématique en deux phases (Two-Phase Commit / patches intermédiaires), Staged Bundles séquentiels et contexte virtuel (Staged Overlay).
 - **RAG Local & Indexation Vectorielle** : Recherche sémantique déterministe FAISS/ChromaDB couplée à un suivi de couverture granulaire sans dépendance cloud obligatoire.
 - **Extension C Native & Repli Transparent** : Calcul de distance de Levenshtein accéléré par bibliothèque C compilée (`c_ext/levenshtein_distance.so` / `.dll`), avec repli Python transparent et notification dans `utils/c_bridge.py`.
-- **Adaptateurs d'instructions unifiés (`ADR 0016`)** : Source unique de vérité sous `.agents/instructions/` injectée dans les adaptateurs agents (`GEMINI.md`, `AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`) avec vérification déterministe fail-fast dans la porte `script/verify.py`.
+- **Adaptateurs d'instructions unifiés (`ADR 0016`)** : Source unique de vérité sous `.agents/instructions/` injectée dans les adaptateurs agents (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`) avec vérification déterministe fail-fast dans la porte `script/verify.py`.
 <!-- CANONICAL:END:architecture_points_cles -->
 
 ## Référence des Compétences Agentiques & Suivi des Tâches

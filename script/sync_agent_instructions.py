@@ -2,7 +2,7 @@
 """Script de synchronisation et de vérification d'intégrité des instructions agents.
 
 Assure la projection déterministe des fragments canoniques (.agents/instructions/*.md)
-vers les adaptateurs cibles (GEMINI.md, AGENTS.md, CLAUDE.md, .github/copilot-instructions.md)
+vers les adaptateurs cibles (AGENTS.md, CLAUDE.md, .github/copilot-instructions.md)
 par transclusion délimitée entre balises :
     <!-- CANONICAL:START:<nom_bloc> -->
     ...
@@ -44,10 +44,6 @@ class TargetAdapter:
 
 TARGET_ADAPTERS: list[TargetAdapter] = [
     TargetAdapter(
-        path="GEMINI.md",
-        expected_blocks=["commandes", "regles_ingenierie", "architecture_points_cles", "catalogue_skills"],
-    ),
-    TargetAdapter(
         path="AGENTS.md",
         expected_blocks=["commandes", "regles_ingenierie", "architecture_points_cles", "catalogue_skills"],
     ),
@@ -80,7 +76,6 @@ def generate_initial_adapter_template(adapter_path: str, expected_blocks: list[s
     title_by_file: dict[str, str] = {
         "CLAUDE.md": "# Instructions Anthropic Claude Code — AnkiDraft\n\nCe document fournit les règles d'ingénierie et le contexte de référence pour l'agent CLI Anthropic Claude Code.\n",
         "AGENTS.md": "# AGENTS.md — Référence Multi-Agents AnkiDraft\n\nGuide opérationnel et aide-mémoire canonique pour les agents de développement.\n",
-        "GEMINI.md": "# 🤖 Instructions Agentiques (System Prompt) - AnkiDraft Orchestrator\n\nSystem Prompt orchestrateur et référentiel pour les modèles Google Antigravity / Gemini.\n",
         ".github/copilot-instructions.md": "# AnkiDraft Copilot Instructions\n\nInstructions d'assistance et de complétion de code pour GitHub Copilot dans AnkiDraft.\n",
     }
     header = title_by_file.get(adapter_path, f"# Instructions pour {adapter_path}\n\n")

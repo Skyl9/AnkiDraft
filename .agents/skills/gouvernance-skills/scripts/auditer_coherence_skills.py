@@ -129,8 +129,7 @@ def audit_skills(repo_root: Path) -> dict[str, Any]:
         "errors": [],
         "warnings": [],
         "references": {
-            "gemini_md": {"present": False, "missing_skills": [], "extra_skills": []},
-            "agents_md": {"present": False, "skills_referenced": False, "missing_skills": []},
+            "agents_md": {"present": False, "skills_referenced": False, "missing_skills": [], "extra_skills": []},
             "copilot_instructions": {"present": False, "skills_referenced": False},
             "profiles": {"valid": True, "broken_links": []},
         },
@@ -290,28 +289,7 @@ def audit_skills(repo_root: Path) -> dict[str, Any]:
         if similarity >= 0.45:
             results["warnings"].append(f"Collision potentielle de triggers entre '{name_a}' et '{name_b}' (similarité {similarity:.2f}).")
 
-    # 2. Vérification GEMINI.md
-    gemini_file = repo_root / "GEMINI.md"
-    if gemini_file.exists():
-        results["references"]["gemini_md"]["present"] = True
-        gemini_content = gemini_file.read_text(encoding="utf-8")
-
-        for skill_name in skill_names:
-            expected_pattern = f".agents/skills/{skill_name}/SKILL.md"
-            if expected_pattern not in gemini_content:
-                results["references"]["gemini_md"]["missing_skills"].append(skill_name)
-                results["errors"].append(f"GEMINI.md : le skill '{skill_name}' n'est pas référencé ({expected_pattern}).")
-
-        # Détecter les skills mentionnés dans GEMINI.md qui n'existent pas sur le disque
-        gemini_skill_refs = re.findall(r"\.agents/skills/([a-zA-Z0-9_-]+)/SKILL\.md", gemini_content)
-        for ref_name in gemini_skill_refs:
-            if ref_name not in skill_names:
-                results["references"]["gemini_md"]["extra_skills"].append(ref_name)
-                results["errors"].append(f"GEMINI.md : référence un skill inexistant sur disque : '{ref_name}'.")
-    else:
-        results["errors"].append("Fichier GEMINI.md introuvable à la racine.")
-
-    # 3. Vérification AGENTS.md (répertoire + listing de chaque skill)
+    # 2. Vérification AGENTS.md (répertoire + listing bidirectionnel de chaque skill)
     agents_file = repo_root / "AGENTS.md"
     if agents_file.exists():
         results["references"]["agents_md"]["present"] = True
@@ -321,11 +299,19 @@ def audit_skills(repo_root: Path) -> dict[str, Any]:
         else:
             results["warnings"].append("AGENTS.md : aucune mention du répertoire .agents/skills/ dans la documentation.")
         for skill_name in skill_names:
-            if skill_name not in agents_content:
+            expected_pattern = f".agents/skills/{skill_name}/SKILL.md"
+            if expected_pattern not in agents_content:
                 results["references"]["agents_md"]["missing_skills"].append(skill_name)
-                results["warnings"].append(f"AGENTS.md : le skill '{skill_name}' n'apparaît pas dans le catalogue.")
+                results["errors"].append(f"AGENTS.md : le skill '{skill_name}' n'est pas référencé ({expected_pattern}).")
+
+        # Détecter les skills mentionnés dans AGENTS.md qui n'existent pas sur le disque
+        agents_skill_refs = re.findall(r"\.agents/skills/([a-zA-Z0-9_-]+)/SKILL\.md", agents_content)
+        for ref_name in agents_skill_refs:
+            if ref_name not in skill_names:
+                results["references"]["agents_md"]["extra_skills"].append(ref_name)
+                results["errors"].append(f"AGENTS.md : référence un skill inexistant sur disque : '{ref_name}'.")
     else:
-        results["warnings"].append("Fichier AGENTS.md introuvable à la racine.")
+        results["errors"].append("Fichier AGENTS.md introuvable à la racine.")
 
     # 4. Vérification .github/copilot-instructions.md
     copilot_file = repo_root / ".github" / "copilot-instructions.md"
