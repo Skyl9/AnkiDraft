@@ -168,11 +168,12 @@ def test_find_duplicate_cards_filters_image_occlusion_siblings_and_keeps_real_du
     assert all(f"Note #{note.id}" not in result for note in sibling_notes)
 
 
-def test_find_duplicate_cards_compares_image_occlusion_text_across_groups(sample_data):
+@pytest.mark.parametrize("answer", ["", "Nerf médian"])
+def test_find_duplicate_cards_compares_image_occlusion_text_across_groups(sample_data, answer: str) -> None:
     deck = sample_data["deck"]
     ioe_type = NoteTypeModel.create(
         name=f"Image Occlusion Groups {sample_data['uid']}",
-        fields_schema=json.dumps(["ID (hidden)", "Image", "Question Mask", "Answer Mask", "Header"]),
+        fields_schema=json.dumps(["ID (hidden)", "Image", "Question Mask", "Answer Mask", "Header", "Back"]),
     )
     group_notes = []
     for group_index in range(2):
@@ -187,6 +188,7 @@ def test_find_duplicate_cards_compares_image_occlusion_text_across_groups(sample
                     "Question Mask": f"<img src='question-{group_index}.svg'>",
                     "Answer Mask": f"<img src='answer-{group_index}.svg'>",
                     "Header": "Quelle structure anatomique est représentée ?",
+                    "Back": answer,
                 }
             ),
             is_active=True,
@@ -196,7 +198,9 @@ def test_find_duplicate_cards_compares_image_occlusion_text_across_groups(sample
 
     result = MCPToolRegistry.find_duplicate_cards(deck.name, threshold=0.8)
 
-    assert f"Note #{group_notes[0].id} vs Note #{group_notes[1].id}" in result
+    pair = f"Note #{group_notes[0].id} vs Note #{group_notes[1].id}"
+    assert (pair in result) == bool(answer)
+    assert ("4 notes examinées sur 4" if answer else "2 notes examinées sur 4") in result
 
 
 def test_find_duplicate_cards_ignores_image_occlusion_technical_fields(sample_data):

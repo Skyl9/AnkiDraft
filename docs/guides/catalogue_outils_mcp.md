@@ -8,9 +8,9 @@ Le serveur MCP (`ankidraft.services.ai.mcp_server`) expose **29 outils**, **4 re
 
 | Outil | Signature | Description | Garde-fous |
 | :--- | :--- | :--- | :--- |
-| `audit_deck_wozniak` | `(deck_name: str) → str` | Audit global d'un paquet selon les 20 règles de Piotr Wozniak (atomicité, interférences, redondance). | Lecture seule. |
+| `audit_deck_wozniak` | `(deck_name: str, recursive: bool = True) → str` | Audit ergonomique des notes du paquet, avec détection des interférences entre sous-paquets. | Lecture seule. |
 | `audit_card_wozniak` | `(note_id: int) → str` | Analyse chirurgicale d'une carte spécifique au regard des 20 règles. | Lecture seule. |
-| `find_duplicate_cards` | `(deck_name: str = "", threshold: float = 0.75) → str` | Détection de cartes quasi-identiques via distance Levenshtein. | Lecture seule, seuil paramétrable. |
+| `find_duplicate_cards` | `(deck_name: str = "", threshold: float = 0.75, recursive: bool = True) → str` | Recherche de doublons et d’ambiguïtés sur toutes les notes exploitables de la portée, avec décompte de couverture. | Lecture seule. Les rectos équivalents après normalisation ont un score de 1. |
 | `check_card_exists` | `(query: str, deck_name: str = "", threshold: float = 0.8) → str` | Compare le recto d'une carte candidate aux versions actives du paquet exact ou de toute la collection. | Lecture seule. Le JSON donne le score maximal, jusqu'à cinq candidats et un verdict `SAFE_TO_CREATE`, `REVIEW_BEFORE_CREATE` ou `DO_NOT_CREATE`. |
 | `propose_card_refactor` | `(note_id: int, new_fields_json: str, explanation: str = "") → str` | Propose une reformulation de carte avec Diff pour validation humaine. | **Garde-Fou** : aucune écriture sans approbation explicite. |
 | `propose_card_split` | `(note_id: int, new_cards_json: str, explanation: str = "") → str` | Scinde une note dense en N cartes atomiques avec Diff comparatif. | **Garde-Fou** : même protection que refactor. |
@@ -33,8 +33,9 @@ Le serveur MCP (`ankidraft.services.ai.mcp_server`) expose **29 outils**, **4 re
 | Outil | Signature | Description |
 | :--- | :--- | :--- |
 | `get_collection_panorama_360` | `() → str` | Vision globale exhaustive : paquets, cartes, sangsues, santé globale. |
-| `get_deck_stats` | `(deck_name: str) → str` | Statistiques détaillées d'un paquet (total, révisions, difficultés). |
-| `inspect_deck_deep_scan` | `(deck_name: str) → str` | Analyse des distributions d'intervalles SRS et cartes sangsues prioritaires. |
+| `get_deck_stats` | `(deck_name: str, recursive: bool = True) → str` | Nombre de cartes, moyenne des révisions, oublis et sangsues. |
+| `inspect_deck_deep_scan` | `(deck_name: str, recursive: bool = True, leech_limit: int = 5) → str` | Distribution des intervalles SRS et liste des cartes les plus oubliées. Passer `leech_limit=0` pour omettre la liste. |
+| `diagnose_deck_weaknesses` | `(deck_name: str, recursive: bool = True) → str` | Diagnostic des sangsues, de la verbosité, des occlusions et des non-conformités Wozniak. |
 | `get_cards_by_deck_or_tag` | `(deck_name: str = "", tag: str = "", limit: int = 20) → str` | Consultation filtrée par paquet ou tag avec pagination. |
 | `find_cards_by_content` | `(query: str, deck_name: str = "", limit: int = 8) → str` | Recherche par mot-clé dans question/réponse pour retrouver le `note_id`. |
 | `get_note_full_profile_360` | `(note_id: int) → str` | Profil complet 360° d'une note (cartes, historique Time Machine, stats SRS, tags). |

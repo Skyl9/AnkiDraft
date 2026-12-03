@@ -6,11 +6,12 @@ import logging
 from collections import namedtuple
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Annotated, Any, Literal, cast
 
 from jinja2 import FileSystemLoader
 from jinja2.sandbox import SandboxedEnvironment
 from mcp.server.mcpserver import MCPServer
+from pydantic import Field
 
 from ankidraft.database.models import LLMConfigModel, NoteModel, NoteTypeModel, NoteVersionModel, db
 from ankidraft.services.ai.mcp_tool_registry import MCPToolRegistry
@@ -286,9 +287,9 @@ get_mcp_activity_tracker().attach_to_server(mcp)
 
 
 @mcp.tool()
-def audit_deck_wozniak(deck_name: str) -> str:
+def audit_deck_wozniak(deck_name: str, recursive: bool = True) -> str:
     """Effectue un audit de qualité Wozniak complet sur un paquet (20 règles de formulation, atomicité, redondance)."""
-    return MCPToolRegistry.audit_deck_wozniak(deck_name)
+    return MCPToolRegistry.audit_deck_wozniak(deck_name, recursive=recursive)
 
 
 @mcp.tool()
@@ -298,9 +299,9 @@ def audit_card_wozniak(note_id: int) -> str:
 
 
 @mcp.tool()
-def find_duplicate_cards(deck_name: str = "", threshold: float = 0.75) -> str:
-    """Détecte les cartes doublons ou formulées de manière quasi-identique dans un paquet via distance Levenshtein."""
-    return MCPToolRegistry.find_duplicate_cards(deck_name, threshold)
+def find_duplicate_cards(deck_name: str = "", threshold: float = 0.75, recursive: bool = True) -> str:
+    """Recherche les doublons et les ambiguïtés dans le périmètre et indique le nombre de notes examinées."""
+    return MCPToolRegistry.find_duplicate_cards(deck_name, threshold, recursive=recursive)
 
 
 @mcp.tool()
@@ -520,15 +521,15 @@ def get_collection_panorama_360() -> str:
 
 
 @mcp.tool()
-def inspect_deck_deep_scan(deck_name: str) -> str:
+def inspect_deck_deep_scan(deck_name: str, recursive: bool = True, leech_limit: Annotated[int, Field(ge=0)] = 5) -> str:
     """Effectue une analyse approfondie d'un paquet spécifique (distribution des intervalles, top cartes sangsues)."""
-    return MCPToolRegistry.inspect_deck_deep_scan(deck_name)
+    return MCPToolRegistry.inspect_deck_deep_scan(deck_name, recursive=recursive, leech_limit=leech_limit)
 
 
 @mcp.tool()
-def diagnose_deck_weaknesses(deck_name: str) -> str:
+def diagnose_deck_weaknesses(deck_name: str, recursive: bool = True) -> str:
     """Effectue un diagnostic chirurgical approfondi d'un paquet (sangsues, surcharge de texte, clozes excessives, Wozniak)."""
-    return MCPToolRegistry.diagnose_deck_weaknesses(deck_name)
+    return MCPToolRegistry.diagnose_deck_weaknesses(deck_name, recursive=recursive)
 
 
 @mcp.tool()
@@ -562,9 +563,9 @@ def query_peewee(sql_query: str, limit: int = 50, offset: int = 0) -> str:
 
 
 @mcp.tool()
-def get_deck_stats(deck_name: str) -> str:
+def get_deck_stats(deck_name: str, recursive: bool = True) -> str:
     """Récupère les statistiques détaillées d'un paquet Anki (nombre total de cartes, révisions et difficultés)."""
-    return MCPToolRegistry.get_deck_stats(deck_name)
+    return MCPToolRegistry.get_deck_stats(deck_name, recursive=recursive)
 
 
 @mcp.tool()

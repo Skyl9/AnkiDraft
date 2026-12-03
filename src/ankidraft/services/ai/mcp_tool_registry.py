@@ -14,13 +14,16 @@ import math
 import re
 import sqlite3
 import threading
+import unicodedata
 import uuid
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Iterator
+from itertools import combinations, islice
 from operator import itemgetter
 from pathlib import Path
 from typing import Any, Literal
 
-from peewee import PeeweeException, fn
+from peewee import JOIN, ColumnBase, ModelSelect, PeeweeException, fn
 
 from ankidraft.database.base import db
 from ankidraft.database.models import (
@@ -41,7 +44,7 @@ from ankidraft.database.models import (
     PipelineStepModel,
 )
 from ankidraft.repositories.document_repository import DocumentRepository
-from ankidraft.services.ai.linter import WozniakLinterEngine, resolve_audit_front
+from ankidraft.services.ai.linter import WozniakLinterEngine, _extract_schema_fields, resolve_audit_front
 from ankidraft.services.ai.state import PipelineRunState
 from ankidraft.services.tools.tool_service import ToolService
 from ankidraft.utils.c_bridge import get_similarity
@@ -387,6 +390,107 @@ def _open_readonly_sqlite() -> sqlite3.Connection | None:
 # =====================================================================
 
 
+type _DuplicateNote = tuple[int, str, str | None]
+_DUPLICATE_QUESTION_FIELDS = ("recto", "front", "text", "texte", "question")
+_DUPLICATE_ANSWER_FIELDS = ("back", "verso", "réponse", "reponse", "answer", "définition", "definition")
+
+
+def _duplicate_faces(content: str, note_type: NoteTypeModel) -> tuple[str, str, str | None]:
+    try:
+        fields = json.loads(content)
+    except json.JSONDecodeError:
+        return "", "", None
+    if not isinstance(fields, dict):
+        return "", "", None
+
+    text_fields = {key: unicodedata.normalize("NFC", str(value).strip()) for key, value in fields.items() if isinstance(value, (str, int, float))}
+    by_name = {key.strip().casefold(): value for key, value in text_fields.items()}
+    answer = next((by_name[key] for key in _DUPLICATE_ANSWER_FIELDS if by_name.get(key)), "")
+    if _is_image_occlusion_note(fields):
+        front = next((by_name[key] for key in ("recto", "front", "question", "header") if by_name.get(key)), "")
+        return front, answer, _image_occlusion_group_id(fields)
+    front = next((by_name[key] for key in _DUPLICATE_QUESTION_FIELDS if by_name.get(key)), "")
+    if front:
+        return front, answer, None
+
+    schema = _extract_schema_fields(note_type)
+    declared = {key.casefold() for key in schema} | by_name.keys()
+    if declared.intersection(_DUPLICATE_QUESTION_FIELDS):
+        return "", answer, None
+    front_fields = {key: by_name.get(key.casefold(), "") for key in schema if key.casefold() not in _DUPLICATE_ANSWER_FIELDS}
+    return resolve_audit_front(front_fields, note_type).strip(), answer, None
+
+
+def _unordered_pair_count(size: int) -> int:
+    return size * (size - 1) // 2
+
+
+def _count_duplicate_pairs(notes: list[_DuplicateNote]) -> tuple[int, int]:
+    answers = Counter(answer for _, answer, _ in notes)
+    occlusions = Counter(group for _, _, group in notes if group is not None)
+    answer_occlusions = Counter((answer, group) for _, answer, group in notes if group is not None)
+    matching_pairs = sum(map(_unordered_pair_count, answers.values())) - sum(map(_unordered_pair_count, answer_occlusions.values()))
+    admissible_pairs = _unordered_pair_count(len(notes)) - sum(map(_unordered_pair_count, occlusions.values()))
+    return matching_pairs, admissible_pairs - matching_pairs
+
+
+def _duplicate_examples(front: str, notes: list[_DuplicateNote]) -> Iterator[str]:
+    for (first_id, first_answer, first_group), (second_id, second_answer, second_group) in combinations(notes, 2):
+        if first_group is not None and first_group == second_group:
+            continue
+        label = "Paire à fusionner" if first_answer == second_answer else "Ambiguïté à reformuler"
+        yield f"  • {label} : Note #{first_id} vs Note #{second_id} — {front[:80]}"
+
+
+def _active_audit_version_id(note_id: ColumnBase) -> ModelSelect[NoteVersionModel]:
+    version = NoteVersionModel.alias()
+    return version.select(version.id).where(version.note == note_id, version.is_active).order_by(version.version_number.desc(), version.id.desc()).limit(1)
+
+
+def _qualify_duplicate_notes(notes: ModelSelect[NoteModel], threshold: float) -> str:
+    rows = (
+        notes.select(NoteModel.id, NoteTypeModel, NoteVersionModel.content)
+        .join(NoteTypeModel)
+        .switch(NoteModel)
+        .join(NoteVersionModel, JOIN.LEFT_OUTER, on=(NoteVersionModel.id == _active_audit_version_id(NoteModel.id)), attr="active_version")
+        .order_by(NoteModel.id)
+    )
+    available = examined = 0
+    by_front: dict[str, list[_DuplicateNote]] = {}
+    for note in rows.iterator():
+        available += 1
+        active = getattr(note, "active_version", None)
+        if active is not None:
+            front, answer, occlusion_group = _duplicate_faces(active.content, note.note_type)
+            if front and answer:
+                examined += 1
+                by_front.setdefault(front, []).append((note.id, answer, occlusion_group))
+
+    matching_pairs = ambiguities = 0
+    examples: list[str] = []
+    if threshold <= 1.0:
+        for front, group in by_front.items():
+            matching, ambiguous = _count_duplicate_pairs(group)
+            matching_pairs += matching
+            ambiguities += ambiguous
+            if (matching or ambiguous) and len(examples) < 8:
+                examples.extend(islice(_duplicate_examples(front, group), 8 - len(examples)))
+    coverage = f"{examined} notes examinées sur {available}"
+    if not matching_pairs and not ambiguities:
+        return f"Aucun doublon détecté parmi les {coverage}."
+    heading = f"{coverage}. {matching_pairs} paire(s) à fusionner, {ambiguities} ambiguïté(s) à reformuler."
+    return "\n".join([heading, *examples])
+
+
+def _audit_deck_scope(deck_name: str, recursive: bool) -> ModelSelect[DeckModel]:
+    name = DeckModel.name.collate("BINARY")
+    matches = name == deck_name
+    if recursive:
+        prefix = f"{deck_name}::"
+        matches |= fn.SUBSTR(DeckModel.name, 1, len(prefix)).collate("BINARY") == prefix
+    return DeckModel.select(DeckModel.id).where(matches)
+
+
 class MCPToolRegistry:
     """Exécuteur d'outils in-process sécurisé pour le Consultant IA.
 
@@ -394,14 +498,16 @@ class MCPToolRegistry:
     """
 
     @staticmethod
-    def audit_deck_wozniak(deck_name: str) -> str:
+    def audit_deck_wozniak(deck_name: str, recursive: bool = True) -> str:
         """Effectue un audit de qualité Wozniak complet sur un paquet (20 règles de formulation, atomicité, interférences)."""
         try:
-            deck = DeckModel.get_or_none(DeckModel.name == deck_name.strip())
-            if not deck:
+            deck_label = deck_name.strip()
+            scope = _audit_deck_scope(deck_label, recursive)
+            if not deck_label or not scope.exists():
                 return f"Erreur : Le paquet '{deck_name}' n'a pas été trouvé."
 
-            report = WozniakLinterEngine.audit_deck(deck_id=deck.id)
+            note_ids = CardModel.select(CardModel.note_id).where(CardModel.deck_id.in_(scope))
+            report = WozniakLinterEngine.audit_deck(scoped_note_ids=note_ids)
             score = report.get("score_global", 100)
             categories = report.get("categories", {})
 
@@ -415,10 +521,13 @@ class MCPToolRegistry:
                     cat_summary.append(f"  • {c_name} : {c_count} anomalies détectées")
 
             return (
-                f"🛡️ Rapport d'Audit Qualité Wozniak — Paquet '{deck.name}' :\n"
+                f"🛡️ Rapport d'Audit Qualité Wozniak — Paquet '{deck_label}' :\n"
                 f"- Score de conformité global : {score}/100\n"
                 f"- Anomalies détectées : {total_flagged}\n"
-                f"- Répartition des anomalies par catégorie :\n" + ("\n".join(cat_summary) if cat_summary else "  (Aucune anomalie majeure)") + "\n"
+                + ("- 0 notes examinées.\n" if report.get("examined_count") == 0 else "")
+                + "- Répartition des anomalies par catégorie :\n"
+                + ("\n".join(cat_summary) if cat_summary else "  (Aucune anomalie majeure)")
+                + "\n"
             )
         except Exception as e:
             logger.error("Erreur audit_deck_wozniak : %s", e)
@@ -481,55 +590,18 @@ class MCPToolRegistry:
             return f"Erreur lors de l'audit de la note : {e}"
 
     @staticmethod
-    def find_duplicate_cards(deck_name: str = "", threshold: float = 0.75) -> str:
-        """Détecte les cartes doublons ou quasi-doublons dans un paquet via l'extension C Levenshtein."""
+    def find_duplicate_cards(deck_name: str = "", threshold: float = 0.75, recursive: bool = True) -> str:
+        """Qualifie les doublons et ambiguïtés entre notes distinctes dans la portée demandée."""
         try:
-            query = NoteModel.select().join(CardModel).distinct()
-            if deck_name:
-                deck = DeckModel.get_or_none(DeckModel.name == deck_name.strip())
-                if deck:
-                    query = query.where(CardModel.deck == deck)
-
-            notes = list(query.limit(80))
-            if len(notes) < 2:
-                return "Pas assez de cartes pour une recherche de doublons."
-
-            note_texts: list[tuple[int, str, str | None]] = []
-            for n in notes:
-                v = n.versions.where(NoteVersionModel.is_active == True).first()  # noqa: E712
-                if v and v.content:
-                    group_id: str | None = None
-                    try:
-                        d = json.loads(v.content)
-                        if isinstance(d, dict) and _is_image_occlusion_note(d):
-                            txt = duplicate_comparison_text(d)
-                            group_id = _image_occlusion_group_id(d)
-                        else:
-                            txt = d.get("Front", d.get("Recto", v.content))
-                    except Exception:
-                        txt = v.content
-                    if str(txt).strip():
-                        note_texts.append((n.id, str(txt).strip(), group_id))
-
-            duplicates = []
-            for i in range(len(note_texts)):
-                for j in range(i + 1, len(note_texts)):
-                    id1, txt1, group1 = note_texts[i]
-                    id2, txt2, group2 = note_texts[j]
-                    if group1 is not None and group1 == group2:
-                        continue
-                    sim = get_similarity(txt1, txt2)
-                    if sim >= threshold:
-                        duplicates.append((id1, id2, sim, txt1[:50], txt2[:50]))
-
-            if not duplicates:
-                return f"✅ Aucun doublon détecté avec un seuil de similarité de {threshold * 100:.0f}%."
-
-            lines = [f"⚠️ {len(duplicates)} paires de cartes doublons détectées (Seuil {threshold * 100:.0f}%) :"]
-            for id1, id2, sim, t1, t2 in duplicates[:8]:
-                lines.append(f"  • Note #{id1} vs Note #{id2} ({sim * 100:.1f}% similaire) :\n    1: {t1}\n    2: {t2}")
-
-            return "\n".join(lines)
+            deck_label = deck_name.strip()
+            cards = CardModel.select(CardModel.note_id)
+            if deck_label:
+                scope = _audit_deck_scope(deck_label, recursive)
+                if not scope.exists():
+                    return f"Erreur : Le paquet '{deck_name}' n'a pas été trouvé."
+                cards = cards.where(CardModel.deck_id.in_(scope))
+            notes = NoteModel.select().where(NoteModel.id.in_(cards))
+            return _qualify_duplicate_notes(notes, threshold)
         except Exception as e:
             logger.error("Erreur find_duplicate_cards : %s", e)
             return f"Erreur lors de la recherche de doublons : {e}"
@@ -2090,24 +2162,24 @@ class MCPToolRegistry:
                 conn.set_authorizer(None)
 
     @staticmethod
-    def get_deck_stats(deck_name: str) -> str:
+    def get_deck_stats(deck_name: str, recursive: bool = True) -> str:
         """Calcule les statistiques SRS d'un paquet Anki (total, révisions, oublis, sangsues)."""
         try:
-            deck = DeckModel.get_or_none(DeckModel.name == deck_name.strip())
-            if not deck:
+            deck_label = deck_name.strip()
+            scope = _audit_deck_scope(deck_label, recursive)
+            if not deck_label or not scope.exists():
                 return f"Erreur : Le paquet '{deck_name}' n'a pas été trouvé."
 
-            total_cards = CardModel.select().where(CardModel.deck == deck).count()
-            avg_reps = CardModel.select(fn.AVG(CardModel.reps)).where(CardModel.deck == deck).scalar() or 0.0
-            total_lapses = CardModel.select(fn.SUM(CardModel.lapses)).where(CardModel.deck == deck).scalar() or 0
-            leeches = CardModel.select().where((CardModel.deck == deck) & (CardModel.lapses >= 4)).count()
+            total_cards, avg_reps, total_lapses, leeches = (
+                CardModel.select(fn.COUNT(CardModel.id), fn.AVG(CardModel.reps), fn.SUM(CardModel.lapses), fn.SUM(CardModel.lapses >= 4)).where(CardModel.deck_id.in_(scope)).scalar(as_tuple=True)
+            )
 
             return (
-                f"📊 Statistiques du Paquet '{deck.name}' :\n"
+                f"📊 Statistiques du Paquet '{deck_label}' :\n"
                 f"- Nombre total de cartes : {total_cards}\n"
-                f"- Nombre moyen de révisions : {float(avg_reps):.1f}\n"
-                f"- Nombre total d'oublis (lapses) : {total_lapses}\n"
-                f"- Cartes sangsues (≥ 4 oublis) : {leeches} cartes critiques\n"
+                f"- Nombre moyen de révisions : {float(avg_reps or 0):.1f}\n"
+                f"- Nombre total d'oublis (lapses) : {total_lapses or 0}\n"
+                f"- Cartes sangsues (≥ 4 oublis) : {leeches or 0} cartes critiques\n"
             )
         except Exception as e:
             return f"Erreur lors du calcul des statistiques : {e}"
@@ -2147,17 +2219,21 @@ class MCPToolRegistry:
             return f"Erreur lors de la génération du panorama 360° : {e}"
 
     @staticmethod
-    def inspect_deck_deep_scan(deck_name: str) -> str:
+    def inspect_deck_deep_scan(deck_name: str, recursive: bool = True, leech_limit: int = 5) -> str:
         """Effectue une analyse approfondie d'un paquet spécifique (intervalles, sangsues, modèles)."""
+        if leech_limit < 0:
+            return "Erreur : leech_limit doit être positif ou nul."
+
         try:
-            deck = DeckModel.get_or_none(DeckModel.name == deck_name.strip())
-            if not deck:
+            deck_label = deck_name.strip()
+            scope = _audit_deck_scope(deck_label, recursive)
+            if not deck_label or not scope.exists():
                 return f"Erreur : Le paquet '{deck_name}' n'existe pas."
 
-            cards = list(CardModel.select().where(CardModel.deck == deck))
+            cards = CardModel.select().where(CardModel.deck_id.in_(scope))
             total_cards = len(cards)
             if total_cards == 0:
-                return f"Le paquet '{deck.name}' ne contient aucune carte."
+                return f"Le paquet '{deck_label}' ne contient aucune carte."
 
             # Distribution des intervalles
             learning = sum(1 for c in cards if (getattr(c, "ivl", 0) or 0) <= 1)
@@ -2165,27 +2241,35 @@ class MCPToolRegistry:
             mature = sum(1 for c in cards if (getattr(c, "ivl", 0) or 0) >= 21)
 
             # Top sangsues
-            leeches = sorted([c for c in cards if (c.lapses or 0) > 0], key=lambda c: c.lapses or 0, reverse=True)[:5]
-            leech_details = []
-            for lc in leeches:
-                note = lc.note
-                v = note.versions.where(NoteVersionModel.is_active == True).first()  # noqa: E712
-                snippet = v.content[:80] if v and v.content else f"Note #{note.id}"
-                leech_details.append(f"  - Note #{note.id} ({lc.lapses} oublis, intervalle: {getattr(lc, 'ivl', 0)}j) : {snippet}")
-
-            return (
-                f"🔬 Deep Scan du Paquet '{deck.name}' ({total_cards} cartes) :\n"
+            report = (
+                f"🔬 Deep Scan du Paquet '{deck_label}' ({total_cards} cartes) :\n"
                 f"- Apprentissage (≤ 1j) : {learning} ({learning / total_cards * 100:.1f}%)\n"
                 f"- Jeunes (2-20j) : {young} ({young / total_cards * 100:.1f}%)\n"
                 f"- Matures (≥ 21j) : {mature} ({mature / total_cards * 100:.1f}%)\n"
-                f"- Top cartes sangsues à refactoriser :\n" + ("\n".join(leech_details) if leech_details else "  (Aucune sangsue détectée)")
             )
+            if leech_limit == 0:
+                return report.rstrip()
+            leeches = (
+                cards.select(CardModel, NoteVersionModel.content)
+                .join(NoteVersionModel, JOIN.LEFT_OUTER, on=(NoteVersionModel.id == _active_audit_version_id(CardModel.note_id)), attr="active_version")
+                .where(CardModel.lapses > 0)
+                .order_by(CardModel.lapses.desc(), CardModel.id.asc())
+                .limit(min(leech_limit, total_cards))
+            )
+            leech_details = []
+            for card in leeches.iterator():
+                version = getattr(card, "active_version", None)
+                snippet = version.content[:80] if version and version.content else f"Note #{card.note_id}"
+                leech_details.append(f"  - Note #{card.note_id} ({card.lapses} oublis, intervalle: {card.ivl}j) : {snippet}")
+
+            details = "\n".join(leech_details) if leech_details else "  (Aucune sangsue détectée)"
+            return f"{report}- Top cartes sangsues à refactoriser :\n{details}"
         except Exception as e:
             logger.error("Erreur inspect_deck_deep_scan : %s", e)
             return f"Erreur lors du scan approfondi : {e}"
 
     @staticmethod
-    def diagnose_deck_weaknesses(deck_name: str) -> str:
+    def diagnose_deck_weaknesses(deck_name: str, recursive: bool = True) -> str:
         """Effectue un audit chirurgical approfondi d'un paquet de cartes pour détecter les faiblesses suivantes.
 
         - Cartes sangsues (lapses >= 4) et instabilité SRS
@@ -2194,17 +2278,19 @@ class MCPToolRegistry:
         - Violations des règles de formulation de Piotr Wozniak.
         """
         try:
-            deck = DeckModel.get_or_none(DeckModel.name == deck_name.strip())
-            if not deck:
+            deck_label = deck_name.strip()
+            scope = _audit_deck_scope(deck_label, recursive)
+            if not deck_label or not scope.exists():
                 return f"Erreur : Le paquet '{deck_name}' n'a pas été trouvé."
 
-            cards = list(CardModel.select().where(CardModel.deck == deck))
+            cards_query = CardModel.select().where(CardModel.deck_id.in_(scope))
+            cards = list(cards_query)
             total_cards = len(cards)
             if total_cards == 0:
-                return f"Le paquet '{deck.name}' ne contient aucune carte."
+                return f"Le paquet '{deck_label}' ne contient aucune carte."
 
             # Extraction des notes associées
-            note_ids = list({c.note_id for c in cards if c.note_id})
+            note_ids = cards_query.select(CardModel.note_id)
             notes = list(NoteModel.select().where(NoteModel.id.in_(note_ids)))
             note_map: dict[int, NoteModel] = {n.id: n for n in notes}
 
@@ -2288,24 +2374,25 @@ class MCPToolRegistry:
                     )
 
             # Vérification des rapports d'audit persistés en BDD
-            if note_ids:
-                existing_audits = list(
-                    AuditRecordModel.select().where(
-                        AuditRecordModel.note.in_(note_ids),
-                        AuditRecordModel.is_compliant == False,  # noqa: E712
-                    )
+            existing_audits = list(
+                AuditRecordModel.select(AuditRecordModel, NoteModel.id)
+                .join(NoteModel)
+                .where(
+                    AuditRecordModel.note.in_(note_ids),
+                    AuditRecordModel.is_compliant == False,  # noqa: E712
                 )
-                for ar in existing_audits:
-                    ar_note_id = int(ar.note.id) if ar.note else 0
-                    if not any(wa["note_id"] == ar_note_id for wa in wozniak_anomalies):
-                        wozniak_anomalies.append(
-                            {
-                                "note_id": ar_note_id,
-                                "rule": ar.rule_broken or "Règle Wozniak enfreinte",
-                                "severity": "Moyenne",
-                                "recommendation": ar.reason or "Réviser la formulation de la carte",
-                            }
-                        )
+            )
+            for ar in existing_audits:
+                ar_note_id = int(ar.note.id)
+                if not any(wa["note_id"] == ar_note_id for wa in wozniak_anomalies):
+                    wozniak_anomalies.append(
+                        {
+                            "note_id": ar_note_id,
+                            "rule": ar.rule_broken or "Règle Wozniak enfreinte",
+                            "severity": "Moyenne",
+                            "recommendation": ar.reason or "Réviser la formulation de la carte",
+                        }
+                    )
 
             # 3. Calcul du Score de Santé (0 - 100)
             score = 100
@@ -2332,7 +2419,7 @@ class MCPToolRegistry:
                     actions.append(f"  • [RÈGLE WOZNIAK] Note #{wa['note_id']} ({wa['rule']}) : {wa['recommendation']}.")
 
             return (
-                f"🩺 Diagnostic Chirurgical du Paquet '{deck.name}' :\n"
+                f"🩺 Diagnostic Chirurgical du Paquet '{deck_label}' :\n"
                 f"- Score de Santé Global : {health_score}/100 ({status_label})\n"
                 f"- Cartes & Notes : {total_cards} cartes physiques pour {len(note_map)} notes distinctes\n"
                 f"- Distribution SRS : Apprentissage: {learning}, Jeunes: {young}, Matures: {mature}, Suspendues: {suspended}\n"
@@ -5578,7 +5665,10 @@ DEFAULT_CONSULTANT_TOOLS: list[dict[str, Any]] = [
             "description": "Exécute un audit qualité ergonomique complet d'un paquet selon les 20 règles de Piotr Wozniak (atomicité, redondance, formulation).",
             "parameters": {
                 "type": "object",
-                "properties": {"deck_name": {"type": "string", "description": "Nom exact du paquet à auditer"}},
+                "properties": {
+                    "deck_name": {"type": "string", "description": "Nom exact du paquet à auditer"},
+                    "recursive": {"type": "boolean", "default": True, "description": "Inclut tous les sous-paquets."},
+                },
                 "required": ["deck_name"],
             },
         },
@@ -5599,12 +5689,13 @@ DEFAULT_CONSULTANT_TOOLS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "find_duplicate_cards",
-            "description": "Détecte les cartes doublons ou formulées de manière quasi-identique dans un paquet via distance Levenshtein.",
+            "description": "Recherche les doublons et les ambiguïtés parmi les notes distinctes du périmètre et indique sa couverture.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "deck_name": {"type": "string", "description": "Nom du paquet (optionnel)"},
-                    "threshold": {"type": "number", "description": "Seuil de similarité entre 0.0 et 1.0 (défaut: 0.75)"},
+                    "threshold": {"type": "number", "description": "Seuil historique. Une question identique après normalisation a un score de 1."},
+                    "recursive": {"type": "boolean", "default": True, "description": "Inclut tous les sous-paquets."},
                 },
             },
         },
@@ -5796,7 +5887,11 @@ DEFAULT_CONSULTANT_TOOLS: list[dict[str, Any]] = [
             "description": "Analyse en profondeur un paquet (distribution des intervalles, cartes sangsues avec laps élevés).",
             "parameters": {
                 "type": "object",
-                "properties": {"deck_name": {"type": "string", "description": "Nom exact du paquet à analyser"}},
+                "properties": {
+                    "deck_name": {"type": "string", "description": "Nom exact du paquet à analyser"},
+                    "recursive": {"type": "boolean", "default": True, "description": "Inclut tous les sous-paquets."},
+                    "leech_limit": {"type": "integer", "minimum": 0, "default": 5, "description": "Nombre maximum de cartes les plus oubliées à afficher."},
+                },
                 "required": ["deck_name"],
             },
         },
@@ -5836,7 +5931,10 @@ DEFAULT_CONSULTANT_TOOLS: list[dict[str, Any]] = [
             "description": "Récupère les statistiques SRS d'un paquet Anki (nombre de cartes, révisions moyennes, oublis, sangsues).",
             "parameters": {
                 "type": "object",
-                "properties": {"deck_name": {"type": "string", "description": "Nom exact du paquet"}},
+                "properties": {
+                    "deck_name": {"type": "string", "description": "Nom exact du paquet"},
+                    "recursive": {"type": "boolean", "default": True, "description": "Inclut tous les sous-paquets."},
+                },
                 "required": ["deck_name"],
             },
         },
@@ -6070,6 +6168,7 @@ DEFAULT_CONSULTANT_TOOLS: list[dict[str, Any]] = [
                 "type": "object",
                 "properties": {
                     "deck_name": {"type": "string", "description": "Nom exact du paquet à diagnostiquer"},
+                    "recursive": {"type": "boolean", "default": True, "description": "Inclut tous les sous-paquets."},
                 },
                 "required": ["deck_name"],
             },

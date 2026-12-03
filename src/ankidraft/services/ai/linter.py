@@ -8,6 +8,8 @@ import logging
 import re
 from typing import Any
 
+from peewee import Select
+
 from ankidraft.database.models import NoteModel, NoteVersionModel
 from ankidraft.ui.theme import DesignTokens
 from ankidraft.utils.c_bridge import get_similarity
@@ -205,17 +207,24 @@ class WozniakLinterEngine:
     """Moteur d'évaluation ergonomique Wozniak à 20 règles raccordé dynamiquement aux notes Peewee."""
 
     @staticmethod
-    def audit_deck(deck_id: int | None = None, enable_cloze_audit: bool = True) -> dict[str, Any]:
+    def audit_deck(
+        deck_id: int | None = None,
+        enable_cloze_audit: bool = True,
+        *,
+        scoped_note_ids: Select | None = None,
+    ) -> dict[str, Any]:
         """Analyse dynamiquement les notes du paquet sélectionné (ou toutes les notes) et retourne un rapport d'audit structuré par catégorie."""
         notes_with_version = []
         try:
             from ankidraft.database.models import CardModel
 
             query = NoteModel.select()
-            if deck_id:
+            if scoped_note_ids is not None:
+                query = query.where(NoteModel.id.in_(scoped_note_ids))
+            elif deck_id:
                 query = query.join(CardModel, on=(NoteModel.id == CardModel.note_id)).where(CardModel.deck_id == deck_id).distinct()
 
-            for note in query:
+            for note in list(query):
                 active_ver = NoteVersionModel.get_or_none(note=note, is_active=True)
                 content = {}
                 if active_ver and active_ver.content:
@@ -235,6 +244,8 @@ class WozniakLinterEngine:
                     }
                 )
         except Exception as e:
+            if scoped_note_ids is not None:
+                raise
             logger.warning("Note: Analyse BDD Peewee différée ou fallback: %s", e)
 
         # Catégories réelles
@@ -268,6 +279,7 @@ class WozniakLinterEngine:
 
         return {
             "score_global": score_global,
+            "examined_count": len(notes_with_version),
             "enable_cloze_audit": enable_cloze_audit,
             "categories": {
                 "cat-atomicite": {
