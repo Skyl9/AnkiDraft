@@ -9,7 +9,7 @@
 
 ## Contexte & Problématique
 
-Le sous-onglet **Garde-Fou & Validation** (`MCPGardeFouWidget`, introduit par l'[ADR 0029](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0029-garde-fou-mcp-et-comparateur-semantique-de-cartes.md) et structuré par l'[ADR 0030](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0030-disposition-et-sous-onglets-du-serveur-mcp.md)) utilise une disposition Maître-Détail horizontale articulée par un `QSplitter`.
+Le sous-onglet **Garde-Fou & Validation** (`MCPGardeFouWidget`, introduit par l'[ADR 0029](0029-garde-fou-mcp-et-comparateur-semantique-de-cartes.md) et structuré par l'[ADR 0030](0030-disposition-et-sous-onglets-du-serveur-mcp.md)) utilise une disposition Maître-Détail horizontale articulée par un `QSplitter`.
 
 Trois anomalies ergonomiques et techniques combinées entravaient l'utilisation sur différentes résolutions d'écran :
 

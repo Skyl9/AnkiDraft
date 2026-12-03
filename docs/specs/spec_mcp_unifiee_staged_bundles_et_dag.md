@@ -3,8 +3,8 @@
 **Statut :** 📋 Validée pour découpage via `/to-tickets`  
 **Date :** 25 Octobre 2026  
 **Auteur :** Antigravity Supervisor (Tech Lead / Architecte)  
-**ADRs de référence :** [ADR 0010](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0010-adresses-de-region-et-exclusion-non-destructive.md), [ADR 0041](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0041-integration-mcp-declenchement-pipeline-et-chaine-finition-staged.md), [ADR 0043](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0043-regime-staged-bundles-atomicite-sequentielle-et-overlay-mcp.md)  
-**Contexte métier :** [CONTEXT.md](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/CONTEXT.md#L250-L280)
+**ADRs de référence :** [ADR 0010](../adr/0010-adresse-de-region-et-exclusion-non-destructive.md), [ADR 0041](../adr/0041-integration-mcp-declenchement-pipeline-et-chaine-finition-staged.md), [ADR 0043](../adr/0043-regime-staged-bundles-atomicite-sequentielle-et-overlay-mcp.md)\
+**Contexte métier :** [CONTEXT.md](https://github.com/Skyl9/AnkiDraft/blob/master/CONTEXT.md#L250-L280)
 
 ---
 
@@ -120,7 +120,7 @@ flowchart TD
 
 ### C. Mutations Documents RAG & Délimitation de Portée
 6. **En tant qu'** agent MCP analysant un cours importé par l'utilisateur,  
-   **Je veux** exclure les sections hors-sujet via `exclude_document_region` ou `neutralize_document_region` ([ADR 0010](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0010-adresses-de-region-et-exclusion-non-destructive.md)),  
+   **Je veux** exclure les sections hors-sujet via `exclude_document_region` ou `neutralize_document_region` ([ADR 0010](../adr/0010-adresse-de-region-et-exclusion-non-destructive.md)),\
    **Afin d'** épurer le dénominateur de couverture et cibler l'indexation vectorielle sur le cœur académique sans altérer le document physique.
 7. **En tant qu'** agent MCP,  
    **Je veux** pérenniser en base les corrections orthographiques et typographiques KaTeX d'un document existant via `update_document_content`, puis lancer `reindex_document`,  
@@ -216,7 +216,7 @@ class StagedPatchModel(BaseModel):
 - `get_staged_pending_operations(bundle_id: str = "") -> str`  
   *Retourne* : Liste détaillée des bundles et étapes en attente de validation avec leur état virtuel.
 
-#### 2. Déclenchement de Pipelines DAG ([ADR 0041](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0041-integration-mcp-declenchement-pipeline-et-chaine-finition-staged.md))
+#### 2. Déclenchement de Pipelines DAG ([ADR 0041](../adr/0041-integration-mcp-declenchement-pipeline-et-chaine-finition-staged.md))
 - `trigger_pipeline_run(pipeline_id: int, deck_name: str, cards_json: str, note_type_name: str = "", document_id: int | None = None, variables_json: str = "{}") -> str`  
   *Contrôle anti-hallucination* : Valide `deck_name` contre `DeckRepository`.  
   *Exécution* : Initialise `PipelineRunState`, instancie `PipelineOrchestrator`, injecte les cartes dans `generated_cards`, lance le worker dans `QThreadPool`.  

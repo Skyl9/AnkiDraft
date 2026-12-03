@@ -1,6 +1,6 @@
 # Spécification Technique : Migration de Type de Note, Synchronisation des Cartes Physiques et Robustesse MCP
 
-**Référence ADR :** [ADR 0045 : Migration de Type de Note, Synchronisation des Cartes Physiques et Robustesse MCP](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0045-migration-type-de-note-synchronisation-cartes-et-robustesse-mcp.md)  
+**Référence ADR :** [ADR 0045 : Migration de Type de Note, Synchronisation des Cartes Physiques et Robustesse MCP](../adr/0045-migration-type-de-note-synchronisation-cartes-et-robustesse-mcp.md)\
 **Date :** 2026-10-25  
 **Statut :** Spécification Validée — Prête pour découpage en tickets (`/to-tickets`)
 

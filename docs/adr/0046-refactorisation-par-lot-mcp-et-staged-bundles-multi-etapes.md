@@ -29,7 +29,7 @@ def propose_cards_batch_refactor(refactors_json: str, title: str = "", reason: s
     """Propose la refactorisation atomique d'un lot de cartes sous forme de Staged Bundle multi-étapes."""
 ```
 
-Plutôt que de fabriquer un patch monolithique hybride, `propose_cards_batch_refactor` s'appuie sur la machinerie des **Staged Bundles** ([ADR 0043](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0043-regime-staged-bundles-atomicite-sequentielle-et-overlay-mcp.md)) :
+Plutôt que de fabriquer un patch monolithique hybride, `propose_cards_batch_refactor` s'appuie sur la machinerie des **Staged Bundles** ([ADR 0043](0043-regime-staged-bundles-atomicite-sequentielle-et-overlay-mcp.md)) :
 1. L'outil valide le lot et alloue (ou réutilise) un `StagedBundle`.
 2. Pour chaque carte valide du lot, il enregistre une étape unitaire de type `card` dans le bundle via `StagedPatchRegistry.create_patch(patch_type="card", target_id=note_id, diff_payload=...)`.
 3. Chaque étape encapsule son propre diff sémantique complet (`original` vs `modified`, `original_tags` vs `modified_tags`, `explanation`).

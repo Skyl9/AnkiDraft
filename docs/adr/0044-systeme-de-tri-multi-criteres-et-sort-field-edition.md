@@ -14,7 +14,7 @@ Jusqu'alors, cette vue souffrait de limitations majeures concernant l'ordonnance
 2. **Absence d'ergonomie de tri dans l'IHM** :
    - Aucun bouton ou menu de tri dans la barre de filtres supérieure.
    - Le clic sur les en-têtes de colonnes ([`QHeaderView.sectionClicked`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankiforge/ui/views/edition_view/view.py)) ne traitait que la colonne 0 (sélection/désélection globale) et ignorait toutes les autres colonnes.
-   - Aucun sous-menu contextuel au clic droit n'offrait d'options de tri (contrairement à la vue des types de notes formalisée dans l'[ADR 0035](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0035-menu-contextuel-et-tri-persistant-des-types-de-note.md)).
+   - Aucun sous-menu contextuel au clic droit n'offrait d'options de tri (contrairement à la vue des types de notes formalisée dans l'[ADR 0035](0035-menu-contextuel-et-tri-persistant-des-types-de-note.md)).
 3. **Verrou technique de pagination sur le contenu textuel** : Les champs de contenu (Question, Réponse, Recto, Verso) étaient sérialisés en JSON dans la table liée `NoteVersionModel.content`. Sans dénormalisation, un tri SQL natif paginé (`LIMIT/OFFSET`) à 60 FPS sur de grandes collections (100 000+ notes) était impossible sans saturer la mémoire vive ou bloquer la boucle d'événements Qt.
 
 ---

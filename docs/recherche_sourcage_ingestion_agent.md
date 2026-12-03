@@ -11,11 +11,11 @@
 
 L'apprentissage par répétition espacée (SRS / Anki) n'a de valeur que si la matière mémorisée repose sur des **sources de vérité incontestables**. La génération de cartes mémoire à partir de connaissances implicites de modèles de langage (LLM) produit couramment des approximations, des formulations contraires aux 20 règles de formulation de Piotr Wozniak, voire des hallucinations factuelles indécelables sans ancrage formel.
 
-Le projet AnkiForge a résolu la traçabilité interne par le rattachement déterministe entre notes et fragments documentaires (`NoteChunkLinkModel`, [ADR 0009](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0009-provenance-par-section-et-paliers-de-resolution.md), [ADR 0057](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)). Cependant, **l'approvisionnement en amont** de cette bibliothèque documentaire par des agents IA autonomes (Claude Code, agy, Cursor, Windsurf) se heurtait jusqu'ici à un fossé architectural : comment un agent externe, doté d'outils avancés de recherche web et d'analyse, peut-il identifier des sources académiques ou canoniques d'élite, certifier leur fiabilité, et les ingérer dans une application desktop locale (Qt6 / SQLite) **sans friction, sans saturer les fenêtres de tokens, et sans créer de brèche de sécurité (SSRF, Path Traversal)** ?
+Le projet AnkiForge a résolu la traçabilité interne par le rattachement déterministe entre notes et fragments documentaires (`NoteChunkLinkModel`, [ADR 0009](adr/0009-provenance-par-section-et-paliers-de-resolution.md), [ADR 0057](adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)). Cependant, **l'approvisionnement en amont** de cette bibliothèque documentaire par des agents IA autonomes (Claude Code, agy, Cursor, Windsurf) se heurtait jusqu'ici à un fossé architectural : comment un agent externe, doté d'outils avancés de recherche web et d'analyse, peut-il identifier des sources académiques ou canoniques d'élite, certifier leur fiabilité, et les ingérer dans une application desktop locale (Qt6 / SQLite) **sans friction, sans saturer les fenêtres de tokens, et sans créer de brèche de sécurité (SSRF, Path Traversal)** ?
 
 Cette étude explore l'ensemble du spectre architectural à travers quatre approches archétypales (Push Markdown direct, Pull URL déporté, Bundle multimodal sur système de fichiers partagé, Curation interactive guidée). Après une analyse contradictoire impitoyable de leurs faiblesses respectives, elle formalise et recommande une cinquième architecture unifiée : **l'Ingestion Hybride Adaptative avec Certificat d'Autorité (Approche E)**. 
 
-Cette architecture combine un **Certificat d'Autorité** normalisé (`AuthorityCertificate`), un **canal de transport polymorphique** respectueux des limites volumétriques MCP ([ADR 0048](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)), un **bouclier réseau anti-SSRF à triple vérification**, et une intégration directe avec le moteur de persistance transactionnelle d'AnkiForge (`DocumentRepository`, `ChunkingService`, Event Bus PySide6).
+Cette architecture combine un **Certificat d'Autorité** normalisé (`AuthorityCertificate`), un **canal de transport polymorphique** respectueux des limites volumétriques MCP ([ADR 0048](adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)), un **bouclier réseau anti-SSRF à triple vérification**, et une intégration directe avec le moteur de persistance transactionnelle d'AnkiForge (`DocumentRepository`, `ChunkingService`, Event Bus PySide6).
 
 ---
 
@@ -60,7 +60,7 @@ flowchart LR
     DocRepo --> QtBus
 ```
 
-1. **Le goulot d'étranglement de la génération de tokens (Token Egress Bottleneck) :** Si un document scientifique ou une documentation complète fait 80 pages (soit ~200 000 caractères), un LLM ne peut pas matérialiser ce contenu brut dans l'argument JSON d'un appel d'outil MCP sans saturer sa fenêtre de sortie (généralement plafonnée entre 4 096 et 16 384 tokens), exploser les coûts de calcul et risquer une troncature fatale `PAYLOAD_TOO_LARGE` / `INVALID_JSON` ([ADR 0048](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)).
+1. **Le goulot d'étranglement de la génération de tokens (Token Egress Bottleneck) :** Si un document scientifique ou une documentation complète fait 80 pages (soit ~200 000 caractères), un LLM ne peut pas matérialiser ce contenu brut dans l'argument JSON d'un appel d'outil MCP sans saturer sa fenêtre de sortie (généralement plafonnée entre 4 096 et 16 384 tokens), exploser les coûts de calcul et risquer une troncature fatale `PAYLOAD_TOO_LARGE` / `INVALID_JSON` ([ADR 0048](adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)).
 2. **Le paradoxe du fetch local et des SPAs :** Si l'agent se contente de donner une URL à AnkiForge, l'application locale (exécutée sur la machine de l'utilisateur) se retrouve souvent bloquée par des protections anti-robots (Cloudflare Turnstile, CAPTCHA, WAF), par des murs de consentement de cookies ou par des sites modernes entièrement construits en React/Vue/Next.js ne renvoyant qu'un squelette HTML vide (`<div id="root"></div>`) à un client HTTP classique tel que `requests` ou `trafilatura`.
 3. **Le vecteur d'attaque SSRF (Server-Side Request Forgery) :** Une application desktop disposant de droits réseau complets sur la machine hôte risque, si elle exécute aveuglément des requêtes vers des URLs fournies par un modèle (ou induites par un prompt malveillant), de sonder le réseau local de l'utilisateur (`192.168.1.1`), ses conteneurs Docker (`172.17.0.1`), ses services d'infrastructure internes (`169.254.169.254`) ou ses serveurs d'administration locaux (`127.0.0.1:8080`, `localhost:5432`).
 
@@ -68,8 +68,8 @@ flowchart LR
 
 AnkiForge refuse le modèle du « nuage opaque ». Ses principes cardinaux imposent :
 - **Local-first absolu :** Toutes les données (documents, fragments, métadonnées, embeddings, bases Peewee) résident sur le disque local dans le profil utilisateur (`~/.ankiforge/profiles/<nom>/`).
-- **Grounding déterministe ([ADR 0009](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0009-provenance-par-section-et-paliers-de-resolution.md)) :** Toute carte mémoire doit être traçable jusqu'à son fil d'Ariane (`heading_path`) et son document source.
-- **Préservation non destructive ([ADR 0010](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0010-adresse-de-region-et-exclusion-non-destructive.md)) :** Écarter une section d'un document ne détruit jamais la matière physique mais constitue une règle de portée (`node:`, `heading:`, `page:`).
+- **Grounding déterministe ([ADR 0009](adr/0009-provenance-par-section-et-paliers-de-resolution.md)) :** Toute carte mémoire doit être traçable jusqu'à son fil d'Ariane (`heading_path`) et son document source.
+- **Préservation non destructive ([ADR 0010](adr/0010-adresse-de-region-et-exclusion-non-destructive.md)) :** Écarter une section d'un document ne détruit jamais la matière physique mais constitue une règle de portée (`node:`, `heading:`, `page:`).
 - **Zéro régression de réactivité UI :** L'ingestion d'un corpus volumineux ne doit jamais geler la boucle d'événements principale de l'interface PySide6.
 
 ---
@@ -175,7 +175,7 @@ sequenceDiagram
 > [!CAUTION]
 > **Violation directe des limites de transport et de tokens (ADR 0048) :**
 > Si un cours universitaire ou un article scientifique fait 40 pages (soit 80 000 à 150 000 caractères), le LLM de l'agent externe **doit générer l'intégralité de ce texte dans son appel d'outil MCP**. Or :
-> - Les fenêtres d'émission des LLMs actuels saturent entre 4 096 et 16 384 tokens (~16 000 à 60 000 caractères). La réponse sera brutalement tronquée en plein milieu d'une phrase, provoquant une erreur `JSONDecodeError: Unterminated string` ou `PAYLOAD_TOO_LARGE` ([ADR 0048](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)).
+> - Les fenêtres d'émission des LLMs actuels saturent entre 4 096 et 16 384 tokens (~16 000 à 60 000 caractères). La réponse sera brutalement tronquée en plein milieu d'une phrase, provoquant une erreur `JSONDecodeError: Unterminated string` ou `PAYLOAD_TOO_LARGE` ([ADR 0048](adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)).
 > - Le coût financier en tokens d'émission (output tokens) est prohibitif et gaspille les ressources du modèle pour un simple transfert de texte brut.
 > - **Risque de corruption sémantique (Hallucination par compression) :** En recopiant le texte, le modèle de l'agent a une propension naturelle à résumer, omettre des passages techniques ardus ou reformuler involontairement les définitions axiomatiques, ruinant la fidélité de la source de vérité.
 
@@ -208,11 +208,11 @@ sequenceDiagram
 ```
 
 #### Coutures MCP Requises :
-- Outil MCP : `ingest_web_source_to_document(url: str, title: str = "", metadata_json: str = "{}") -> str` (décrit conceptuellement dans l'[ADR 0057](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)).
+- Outil MCP : `ingest_web_source_to_document(url: str, title: str = "", metadata_json: str = "{}") -> str` (décrit conceptuellement dans l'[ADR 0057](adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)).
 - Pipeline sous-jacent : `WebImporter.analyze_url()` combiné à `DocumentRepository.save_imported_document()`.
 
 #### Avantages Majeurs :
-1. **Plafonds MCP totalement préservés :** La taille de l'appel d'outil est dérisoire (< 500 octets). Zéro consommation de tokens d'output pour l'agent, respect immédiat du plafond dur de 32 000 caractères ([ADR 0048](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)).
+1. **Plafonds MCP totalement préservés :** La taille de l'appel d'outil est dérisoire (< 500 octets). Zéro consommation de tokens d'output pour l'agent, respect immédiat du plafond dur de 32 000 caractères ([ADR 0048](adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)).
 2. **Fidélité textuelle 100% brute :** Le document téléchargé est le reflet exact de ce qui se trouve sur le serveur web distant, sans risque de modification ou de paraphrase par un LLM.
 3. **Pérennité du lien :** L'URL source est persistée dans `DocumentModel.source_url`, permettant un rechargement ultérieur ou une vérification de mise à jour.
 
@@ -253,12 +253,12 @@ sequenceDiagram
 
 #### Coutures MCP Requises :
 - Outil MCP : `ingest_document_from_file(file_path: str, title: str = "", metadata_json: str = "{}") -> str`.
-- Intégration dans AnkiForge : Appel de `DocumentParser.parse_document()` (qui active automatiquement Marker OCR selon l'[ADR 0028](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0028-encapsulation-options-marker-et-acceleration-materielle.md) pour les PDFs) et sauvegarde des figures via `MediaManager` ([ADR 0025](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0025-ingestion-figures-filtrage-et-liaison-par-le-chunking.md)).
+- Intégration dans AnkiForge : Appel de `DocumentParser.parse_document()` (qui active automatiquement Marker OCR selon l'[ADR 0028](adr/0028-encapsulation-options-marker-et-acceleration-materielle.md) pour les PDFs) et sauvegarde des figures via `MediaManager` ([ADR 0025](adr/0025-ingestion-figures-filtrage-et-liaison-par-le-chunking.md)).
 
 #### Avantages Majeurs :
 1. **Élimination totale de la barrière volumétrique MCP :** Ni l'argument MCP ni la fenêtre de sortie de l'agent ne portent le contenu brut. Des ouvrages de 500 pages peuvent être transférés instantanément par une simple référence de chemin sur le disque.
-2. **Support indigène de la multimodalité académique :** Permet d'importer directement des PDFs natifs de recherche. AnkiForge prend en charge l'extraction des figures scientifiques ([ADR 0025](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0025-ingestion-figures-filtrage-et-liaison-par-le-chunking.md)) et les planches de cours ([ADR 0011](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0011-rotation-durelle-de-planche.md), [ADR 0012](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0012-modal-transcription-albums.md)).
-3. **Extraction OCR professionnelle locale :** Exploite le moteur Marker OCR ou PyMuPDF déjà configuré et optimisé localement avec accélération matérielle ([ADR 0028](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0028-encapsulation-options-marker-et-acceleration-materielle.md)).
+2. **Support indigène de la multimodalité académique :** Permet d'importer directement des PDFs natifs de recherche. AnkiForge prend en charge l'extraction des figures scientifiques ([ADR 0025](adr/0025-ingestion-figures-filtrage-et-liaison-par-le-chunking.md)) et les planches de cours ([ADR 0011](adr/0011-rotation-durelle-de-planche.md), [ADR 0012](adr/0012-modal-transcription-albums.md)).
+3. **Extraction OCR professionnelle locale :** Exploite le moteur Marker OCR ou PyMuPDF déjà configuré et optimisé localement avec accélération matérielle ([ADR 0028](adr/0028-encapsulation-options-marker-et-acceleration-materielle.md)).
 
 #### Critique Contradictoire Sévère :
 > [!CAUTION]
@@ -483,9 +483,9 @@ def ingest_authority_source(
      - Téléchargement et extraction via `WebImporter` (avec conversion MathML -> LaTeX).
    - **Si `transport_mode == "staged_file"` :**
      - Vérification de confinement de chemin (Path Traversal Guard). Le fichier *doit impérativement* résider dans le répertoire de staging du profil actif (`~/.ankiforge/profiles/<nom>/staging/`).
-     - Extraction du contenu via `DocumentParser.parse_document()` (déclenchement automatique de Marker OCR pour les PDFs scientifiques et conservation des figures de cours selon l'[ADR 0025](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0025-ingestion-figures-filtrage-et-liaison-par-le-chunking.md)).
+     - Extraction du contenu via `DocumentParser.parse_document()` (déclenchement automatique de Marker OCR pour les PDFs scientifiques et conservation des figures de cours selon l'[ADR 0025](adr/0025-ingestion-figures-filtrage-et-liaison-par-le-chunking.md)).
    - **Si `transport_mode == "inline_markdown"` :**
-     - Vérification stricte du plafond de volume ([ADR 0048](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)) : `len(inline_content) <= 32 000`. Rejet immédiat avec `PAYLOAD_TOO_LARGE` en cas de dépassement.
+     - Vérification stricte du plafond de volume ([ADR 0048](adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)) : `len(inline_content) <= 32 000`. Rejet immédiat avec `PAYLOAD_TOO_LARGE` en cas de dépassement.
      - Nettoyage et normalisation par `MarkdownFormatter`.
 3. **Persistance Atomique & Indexation RAG :**
    - Création ou récupération du dossier via `FolderModel.get_or_create(name=folder_name)`.
@@ -497,7 +497,7 @@ def ingest_authority_source(
    - Émission du signal `document_imported` sur l'Event Bus central d'AnkiForge.
    - La vue `documents_view` rafraîchit immédiatement son arbre documentaire sans rechargement applicatif complet.
 5. **Restitution à l'Agent :**
-   - L'agent reçoit l'identifiant `document_id`, le titre déduit, le nombre de fragments RAG générés (`chunks_count`), et la table des matières (`outline`). Il peut immédiatement enchaîner avec les compétences de couverture et de génération de cartes ([ADR 0057](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)).
+   - L'agent reçoit l'identifiant `document_id`, le titre déduit, le nombre de fragments RAG générés (`chunks_count`), et la table des matières (`outline`). Il peut immédiatement enchaîner avec les compétences de couverture et de génération de cartes ([ADR 0057](adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)).
 
 ---
 
@@ -570,7 +570,7 @@ def resolve_safe_staged_path(profile_staging_dir: Path, relative_locator: str) -
 
 ### 5.5 Intégration Visuelle dans l'Interface PySide6
 
-Pour offrir une visibilité immédiate à l'utilisateur sans rompre les standards de [DESIGN.md](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/DESIGN.md) :
+Pour offrir une visibilité immédiate à l'utilisateur sans rompre les standards de [DESIGN.md](https://github.com/Skyl9/AnkiDraft/blob/master/DESIGN.md) :
 1. **Badge d'Autorité dans la Vue Documents :** Chaque document ingéré via ce canal arbore une puce visuelle stylisée `AuthorityBadge` indiquant le type de source (`RFC`, `ACADÉMIQUE`, `CANONIQUE`) et son score de confiance ATS coloré selon sa sévérité (vert pour $\ge 85$, ambre pour $65-84$).
 2. **Onglet d'Inspection Bibliographique :** Dans l'éditeur de document (`document_editor.py`), un volet latéral rétractable affiche le certificat d'autorité complet, la liste des auteurs, le lien DOI actif et le bouton d'ouverture de l'archive pérenne.
 3. **Mise à jour Réactive :** L'ingestion déclenche immédiatement un rafraîchissement ciblé de l'arbre documentaire sans recharger l'ensemble de l'application ni provoquer de clignotement.
@@ -587,7 +587,7 @@ L'intégration de cette solution s'opère en 3 étapes chirurgicales, sans régr
 |---|---|---|---|
 | **Phase 1** | *Bouclier & Outil MCP Unifié* | - Implémentation de `assert_url_is_safe_public_web()` et `resolve_safe_staged_path()`.<br>- Ajout de l'outil `ingest_authority_source` dans `mcp_server.py` et `MCPToolRegistry`.<br>- Suite de tests unitaires et de sécurité headless (`test_mcp_authority_ingest.py`). | Zéro impact schéma DB. Compatible avec tous les profils existants. |
 | **Phase 2** | *Migration DB & Persistance Métadonnées* | - Migration Peewee `033_document_authority_metadata.py` (`authority_score`, `authority_type`, `authority_certificate`, `source_sha256`).<br>- Mise à jour de `DocumentRepository.save_imported_document()`. | Sauvegarde automatique SQLite avant migration. |
-| **Phase 3** | *Compétences Agentiques & UI Polish* | - Enrichissement de la compétence `.agents/skills/research/SKILL.md` pour intégrer le calcul déterministe de l'ATS et l'émission du certificat.<br>- Ajout du widget visuel `AuthorityBadge` dans `documents_view`.<br>- Alignement avec `audit-couverture-deck` et `enrichissement-deck-ia` ([ADR 0057](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)). | Documentation Zensical mise à jour (`zensical build`). |
+| **Phase 3** | *Compétences Agentiques & UI Polish* | - Enrichissement de la compétence `.agents/skills/research/SKILL.md` pour intégrer le calcul déterministe de l'ATS et l'émission du certificat.<br>- Ajout du widget visuel `AuthorityBadge` dans `documents_view`.<br>- Alignement avec `audit-couverture-deck` et `enrichissement-deck-ia` ([ADR 0057](adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)). | Documentation Zensical mise à jour (`zensical build`). |
 
 ### 6.2 Articulation avec le Workflow de Curation Agentique
 
@@ -627,6 +627,6 @@ Grâce à cette infrastructure, le cycle complet de conception d'un deck d'appre
 
 ## 7. Conclusion
 
-Cette recherche fondamentale démontre que l'ingestion documentaire par des agents IA ne peut être traitée ni comme un simple téléchargement d'URL (trop vulnérable aux SPAs et aux failles SSRF), ni comme un transfert textuel direct par arguments JSON-RPC (condamné par les plafonds volumétriques et les coûts en tokens, [ADR 0048](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)).
+Cette recherche fondamentale démontre que l'ingestion documentaire par des agents IA ne peut être traitée ni comme un simple téléchargement d'URL (trop vulnérable aux SPAs et aux failles SSRF), ni comme un transfert textuel direct par arguments JSON-RPC (condamné par les plafonds volumétriques et les coûts en tokens, [ADR 0048](adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)).
 
 En articulant un **Certificat d'Autorité déterministe** et un **moteur de transport polymorphique (Approche E)**, AnkiForge dote les agents d'un canal d'alimentation haut débit, sécurisé et qualifié. Cette architecture scelle définitivement la promesse du produit : **offrir un apprentissage d'une efficacité clinique, ancré dans des sources de vérité irréfutables, avec la souveraineté totale du local-first.**

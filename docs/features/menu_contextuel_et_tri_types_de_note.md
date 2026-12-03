@@ -1,7 +1,7 @@
 # Spécification Technique — Menu Contextuel et Tri Persistant des Types de Note
 
 **Référence architecture :** [ADR 0035](../adr/0035-menu-contextuel-et-tri-persistant-des-types-de-note.md)  
-**Domaine :** [CONTEXT.md](../../CONTEXT.md)  
+**Domaine :** [CONTEXT.md](https://github.com/Skyl9/AnkiDraft/blob/master/CONTEXT.md)\
 **Date :** 2026-10-23  
 **Statut :** Validé pour découpage en tickets
 

@@ -61,7 +61,7 @@ L'audit du code a révélé trois disparités critiques nuisant à l'homogénéi
 
 ## Conséquences
 
-- **Cohérence esthétique absolue** : Le composant de sélection s'aligne rigoureusement sur le langage visuel des 24 thèmes sombres et clairs de [DESIGN.md](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/DESIGN.md).
+- **Cohérence esthétique absolue** : Le composant de sélection s'aligne rigoureusement sur le langage visuel des 24 thèmes sombres et clairs de [DESIGN.md](https://github.com/Skyl9/AnkiDraft/blob/master/DESIGN.md).
 - **Affordance et réactivité** : L'état d'interaction au survol et à l'ouverture offre un feedback tactile immédiat à l'utilisateur.
 - **Fiabilité ergonomique** : L'utilisation universelle de `StyledComboBox` garantit la neutralisation des changements accidentels d'option à la molette via `ComboBoxWheelFilter`.
 - **Maintenabilité** : La suppression des styles locaux élimine la duplication de code et facilite les évolutions graphiques futures au point unique `StyleEngine`.
