@@ -453,10 +453,7 @@ def seed_populated_dataset() -> dict[str, int | None]:
         name="Professeur Quantique",
         defaults={
             "description": "Génère des cartes atomiques rigoureuses avec formules KaTeX.",
-            "system_prompt": (
-                "Tu es un professeur de physique rigoureux.\n"
-                "Crée des cartes conformes aux 20 règles de Wozniak à partir de :\n{{ source_text }}"
-            ),
+            "system_prompt": ("Tu es un professeur de physique rigoureux.\nCrée des cartes conformes aux 20 règles de Wozniak à partir de :\n{{ source_text }}"),
             "output_format": "json",
             "persona_type": "universal",
             "folder": p_folder,
@@ -586,12 +583,7 @@ def _run_shell_layout(layout_id: str, collapse_sidebar: bool = False, update_bad
             is_collapsed = bool(getattr(ctx.window.sidebar, "is_collapsed", False))
             if is_collapsed != collapse_sidebar and hasattr(ctx.window, "_toggle_sidebar"):
                 ctx.window._toggle_sidebar()
-        if (
-            update_badge
-            and hasattr(ctx.window, "topbar")
-            and ctx.window.topbar is not None
-            and hasattr(ctx.window.topbar, "set_update_available")
-        ):
+        if update_badge and hasattr(ctx.window, "topbar") and ctx.window.topbar is not None and hasattr(ctx.window.topbar, "set_update_available"):
             ctx.window.topbar.set_update_available("v2.5.0")
         ctx.flush(8)
         return ctx.window
@@ -2235,9 +2227,7 @@ def write_catalog_artifacts(
         for item in items:
             rel_img = f"{folder_name}/{item.file}"
             link = f"[`{item.id}`]({rel_img})" if item.status == "ok" else f"`{item.id}`"
-            lines.append(
-                f"| {link} | `{item.subtab}` | `{item.data_state}` | `{item.ui_state}` | `{item.status}` | {item.purpose} |"
-            )
+            lines.append(f"| {link} | `{item.subtab}` | `{item.data_state}` | `{item.ui_state}` | `{item.status}` | {item.purpose} |")
         lines.append("")
 
     (output_dir / "INDEX.md").write_text("\n".join(lines), encoding="utf-8")
@@ -2465,9 +2455,7 @@ def _configure_logging(verbose: bool) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     """Point d'entrée CLI du catalogue de captures."""
-    parser = argparse.ArgumentParser(
-        description="Capture généralisée des vues et états d'AnkiForge pour Maquette Studio."
-    )
+    parser = argparse.ArgumentParser(description="Capture généralisée des vues et états d'AnkiForge pour Maquette Studio.")
     parser.add_argument(
         "--tier",
         choices=["core", "extended", "full"],
