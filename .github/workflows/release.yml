@@ -450,11 +450,17 @@ jobs:
           CLEAN_VER=$(echo "$RAW_TAG" | sed -E 's/^[vV]//')
           echo "version=v${CLEAN_VER}" >> $GITHUB_OUTPUT
 
+      - name: Prepare release notes from changelog
+        env:
+          RELEASE_VERSION: ${{ steps.tag.outputs.version }}
+        run: python3 script/prepare_release_notes.py "$RELEASE_VERSION" "$RUNNER_TEMP/ankidraft-release-notes.md"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.version }}
           name: "AnkiDraft ${{ steps.tag.outputs.version }}"
+          body_path: ${{ runner.temp }}/ankidraft-release-notes.md
           generate_release_notes: true
           draft: ${{ github.event.inputs.draft_release == 'true' }}
           prerelease: ${{ github.event.inputs.is_prerelease == 'true' }}

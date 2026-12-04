@@ -104,6 +104,74 @@ def _parse_stable_version(raw_tag: str) -> version.Version | None:
     return None if parsed.is_prerelease else parsed
 
 
+def _extract_release_changelog_section(release_body: str, expected: version.Version) -> str:
+    """Extrait la section de changelog versionnée d'une release, si elle existe."""
+    lines = release_body.splitlines()
+    heading_pattern = re.compile(r"^##\s+\[?([^\]\s]+)")
+    headings: list[tuple[int, version.Version]] = []
+    for index, line in enumerate(lines):
+        match = heading_pattern.match(line)
+        if match is None:
+            continue
+        parsed = _parse_stable_version(match.group(1))
+        if parsed is not None:
+            headings.append((index, parsed))
+
+    for heading_index, (start, parsed) in enumerate(headings):
+        if parsed != expected:
+            continue
+        end = headings[heading_index + 1][0] if heading_index + 1 < len(headings) else len(lines)
+        return "\n".join(lines[start + 1 : end]).strip()
+    return release_body.strip()
+
+
+def _aggregate_release_notes(
+    current_version: str,
+    target_version: str,
+    headers: dict[str, str],
+    fallback_body: str,
+) -> str:
+    """Agrège les notes stables strictement postérieures à la version installée."""
+    try:
+        current = version.Version(current_version.strip().lstrip("vV"))
+        target = _parse_stable_version(target_version)
+        if target is None:
+            return fallback_body
+
+        releases_headers = {key: value for key, value in headers.items() if key.lower() != "if-none-match"}
+        releases: dict[version.Version, tuple[str, str]] = {}
+        page = 1
+        while True:
+            response = requests.get(GITHUB_RELEASES_LIST_URL, headers=releases_headers, params={"page": page}, timeout=10.0)
+            response.raise_for_status()
+            data = response.json()
+            if not isinstance(data, list):
+                raise ValueError("La liste des releases GitHub n'est pas un tableau JSON.")
+
+            for release in data:
+                if not isinstance(release, dict) or release.get("draft") or release.get("prerelease"):
+                    continue
+                raw_tag = str(release.get("tag_name", ""))
+                parsed = _parse_stable_version(raw_tag)
+                if parsed is None or not current < parsed <= target:
+                    continue
+                releases[parsed] = (raw_tag, str(release.get("body", "")).strip())
+
+            if len(data) < 100:
+                break
+            page += 1
+
+        sections: list[str] = []
+        for parsed, (tag, body) in sorted(releases.items()):
+            section = _extract_release_changelog_section(body, parsed)
+            if section:
+                sections.append(f"## {tag}\n\n{section}")
+        return "\n\n---\n\n".join(sections) if sections else fallback_body
+    except (requests.RequestException, ValueError, TypeError) as exc:
+        logger.warning("Notes cumulées indisponibles ; conservation des notes de la release cible : %s", exc)
+        return fallback_body
+
+
 @dataclass
 class UpdateInfo:
     """Informations sur une nouvelle mise à jour disponible."""
@@ -316,14 +384,20 @@ class UpdateCheckerWorker(QRunnable):
         _, highest_tag, highest_release = candidates[0]
         settings.setValue(SETTINGS_KEY_CACHED_VERSION, highest_tag)
         settings.setValue(SETTINGS_KEY_CACHED_CHANNEL, active_channel)
-        self._cache_metadata(settings, highest_release, active_channel)
 
         if is_version_strictly_greater(highest_tag, self.current_version):
             logger.info("Nouvelle version disponible : v%s [%s] (Actuelle : v%s)", highest_tag, active_channel, self.current_version)
+            release_notes = _aggregate_release_notes(
+                self.current_version,
+                highest_tag,
+                headers,
+                str(highest_release.get("body", "Une nouvelle version d'AnkiDraft est disponible.")),
+            )
+            self._cache_metadata(settings, {**highest_release, "body": release_notes}, active_channel)
             info = UpdateInfo(
                 version=highest_tag,
                 title=str(highest_release.get("name", f"AnkiDraft v{highest_tag}")),
-                release_notes=str(highest_release.get("body", "Une nouvelle version d'AnkiDraft est disponible.")),
+                release_notes=release_notes,
                 html_url=str(highest_release.get("html_url", GITHUB_LATEST_URL)),
                 published_at=str(highest_release.get("published_at", "")),
                 channel=active_channel,
@@ -332,6 +406,7 @@ class UpdateCheckerWorker(QRunnable):
             )
             self.signals.update_available.emit(info)
         else:
+            self._cache_metadata(settings, highest_release, active_channel)
             logger.debug("Application à jour (Actuelle : v%s, Distante : v%s)", self.current_version, highest_tag)
             self.signals.no_update.emit(self.current_version)
 
