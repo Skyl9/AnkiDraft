@@ -282,10 +282,109 @@ jobs:
             *.sha256
           if-no-files-found: warn
 
+  # ── 1b. Paquet local Arch Linux signé depuis le bundle Linux du même run ──
+  arch-package:
+    name: 📦 Paquet Arch Linux x86_64 signé
+    needs: build
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Prepare Arch package tools
+        run: pacman -Syu --noconfirm --needed base-devel licenses gnupg git shadow
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Linux bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: release-linux
+          path: dist_prod
+
+      - name: Build and sign package with makepkg
+        shell: bash
+        env:
+          RELEASE_INPUT_TAG: ${{ github.event.inputs.tag_name }}
+          ANKIDRAFT_ARCH_PGP_PRIVATE_KEY: ${{ secrets.ANKIDRAFT_ARCH_PGP_PRIVATE_KEY }}
+          ANKIDRAFT_ARCH_PGP_PASSPHRASE: ${{ secrets.ANKIDRAFT_ARCH_PGP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ANKIDRAFT_ARCH_PGP_PRIVATE_KEY" ]]; then
+            echo "::error::Configurez le secret GitHub ANKIDRAFT_ARCH_PGP_PRIVATE_KEY pour signer le paquet Arch."
+            exit 1
+          fi
+
+          tar -xzf dist_prod/ankidraft-linux-x86_64.tar.gz -C dist_prod
+
+          raw_tag="${RELEASE_INPUT_TAG:-$GITHUB_REF_NAME}"
+          build_version="${raw_tag#[vV]}"
+          export ANKIDRAFT_PKGVER="$build_version"
+          export ANKIDRAFT_PKGREL=1
+          source build_script/arch/PKGBUILD
+          pacman -S --noconfirm --needed "${depends[@]}"
+
+          key_file="$RUNNER_TEMP/ankidraft-arch-signing-key.asc"
+          (umask 077; printf '%s\n' "$ANKIDRAFT_ARCH_PGP_PRIVATE_KEY" > "$key_file")
+          trap 'rm -f "$key_file"' EXIT
+
+          useradd --create-home builder
+          install -d -m 0700 -o builder -g builder /home/builder/.gnupg
+          chown builder:builder "$key_file"
+          runuser -u builder -- gpg --batch --import "$key_file"
+          unset ANKIDRAFT_ARCH_PGP_PRIVATE_KEY
+          signing_key="$(runuser -u builder -- gpg --batch --with-colons --list-secret-keys | awk -F: '$1 == "fpr" { print $10; exit }')"
+          if [[ -z "$signing_key" ]]; then
+            echo "::error::La clé OpenPGP du secret ne contient aucune clé privée utilisable."
+            exit 1
+          fi
+          printf 'allow-loopback-pinentry\ndefault-cache-ttl 3600\nmax-cache-ttl 3600\n' > /home/builder/.gnupg/gpg-agent.conf
+          chown builder:builder /home/builder/.gnupg/gpg-agent.conf
+          chmod 0600 /home/builder/.gnupg/gpg-agent.conf
+          runuser -u builder -- gpgconf --kill gpg-agent || true
+          printf 'AnkiDraft Arch package signing preflight\n' > /home/builder/signing-preflight.txt
+          chown builder:builder /home/builder/signing-preflight.txt
+          printf '%s\n' "$ANKIDRAFT_ARCH_PGP_PASSPHRASE" | runuser -u builder -- gpg \
+            --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --local-user "$signing_key" --detach-sign \
+            --output /home/builder/signing-preflight.txt.sig /home/builder/signing-preflight.txt
+          rm -f /home/builder/signing-preflight.txt /home/builder/signing-preflight.txt.sig
+          unset ANKIDRAFT_ARCH_PGP_PASSPHRASE
+
+          build_root="$RUNNER_TEMP/ankidraft-arch-build"
+          mkdir -p "$build_root/src/ressources/icons" "$build_root/src/ressources/phosphor-icons" "$build_root/dist_prod"
+          cp -a build_script "$build_root/"
+          cp -a dist_prod/AnkiDraft.dist "$build_root/dist_prod/"
+          cp LICENSE.md "$build_root/"
+          cp src/ressources/icons/ankidraft.svg src/ressources/icons/ankidraft.png "$build_root/src/ressources/icons/"
+          cp src/ressources/phosphor-icons/LICENSE "$build_root/src/ressources/phosphor-icons/"
+          chown -R builder:builder "$build_root"
+
+          cd "$build_root"
+          runuser -u builder -- env \
+            BUILD_VERSION="$build_version" \
+            ANKIDRAFT_PKGREL=1 \
+            ANKIDRAFT_PGP_KEY="$signing_key" \
+            ./build_script/package_arch_linux.sh
+
+          output_dir="$GITHUB_WORKSPACE/arch-release"
+          mkdir -p "$output_dir"
+          cp "$build_root"/dist_prod/arch-package/*.pkg.tar.zst "$output_dir/"
+          cp "$build_root"/dist_prod/arch-package/*.pkg.tar.zst.sig "$output_dir/"
+          runuser -u builder -- gpg --batch --armor --export "$signing_key" > "$output_dir/ankidraft-arch-signing-key.asc"
+          (cd "$output_dir" && sha256sum *.pkg.tar.zst *.pkg.tar.zst.sig ankidraft-arch-signing-key.asc > arch_checksums.sha256)
+
+      - name: Upload signed Arch package
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-arch
+          path: arch-release/*
+          if-no-files-found: error
+
   # ── 2. Publication Automatique de la GitHub Release ──
   publish:
     name: 🚀 Publish GitHub Release & Cryptographic Attestations
-    needs: build
+    needs: [build, arch-package]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -333,6 +432,7 @@ jobs:
           subject-path: |
             release-assets/AnkiDraft-x86_64.AppImage
             release-assets/ankidraft-linux-x86_64.tar.gz
+            release-assets/*.pkg.tar.zst
             release-assets/AnkiDraft-macos-arm64.dmg
             release-assets/ankidraft-macos-arm64.zip
             release-assets/AnkiDraft-Setup-x64.exe

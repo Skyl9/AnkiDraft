@@ -136,23 +136,21 @@ uv run ankidraft
 
 ### Arch Linux x86_64 : paquet local
 
-Le paquet de qualification se construit sur Arch Linux x86_64 avec `base-devel`, à partir du bundle Nuitka `dist_prod/AnkiDraft.dist` :
+Le workflow GitHub Release construit le paquet signé sur une image Arch Linux x86_64 à partir du bundle Nuitka produit dans le même run. Le secret de dépôt `ANKIDRAFT_ARCH_PGP_PRIVATE_KEY` doit contenir la clé privée OpenPGP dédiée à la signature du paquet ; si elle est chiffrée, fournissez aussi le secret `ANKIDRAFT_ARCH_PGP_PASSPHRASE`. Ces secrets sont requis pour publier une release : sans clé privée, le job Arch échoue et bloque la publication complète. Avant la première release, publiez l'empreinte de la clé par un canal indépendant. Le workflow publie aussi la clé publique `ankidraft-arch-signing-key.asc` avec les artefacts de release.
+
+Téléchargez le paquet `.pkg.tar.zst`, sa signature `.sig` et la clé publique depuis la [page des releases](https://github.com/Skyl9/AnkiForge/releases). Comparez son empreinte avec celle publiée par un canal indépendant, puis vérifiez et installez le paquet :
 
 ```bash
-BUILD_VERSION=1.5.2 ANKIDRAFT_PGP_KEY=YOUR_KEY_FINGERPRINT ./build_script/package_arch_linux.sh
-```
-
-`makepkg` produit un fichier `.pkg.tar.zst` et sa signature OpenPGP `.sig`. Vérifiez la signature avec la clé de publication dont l'empreinte a été obtenue par un canal de confiance, puis installez le fichier (remplacez le nom par celui produit) :
-
-```bash
-sudo pacman-key --add ankidraft-pubkey.asc
-sudo pacman-key --lsign-key YOUR_KEY_FINGERPRINT
-gpg --verify ankidraft-1.5.2-1-x86_64.pkg.tar.zst.sig ankidraft-1.5.2-1-x86_64.pkg.tar.zst
-sudo pacman -U ./ankidraft-1.5.2-1-x86_64.pkg.tar.zst
+gpg --import ankidraft-arch-signing-key.asc
+sudo pacman-key --add ankidraft-arch-signing-key.asc
+sudo pacman-key --lsign-key EMPREINTE_PUBLIEE_HORS_BANDE
+PACKAGE=./ankidraft-VERSION-PKGREL-x86_64.pkg.tar.zst # Remplacer par le nom exact téléchargé
+gpg --verify "$PACKAGE.sig" "$PACKAGE"
+sudo pacman -U "$PACKAGE"
 ankidraft --smoke-test
 ```
 
-Pacman possède les fichiers applicatifs. Fermez AnkiDraft avant une mise à jour, puis mettez à jour le paquet avec `sudo pacman -U ./ankidraft-1.5.3-1-x86_64.pkg.tar.zst` (en adaptant la version). Pour le retirer, utilisez `sudo pacman -R ankidraft` ; les profils et médias du dossier personnel restent conservés. Une installation depuis un fichier local ne reçoit pas automatiquement de mise à jour par `pacman -Syu`. Le paquet ne doit être annoncé comme pris en charge qu'après validation sur une installation Arch graphique, sous Wayland et X11.
+Pacman possède les fichiers applicatifs. Fermez AnkiDraft avant une mise à jour, téléchargez le nouveau paquet, mettez `PACKAGE` à son nom puis répétez la vérification de signature et `sudo pacman -U "$PACKAGE"`. Pour le retirer, utilisez `sudo pacman -R ankidraft` ; les profils et médias du dossier personnel restent conservés. Une installation depuis un fichier local ne reçoit pas automatiquement de mise à jour par `pacman -Syu`. Le paquet ne doit être annoncé comme pris en charge qu'après validation sur une installation Arch graphique, sous Wayland et X11.
 
 Pour consulter la présente documentation localement avec rechargement à chaud :
 
@@ -169,4 +167,4 @@ L'interface de documentation sera accessible à l'adresse `http://127.0.0.1:8000
 AnkiForge est un projet open-source hébergé sur GitHub :
 
 - **[Code source & tickets](https://github.com/Skyl9/AnkiForge)** : issues, discussions et gestion de projet.
-- **[Binaires & releases](https://github.com/Skyl9/AnkiForge/releases)** : exécutables natifs Nuitka (Windows `.exe`, macOS `.app`, Linux `.AppImage`).
+- **[Binaires & releases](https://github.com/Skyl9/AnkiForge/releases)** : exécutables natifs Nuitka (Windows `.exe`, macOS `.app`, Linux `.AppImage` et paquet Arch `.pkg.tar.zst`).
