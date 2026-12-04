@@ -1,18 +1,10 @@
 # AnkiDraft — AGENTS.md (shim agentique)
 
 Ce fichier est le shim AGENTS.md destiné aux agents qui consomment ce format
-(Cursor, Antigravity, etc.). Il redirige vers le maître `AGENT.md` et expose le
-catalogue des outils MCP disponibles sur le serveur FastMCP local.
+(Cursor, Antigravity, etc.). Il redirige vers le maître `AGENT.md`, qui référence
+le catalogue MCP live et les compétences effectivement livrées.
 
-## Profil actif
-
-{{ active_profile }}
-
-## Outils MCP ({{ mcp_tools|length }})
-
-{% for tool in mcp_tools %}
-- `{{ tool }}`
-{% endfor %}
+Voir le maître `AGENT.md`, le pointeur de profil `.agents/active-profile.md` et le catalogue live `.agents/mcp-catalog.md`.
 
 ## Garde-fous
 

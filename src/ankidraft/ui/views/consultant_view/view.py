@@ -76,6 +76,10 @@ class MCPServerView(QWidget):
         """Applique une mise à jour granulaire sans recharger toute la vue (ADR 0043)."""
         self.refresh_data()
 
+    def is_dirty(self) -> bool:
+        """Expose à MainWindow les brouillons de l'éditeur de workspace."""
+        return self.mcp_dashboard.workspace_guide_widget.is_dirty()
+
 
 # Alias de rétrocompatibilité ascendante (ADR 0043)
 ConsultantView = MCPServerView

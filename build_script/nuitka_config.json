@@ -23,6 +23,9 @@
       "certifi"
     ],
     "include_data_files": {},
+    "include_data_dirs": {
+      "src/ankidraft/services/ai/templates": "ankidraft/services/ai/templates"
+    },
     "nofollow_imports": [
       "anki",
       "aqt",

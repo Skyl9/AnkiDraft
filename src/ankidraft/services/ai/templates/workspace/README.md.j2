@@ -12,14 +12,11 @@ avec AnkiDraft via le protocole FastMCP. Il est généré et audité par
 - `.agents/mcp-catalog.md` — catalogue ordonné des outils MCP
 - `.agents/glossary-and-internals.md` — glossaire et schéma relationnel
 - `.agents/rules/ankiforge-conventions.md` — conventions de l'ingénierie
-- `.agents/skills/` — compétences agentiques (templates Jinja2)
+- `.agents/skills/general/` et `.agents/skills/meta/` — compétences portables au format `SKILL.md`
 
-## Profil actif
+## Références
 
-{{ active_profile }}
-
-## Outils MCP ({{ mcp_tools|length }})
-
-{% for tool in mcp_tools %}
-- `{{ tool }}`
-{% endfor %}
+- Instructions : `AGENT.md`
+- Profil actif : `.agents/active-profile.md`
+- Catalogue live : `.agents/mcp-catalog.md`
+- Compétences : `.agents/skills/<groupe>/<nom>/SKILL.md`

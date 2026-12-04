@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import shutil
 import uuid
 from pathlib import Path
@@ -44,14 +43,14 @@ def _call_mcp(tool_name: str, arguments: dict[str, Any]) -> str:
 
 
 @pytest.fixture
-def ws_root(tmp_path: Path) -> Path:
+def ws_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Répertoire de workspace de test isolé, situé sous le dossier utilisateur.
 
     ``validate_workspace_path`` exige un chemin sous ``Path.home()`` ; on l'ancre
     donc sous home avec un nom unique par worker pour rester sain sous xdist.
     """
-    worker = os.environ.get("PYTEST_XDIST_WORKER", "master")
-    root = Path.home() / f".ankiforge_ws_test_{worker}_{uuid.uuid4().hex[:8]}"
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    root = tmp_path / f"workspace_{uuid.uuid4().hex[:8]}"
     root.mkdir(parents=True, exist_ok=True)
     yield root
     shutil.rmtree(root, ignore_errors=True)
@@ -64,6 +63,11 @@ def test_initialize_workspace_creates_gitignore_agents_and_manifest(ws_root: Pat
     report = service.initialize_workspace(ws_root)
 
     assert isinstance(report, WorkspaceDriftReport)
+    skill = ws_root / ".agents/skills/general/consulter-documentation-mcp/SKILL.md"
+    assert skill.is_file()
+    assert "search_app_documentation" in skill.read_text(encoding="utf-8")
+    assert 'scope="dev"' in skill.read_text(encoding="utf-8")
+    assert "docs://topics" in skill.read_text(encoding="utf-8")
     assert report.is_initialized is True
     assert report.overall_status == DriftSeverity.OK
 
@@ -92,6 +96,7 @@ def test_initialize_workspace_refuses_non_empty_without_signature(ws_root: Path)
     report = service.initialize_workspace(ws_root)
 
     assert report.is_initialized is False
+    assert report.reason_code == "workspace_not_empty"
     assert report.overall_status.value == "CRITICAL"
     # Rien n'a été écrit : pas de .git, pas de .agents.
     assert not (ws_root / ".git").exists()
@@ -103,15 +108,82 @@ def test_initialize_workspace_refuses_non_empty_without_signature(ws_root: Path)
     assert (ws_root / "AGENT.md").is_file()
 
 
-def test_sync_workspace_updates_outdated_and_preserves_user_files(ws_root: Path) -> None:
-    """La synchronisation met à jour les fichiers système en dérive et préserve l'utilisateur."""
+def test_initialize_workspace_preserves_existing_files_and_manifest(ws_root: Path) -> None:
+    """Une relance complète seulement les absences sans modifier les contenus présents."""
+    sentinel = ws_root / "AGENT.md"
+    sentinel.write_text("guide personnalisé\n", encoding="utf-8")
+    service = WorkspaceSyncService(mcp_tools=[], active_profile="profil_test")
+    service._try_init_git = lambda _target: False
+
+    report = service.initialize_workspace(ws_root, force=True)
+    assert sentinel.read_text(encoding="utf-8") == "guide personnalisé\n"
+    assert (ws_root / ".agents/mcp-catalog.md").is_file()
+    assert report.is_initialized is True
+
+    manifest_path = ws_root / ".agents/.ankidraft-sync.json"
+    first_manifest = manifest_path.read_bytes()
+    service.initialize_workspace(ws_root, force=True)
+    assert manifest_path.read_bytes() == first_manifest
+
+
+def test_initialize_workspace_can_resume_after_partial_publication(ws_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    service = WorkspaceSyncService(mcp_tools=[], active_profile="test")
+    publish = service._publish_exclusive
+
+    def fail_readme(target: Path, content: str) -> None:
+        if target.name == "README.md":
+            raise OSError("Écriture interrompue")
+        publish(target, content)
+
+    with monkeypatch.context() as context:
+        context.setattr(service, "_publish_exclusive", fail_readme)
+        first = service.initialize_workspace(ws_root)
+    assert first.reason_code == "workspace_partial"
+    assert not (ws_root / "README.md").exists()
+    manifest_path = ws_root / ".agents/.ankidraft-sync.json"
+    original_bases = json.loads(manifest_path.read_text(encoding="utf-8"))["file_bases"]
+    assert "AGENT.md" in original_bases
+
+    second = service.initialize_workspace(ws_root)
+    new_bases = json.loads(manifest_path.read_text(encoding="utf-8"))["file_bases"]
+    assert second.is_initialized and second.reason_code is None
+    assert "README.md" in new_bases
+    assert all(new_bases[path] == base for path, base in original_bases.items())
+
+
+def test_initialize_workspace_preserves_symlinked_parent(ws_root: Path, tmp_path: Path) -> None:
+    """Un parent symbolique interne est signalé sans écrire dans sa cible."""
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    sentinel = outside / "mcp-catalog.md"
+    sentinel.write_text("sentinelle", encoding="utf-8")
+    (ws_root / ".agents").symlink_to(outside, target_is_directory=True)
+
+    report = WorkspaceSyncService(mcp_tools=[], active_profile="profil_test").initialize_workspace(ws_root, force=True)
+
+    assert sentinel.read_text(encoding="utf-8") == "sentinelle"
+    assert report.reason_code == "workspace_partial"
+    assert any(".agents/mcp-catalog.md" in item.relative_path for item in report.items)
+
+
+def test_sync_workspace_updates_generated_base_and_preserves_customized_file(ws_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Une évolution du gabarit est appliquée depuis une base fiable, une personnalisation reste intacte."""
     service = WorkspaceSyncService()
+    original_render = service._render
+    catalog_template = service._template_for_target(".agents/mcp-catalog.md")
+    assert catalog_template is not None
     service.initialize_workspace(ws_root)
 
-    # Dérive : on modifie un fichier système géré par les gabarits.
     catalog = ws_root / ".agents/mcp-catalog.md"
     original = catalog.read_text(encoding="utf-8")
-    catalog.write_text(original + "\n# ligne altérée par le test\n", encoding="utf-8")
+    monkeypatch.setattr(service, "_render", lambda template_rel, **kwargs: original + "\n# évolution amont\n" if template_rel == catalog_template else original_render(template_rel, **kwargs))
+    service.sync_workspace(ws_root, align_active_profile=False)
+    evolved = catalog.read_text(encoding="utf-8")
+    assert evolved.endswith("# évolution amont\n")
+
+    # Une retouche locale après synchronisation n'est plus égale à la base publiée.
+    catalog.write_text(evolved + "# personnalisation locale\n", encoding="utf-8")
+    monkeypatch.setattr(service, "_render", original_render)
 
     # Fichier utilisateur sanctuarisé qui doit survivre à la synchronisation.
     user_dir = ws_root / "profiles" / "test"
@@ -121,13 +193,54 @@ def test_sync_workspace_updates_outdated_and_preserves_user_files(ws_root: Path)
     report = service.sync_workspace(ws_root, align_active_profile=True)
 
     assert isinstance(report, WorkspaceDriftReport)
-    # Le fichier système a été ramené à la conformité.
-    assert catalog.read_text(encoding="utf-8") == original
+    # Le fichier personnalisé est conservé.
+    assert catalog.read_text(encoding="utf-8").endswith("# personnalisation locale\n")
     # Le fichier utilisateur est intact.
     assert (user_dir / "perso.md").read_text(encoding="utf-8") == "contenu utilisateur à préserver"
     # Le manifeste a été réécrit (présence du fichier .tmp supprimé par replace).
     assert not (ws_root / ".agents/.ankidraft-sync.json.tmp").exists()
     assert (ws_root / ".agents/.ankidraft-sync.json").is_file()
+
+
+def test_sync_workspace_does_not_trust_legacy_files_manifest(ws_root: Path) -> None:
+    """Un manifeste hérité avec seulement `files` ne prouve pas la provenance."""
+    service = WorkspaceSyncService()
+    service.initialize_workspace(ws_root)
+    manifest_path = ws_root / ".agents/.ankidraft-sync.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest.pop("file_bases", None)
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    catalog = ws_root / ".agents/mcp-catalog.md"
+    before = catalog.read_text(encoding="utf-8")
+    catalog.write_text(before + "\n# local\n", encoding="utf-8")
+
+    service.sync_workspace(ws_root, align_active_profile=False)
+
+    assert catalog.read_text(encoding="utf-8").endswith("# local\n")
+
+
+def test_sync_workspace_can_leave_profile_pointer_untouched(ws_root: Path) -> None:
+    """L'option de désalignement exclut le pointeur du parcours général."""
+    service = WorkspaceSyncService(active_profile="profil_test")
+    service.initialize_workspace(ws_root)
+    pointer = ws_root / ".agents/active-profile.md"
+    pointer.write_text("Profil actif : choix_local\n", encoding="utf-8")
+
+    service.sync_workspace(ws_root, align_active_profile=False)
+
+    assert pointer.read_text(encoding="utf-8") == "Profil actif : choix_local\n"
+
+
+def test_sync_active_profile_pointer_updates_generated_pointer(ws_root: Path) -> None:
+    """Une bascule de profil actualise le pointeur généré et son chemin de contexte."""
+    WorkspaceSyncService(active_profile="ancien_profil").initialize_workspace(ws_root)
+    service = WorkspaceSyncService(active_profile="nouveau_profil")
+
+    assert service.sync_active_profile_pointer(ws_root) is True
+
+    content = (ws_root / ".agents/active-profile.md").read_text(encoding="utf-8")
+    assert "Profil actif : nouveau_profil" in content
+    assert ".agents/profiles/nouveau_profil/profile-context.md" in content
 
 
 def test_reentrant_lock_serializes_writes(ws_root: Path) -> None:
@@ -156,6 +269,43 @@ def test_fastmcp_audit_workspace_drift_returns_json_report(ws_root: Path) -> Non
     assert "drift_count" in data
 
 
+def test_fastmcp_init_agent_workspace_uses_common_initializer(ws_root: Path) -> None:
+    """Avec destination, FastMCP livre le socle commun et un rapport JSON."""
+    text = _call_mcp("init_agent_workspace", {"workspace_path": str(ws_root)})
+    data = json.loads(text)
+    assert data["is_initialized"] is True
+    assert (ws_root / "AGENT.md").is_file()
+    assert (ws_root / ".agents/mcp-catalog.md").is_file()
+    agent_guide = (ws_root / "AGENT.md").read_text(encoding="utf-8")
+    skill_path = ws_root / ".agents/skills/general/consulter-documentation-mcp/SKILL.md"
+    assert skill_path.is_file()
+    assert "consulter-documentation-mcp" in agent_guide
+    assert "Consulter la documentation MCP" in skill_path.read_text(encoding="utf-8")
+
+
+def test_fastmcp_init_agent_workspace_reports_refusal_without_writing(ws_root: Path) -> None:
+    """Le refus d'une destination inconnue est sérialisé avant toute écriture."""
+    (ws_root / "personal.md").write_text("préserver", encoding="utf-8")
+    data = json.loads(_call_mcp("init_agent_workspace", {"workspace_path": str(ws_root)}))
+    assert data["reason_code"] == "workspace_not_empty"
+    assert data["is_initialized"] is False
+    assert not (ws_root / ".agents").exists()
+
+
+def test_fastmcp_init_agent_workspace_serializes_invalid_path() -> None:
+    """Les chemins refusés par le confinement restent des rapports JSON MCP."""
+    data = json.loads(_call_mcp("init_agent_workspace", {"workspace_path": "/"}))
+    assert data["reason_code"] == "workspace_path_refused"
+    assert data["is_initialized"] is False
+
+
+def test_fastmcp_init_agent_workspace_keeps_guide_without_destination() -> None:
+    """Sans destination, l'outil conserve le retour textuel historique."""
+    text = _call_mcp("init_agent_workspace", {"workspace_path": "  ", "agent_type": "generic"})
+    assert not text.lstrip().startswith("{")
+    assert "init_agent_workspace" in text
+
+
 def test_fastmcp_sync_agent_workspace_executes_and_returns_report(ws_root: Path) -> None:
     """L'outil FastMCP sync_agent_workspace exécute la synchronisation et retourne le rapport."""
     WorkspaceSyncService().initialize_workspace(ws_root)
@@ -166,3 +316,30 @@ def test_fastmcp_sync_agent_workspace_executes_and_returns_report(ws_root: Path)
     assert data["is_initialized"] is True
     assert data["workspace_path"] == str(ws_root)
     assert isinstance(data["items"], list)
+
+
+def test_check_guide_version_keeps_legacy_hash_shape_and_audits_modern_workspace(ws_root: Path) -> None:
+    from ankidraft.services.ai.mcp_server import _GUIDE_VERSION_HASH
+
+    legacy_path = ws_root / "AGENT.md"
+    legacy_path.write_text(f"<!-- ankidraft-guide-version:sha256:{_GUIDE_VERSION_HASH} -->\n", encoding="utf-8")
+    legacy = json.loads(_call_mcp("check_guide_version", {"file_path": str(legacy_path)}))
+    assert legacy == {"current_hash": _GUIDE_VERSION_HASH, "stale": False, "file_path": str(legacy_path), "file_hash": _GUIDE_VERSION_HASH}
+
+    modern_root = ws_root / "modern"
+    modern_root.mkdir()
+    WorkspaceSyncService().initialize_workspace(modern_root)
+    modern = json.loads(_call_mcp("check_guide_version", {"workspace_path": str(modern_root)}))
+    assert set(modern) == {"current_hash", "stale", "file_path"}
+    assert modern["stale"] is False
+    assert modern["file_path"] == str(modern_root / "AGENT.md")
+
+    expected_skill = modern_root / ".agents/skills/meta/evolution-skills/SKILL.md"
+    expected_skill.unlink()
+    stale = json.loads(_call_mcp("check_guide_version", {"workspace_path": str(modern_root)}))
+    assert stale["stale"] is True
+
+    legacy_inside_modern = modern_root / "ANKIFORGE_GUIDE.md"
+    legacy_inside_modern.write_bytes(legacy_path.read_bytes())
+    explicit_file = json.loads(_call_mcp("check_guide_version", {"workspace_path": str(modern_root), "file_path": str(legacy_inside_modern)}))
+    assert explicit_file == {**legacy, "file_path": str(legacy_inside_modern)}

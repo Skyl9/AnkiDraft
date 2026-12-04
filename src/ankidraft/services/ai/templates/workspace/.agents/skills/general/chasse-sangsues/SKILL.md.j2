@@ -1,0 +1,42 @@
+---
+name: chasse-sangsues
+description: >-
+  Diagnostic des cartes difficiles.
+  Guide portable pour les tâches de ce domaine sur un serveur MCP AnkiForge connecté.
+---
+
+# Diagnostic des cartes difficiles
+
+## Mission
+
+Analyser les cartes dont l’historique de révision signale des échecs répétés et en rechercher la cause.
+
+## Procédure
+
+1. Définir le périmètre et la période d’analyse.
+
+2. Récupérer l’historique de révision et le contenu complet des cartes concernées via les outils disponibles.
+
+3. Regrouper les causes possibles: formulation, granularité, confusion, surcharge ou défaut de prérequis.
+
+4. Distinguer signal statistique et diagnostic confirmé.
+
+5. Proposer des refactorisations limitées et vérifier que le rappel testé reste le même.
+
+## Outils MCP utiles
+
+Vérifier leurs schémas auprès du serveur connecté avant utilisation.
+
+- `get_flagged_cards`
+- `get_note_full_profile_360`
+- `get_cards_by_deck_or_tag`
+- `propose_card_refactor`
+- `set_card_flag`
+
+## Garde-fous
+
+- Utiliser les outils et schémas annoncés par le serveur connecté; vérifier leur disponibilité avant emploi.
+- Distinguer les données observées, les déductions et les recommandations.
+- Respecter le périmètre demandé et minimiser les données reprises dans le compte rendu.
+- Toute mutation de la collection passe par le mécanisme de validation humaine du serveur.
+- Ne pas inclure de profil, d’identifiant privé, de chemin local ou de métrique de collection dans un modèle partagé.

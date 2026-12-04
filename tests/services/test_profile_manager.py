@@ -1,5 +1,3 @@
-import shutil
-import uuid
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -8,11 +6,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from ankidraft.database.base import db
 from ankidraft.database.migration import run_migrations
-from ankidraft.services.ai.workspace_sync_service import (
-    _TEMPLATE_TARGETS,
-    WORKSPACE_PATH_SETTINGS_KEY,
-    WorkspaceSyncService,
-)
+from ankidraft.services.ai.workspace_sync_service import WORKSPACE_PATH_SETTINGS_KEY, WorkspaceSyncService
 from ankidraft.services.profile_manager import ProfileManager
 from ankidraft.ui.main_window import MainWindow
 from ankidraft.ui.widgets.profile_selector import ProfileSelectorDialog
@@ -143,14 +137,12 @@ def test_profile_selector_dialog_secondary_actions_bar(qtbot):
 
 
 @pytest.mark.slow
-def test_main_window_switch_profile(qtbot, mock_profiles_dir):
-    workspace = Path.home() / ".ankidraft-test-workspaces" / f"profile-switch-{uuid.uuid4().hex}"
-    workspace.mkdir(parents=True)
+def test_main_window_switch_profile(qtbot, mock_profiles_dir, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Path, "home", lambda: tmp_path.resolve())
+    workspace = tmp_path / "workspace"
     active_profile_path = workspace / ".agents" / "active-profile.md"
-    active_profile_path.parent.mkdir(parents=True)
     service = WorkspaceSyncService(mcp_tools=[], active_profile="default")
-    active_profile_template = next(template for template, target in _TEMPLATE_TARGETS.items() if target == ".agents/active-profile.md")
-    active_profile_path.write_text(service._render(active_profile_template), encoding="utf-8")
+    assert service.initialize_workspace(workspace).is_initialized
 
     protected_contents = {
         workspace / ".agents" / "profiles" / "test_switch" / "profile-context.md": "profil 1\n",
@@ -199,7 +191,6 @@ def test_main_window_switch_profile(qtbot, mock_profiles_dir):
             settings.remove(WORKSPACE_PATH_SETTINGS_KEY)
         else:
             settings.setValue(WORKSPACE_PATH_SETTINGS_KEY, previous_workspace)
-        shutil.rmtree(workspace, ignore_errors=True)
 
 
 def _appliquer_toutes_les_migrations(pm: ProfileManager, profile_name: str) -> None:

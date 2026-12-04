@@ -141,3 +141,30 @@ class TestBuildConfiguration:
         with patch("pathlib.Path.iterdir", return_value=[]):
             copy_runtime_deps(tmp_path)
         assert (tmp_path / "xml").exists(), "Le package standard 'xml' doit être copié dans le dossier cible du bundle"
+
+    def test_workspace_templates_are_configured_and_copied_to_the_runtime_package(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        from script import build_standalone
+        from script.build_standalone import build_nuitka_command, load_config
+
+        config = load_config()
+        template_source = PROJECT_ROOT / "src/ankidraft/services/ai/templates"
+        configured_dirs = config["common"]["include_data_dirs"]
+        assert configured_dirs["src/ankidraft/services/ai/templates"] == "ankidraft/services/ai/templates"
+        assert template_source.is_dir()
+        command = build_nuitka_command(config, target_os="linux", jobs=1)
+        assert f"--include-data-dir={template_source}=ankidraft/services/ai/templates" in command
+
+        synthetic_root = tmp_path / "project"
+        source_templates = synthetic_root / "src/ankidraft/services/ai/templates/workspace"
+        expected = source_templates / ".agents/skills/general/example/SKILL.md.j2"
+        expected.parent.mkdir(parents=True)
+        expected.write_text("portable skill", encoding="utf-8")
+        (synthetic_root / "src/ressources").mkdir(parents=True)
+        (synthetic_root / "src/ankidraft/resources").mkdir(parents=True)
+        (synthetic_root / "website/src/content/docs").mkdir(parents=True)
+        monkeypatch.setattr(build_standalone, "PROJECT_ROOT", synthetic_root)
+
+        build_standalone.copy_app_resources_to_bundle(tmp_path / "bundle", "linux")
+
+        packaged = tmp_path / "bundle/ankidraft/services/ai/templates/workspace/.agents/skills/general/example/SKILL.md.j2"
+        assert packaged.read_text(encoding="utf-8") == "portable skill"

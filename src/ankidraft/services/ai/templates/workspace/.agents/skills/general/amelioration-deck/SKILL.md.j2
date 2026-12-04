@@ -1,0 +1,43 @@
+---
+name: amelioration-deck
+description: >-
+  Amélioration ciblée de cartes Anki.
+  Guide portable pour les tâches de ce domaine sur un serveur MCP AnkiForge connecté.
+---
+
+# Amélioration ciblée de cartes Anki
+
+## Mission
+
+Repérer les cartes à améliorer et préparer des changements atomiques, lisibles et vérifiables.
+
+## Procédure
+
+1. Définir avec l’utilisateur le paquet et le sous-ensemble visés.
+
+2. Lire les cartes et leurs champs complets, puis examiner le contexte nécessaire.
+
+3. Proposer des corrections de fond, de formulation ou de structure en conservant les faits validés.
+
+4. Préparer les changements par l’outil de mutation disponible et demander une validation explicite avant application.
+
+5. Résumer les changements et les limites.
+
+## Outils MCP utiles
+
+Vérifier leurs schémas auprès du serveur connecté avant utilisation.
+
+- `audit_card_wozniak`
+- `get_note_full_profile_360`
+- `find_duplicate_cards`
+- `propose_card_refactor`
+- `propose_card_split`
+- `preview_and_apply_patch`
+
+## Garde-fous
+
+- Utiliser les outils et schémas annoncés par le serveur connecté; vérifier leur disponibilité avant emploi.
+- Distinguer les données observées, les déductions et les recommandations.
+- Respecter le périmètre demandé et minimiser les données reprises dans le compte rendu.
+- Toute mutation de la collection passe par le mécanisme de validation humaine du serveur.
+- Ne pas inclure de profil, d’identifiant privé, de chemin local ou de métrique de collection dans un modèle partagé.

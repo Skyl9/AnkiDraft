@@ -1,0 +1,42 @@
+---
+name: deduplication-consolidation
+description: >-
+  Déduplication et consolidation.
+  Guide portable pour les tâches de ce domaine sur un serveur MCP AnkiForge connecté.
+---
+
+# Déduplication et consolidation
+
+## Mission
+
+Détecter les cartes redondantes et proposer une consolidation qui préserve les informations et l’historique utiles.
+
+## Procédure
+
+1. Comparer les cartes sur le sens, les sources et les réponses, pas seulement sur les chaînes.
+
+2. Examiner leur historique de révision et leurs relations.
+
+3. Classer les paires comme doublon, chevauchement partiel ou faux positif.
+
+4. Pour une consolidation, désigner une carte cible et lister précisément les informations à fusionner.
+
+5. Utiliser les mécanismes de staging disponibles; ne supprimer ni déplacer une carte sans validation humaine.
+
+## Outils MCP utiles
+
+Vérifier leurs schémas auprès du serveur connecté avant utilisation.
+
+- `find_duplicate_cards`
+- `get_note_full_profile_360`
+- `propose_card_refactor`
+- `propose_card_deletion`
+- `begin_staged_bundle`
+
+## Garde-fous
+
+- Utiliser les outils et schémas annoncés par le serveur connecté; vérifier leur disponibilité avant emploi.
+- Distinguer les données observées, les déductions et les recommandations.
+- Respecter le périmètre demandé et minimiser les données reprises dans le compte rendu.
+- Toute mutation de la collection passe par le mécanisme de validation humaine du serveur.
+- Ne pas inclure de profil, d’identifiant privé, de chemin local ou de métrique de collection dans un modèle partagé.

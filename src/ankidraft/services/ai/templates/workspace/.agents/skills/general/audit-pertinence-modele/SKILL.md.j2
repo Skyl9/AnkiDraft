@@ -1,0 +1,44 @@
+---
+name: audit-pertinence-modele
+description: >-
+  Audit de pertinence d’un type de note.
+  Guide portable pour les tâches de ce domaine sur un serveur MCP AnkiForge connecté.
+---
+
+# Audit de pertinence d’un type de note
+
+## Mission
+
+Évaluer l’utilité des champs et gabarits d’un type de note à partir de leur usage réel.
+
+## Procédure
+
+1. Inventorier les types de notes, leurs champs ordonnés et leurs gabarits.
+
+2. Mesurer le remplissage et la production de cartes pour chaque champ.
+
+3. Repérer champs redondants, gabarits inactifs et usages qui se chevauchent.
+
+4. Appuyer chaque constat par des exemples représentatifs et des métriques explicites.
+
+5. Recommander maintien, simplification ou migration, sans modifier le modèle avant validation.
+
+## Outils MCP utiles
+
+Vérifier leurs schémas auprès du serveur connecté avant utilisation.
+
+- `list_note_types`
+- `get_note_type_details`
+- `get_notes_by_model`
+- `list_card_models_manifest`
+- `audit_note_type_conformity`
+- `preview_card_render`
+- `propose_note_type_refactor`
+
+## Garde-fous
+
+- Utiliser les outils et schémas annoncés par le serveur connecté; vérifier leur disponibilité avant emploi.
+- Distinguer les données observées, les déductions et les recommandations.
+- Respecter le périmètre demandé et minimiser les données reprises dans le compte rendu.
+- Toute mutation de la collection passe par le mécanisme de validation humaine du serveur.
+- Ne pas inclure de profil, d’identifiant privé, de chemin local ou de métrique de collection dans un modèle partagé.

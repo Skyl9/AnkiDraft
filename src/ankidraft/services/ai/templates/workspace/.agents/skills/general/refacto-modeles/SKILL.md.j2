@@ -1,0 +1,44 @@
+---
+name: refacto-modeles
+description: >-
+  Rationalisation des types de notes.
+  Guide portable pour les tâches de ce domaine sur un serveur MCP AnkiForge connecté.
+---
+
+# Rationalisation des types de notes
+
+## Mission
+
+Évaluer les types de notes redondants ou inutilisés et proposer une structure plus cohérente.
+
+## Procédure
+
+1. Inventorier champs, gabarits, cartes produites et usages.
+
+2. Comparer les modèles sur leur rôle pédagogique et leur rendu.
+
+3. Identifier les champs redondants, inutilisés ou mal ordonnés et les gabarits incohérents.
+
+4. Proposer une cible et un plan de migration qui préserve le contenu et l’identité des cartes.
+
+5. Prévisualiser les effets; staging et validation humaine sont requis avant toute modification.
+
+## Outils MCP utiles
+
+Vérifier leurs schémas auprès du serveur connecté avant utilisation.
+
+- `list_note_types`
+- `get_note_type_details`
+- `get_notes_by_model`
+- `audit_note_type_conformity`
+- `preview_card_render`
+- `propose_note_type_refactor`
+- `change_note_type`
+
+## Garde-fous
+
+- Utiliser les outils et schémas annoncés par le serveur connecté; vérifier leur disponibilité avant emploi.
+- Distinguer les données observées, les déductions et les recommandations.
+- Respecter le périmètre demandé et minimiser les données reprises dans le compte rendu.
+- Toute mutation de la collection passe par le mécanisme de validation humaine du serveur.
+- Ne pas inclure de profil, d’identifiant privé, de chemin local ou de métrique de collection dans un modèle partagé.

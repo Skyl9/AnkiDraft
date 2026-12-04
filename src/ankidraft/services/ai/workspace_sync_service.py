@@ -15,8 +15,12 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import subprocess  # nosec: B404
+import tempfile
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -37,7 +41,14 @@ TEMPLATES_DIR = Path(__file__).resolve().parent / "templates" / "workspace"
 WORKSPACE_PATH_SETTINGS_KEY = "mcp/last_agent_workspace_path"
 
 # Dossiers utilisateur sanctuarisés : jamais modifiés ni comparés aux gabarits.
-PROTECTED_DIRS = ("profiles", "_shared_models")
+PROTECTED_DIRS = (
+    ".agents/profiles",
+    ".agents/rules/_shared_models",
+    ".agents/skills/_shared_domain",
+    "profiles",
+    "_shared_models",
+)
+PROFILE_CONTEXT_TEMPLATE = "# Contexte de profil\n\nÀ compléter avec les informations utiles au profil actif.\n"
 
 # Racines système dont le ciblage est refusé (confinement strict).
 SYSTEM_ROOTS = ("/", "/System", "/etc", "/usr", "/bin", "/sbin")
@@ -128,6 +139,7 @@ class WorkspaceDriftReport:
     active_profile_name: str = ""
     detected_profile_name: str | None = None
     drift_count: int = 0
+    reason_code: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -150,6 +162,7 @@ class WorkspaceDriftReport:
             "active_profile_name": self.active_profile_name,
             "detected_profile_name": self.detected_profile_name,
             "drift_count": self.drift_count,
+            "reason_code": self.reason_code,
         }
 
     def to_json(self) -> str:
@@ -209,6 +222,9 @@ def _build_template_targets() -> dict[str, str]:
     for path in sorted(TEMPLATES_DIR.rglob("*.j2")):
         rel = path.relative_to(TEMPLATES_DIR).as_posix()
         target = ".gitignore" if path.name == "gitignore.j2" else rel.removesuffix(".j2")
+        # Les anciens skills plats sont uniquement conservés dans les workspaces déjà peuplés.
+        if target.startswith(".agents/skills/") and target.count("/") == 3:
+            continue
         targets[rel] = target
     return targets
 
@@ -261,22 +277,31 @@ class WorkspaceSyncService:
             logger.debug("Introspection des outils MCP indisponible : %s", exc)
             return []
 
-    def _render(self, template_rel: str, *, mcp_tools: list[str] | None = None) -> str:
+    def _render(
+        self,
+        template_rel: str,
+        *,
+        mcp_tools: list[str] | None = None,
+        active_profile: str | None = None,
+    ) -> str:
         template = self._jinja_env.get_template(template_rel)
         return template.render(
-            active_profile=self.active_profile,
+            active_profile=self.active_profile if active_profile is None else active_profile,
             mcp_tools=self.mcp_tools if mcp_tools is None else mcp_tools,
         )
 
     def _try_init_git(self, target_dir: Path) -> bool:
         """Initialise un dépôt Git local de façon tolérante (repli sur `git init`, binaire absent ignoré)."""
-        if (target_dir / ".git").exists():
+        git_path = target_dir / ".git"
+        if git_path.is_symlink() or git_path.exists():
             return True
         try:
             res = subprocess.run(["git", "init", "-b", "main"], cwd=target_dir, capture_output=True, text=True, check=False)  # nosec: B603, B607
             if res.returncode != 0:
-                subprocess.run(["git", "init"], cwd=target_dir, capture_output=True, text=True, check=False)  # nosec: B603, B607
-            return True
+                res = subprocess.run(["git", "init"], cwd=target_dir, capture_output=True, text=True, check=False)  # nosec: B603, B607
+            if res.returncode:
+                logger.warning("Initialisation Git ignorée après un échec (code %s).", res.returncode)
+            return res.returncode == 0
         except (FileNotFoundError, OSError):
             logger.warning("Binaire git introuvable ; initialisation git ignorée.")
             return False
@@ -285,12 +310,76 @@ class WorkspaceSyncService:
         return root / SYNC_MANIFEST_NAME
 
     def _write_manifest_atomic(self, root: Path, manifest_data: dict[str, Any]) -> None:
-        """Écrit le manifeste de façon atomique via un fichier .tmp puis replace()."""
+        """Écrit le manifeste sans suivre de lien ni remplacer une version concurrente."""
         manifest_path = self._manifest_path(root)
-        manifest_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp_file = manifest_path.with_suffix(".tmp")
-        tmp_file.write_text(json.dumps(manifest_data, ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp_file.replace(manifest_path)
+        self._create_safe_parents(root, manifest_path.parent)
+        if manifest_path.is_symlink():
+            raise OSError("le manifeste est un lien symbolique")
+        serialized = json.dumps(manifest_data, ensure_ascii=False, indent=2)
+        if manifest_path.exists():
+            previous = manifest_path.read_bytes()
+            self._replace_manifest_if_unchanged(manifest_path, previous, manifest_data)
+        else:
+            self._publish_exclusive(manifest_path, serialized)
+
+    def _read_file_bases(self, root: Path) -> dict[str, str]:
+        """Retourne seulement les bases dont le manifeste prouve la provenance générée."""
+        manifest_path = self._manifest_path(root)
+        if self._has_symlink_ancestor(root, manifest_path) or not manifest_path.is_file():
+            return {}
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            return {}
+        if not isinstance(manifest, dict):
+            return {}
+        file_bases = manifest.get("file_bases")
+        if not isinstance(file_bases, dict):
+            return {}
+        return {
+            path: entry["sha256"]
+            for path, entry in file_bases.items()
+            if isinstance(path, str) and isinstance(entry, dict) and entry.get("provenance") == "generated" and isinstance(entry.get("sha256"), str)
+        }
+
+    @staticmethod
+    @contextmanager
+    def _stage_text(target: Path, content: str) -> Iterator[Path]:
+        """Prépare un fichier sur le même volume et le nettoie même si l'écriture échoue."""
+        staged_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent, delete=False) as staged:
+                staged_path = Path(staged.name)
+                staged.write(content)
+                staged.flush()
+                os.fsync(staged.fileno())
+            yield staged_path
+        finally:
+            if staged_path is not None:
+                staged_path.unlink(missing_ok=True)
+
+    @staticmethod
+    def _publish_exclusive(target: Path, content: str) -> None:
+        """Publie atomiquement un nouveau fichier sans remplacer une cible existante."""
+        with WorkspaceSyncService._stage_text(target, content) as staged_path:
+            os.link(staged_path, target)
+
+    @staticmethod
+    def _replace_manifest_if_unchanged(path: Path, previous: bytes, updated: dict[str, Any]) -> None:
+        """Remplace un manifeste uniquement si son contenu et son type n'ont pas changé."""
+        with WorkspaceSyncService._stage_text(path, json.dumps(updated, ensure_ascii=False, indent=2)) as staged_path:
+            if path.is_symlink() or not path.is_file() or path.read_bytes() != previous:
+                raise OSError("le manifeste a changé pendant l’amorçage ; contenu conservé")
+            os.replace(staged_path, path)
+
+    @staticmethod
+    def _replace_file_if_hash_unchanged(path: Path, expected_hash: str, content: str) -> bool:
+        """Publie un contenu seulement si la cible conserve son empreinte observée."""
+        with WorkspaceSyncService._stage_text(path, content) as staged_path:
+            if path.is_symlink() or compute_file_hash(path) != expected_hash:
+                return False
+            os.replace(staged_path, path)
+            return True
 
     def _template_for_target(self, target_rel: str) -> str | None:
         """Retourne le gabarit Jinja2 associé à une cible déployée (mapping inverse)."""
@@ -305,59 +394,142 @@ class WorkspaceSyncService:
         profile_name: str | None = None,
         force: bool = False,
     ) -> WorkspaceDriftReport:
-        """Initialise un workspace agentique : dépôt Git, .gitignore, gabarits et manifeste de synchronisation.
+        """Complète le workspace et signale les éléments qui n'ont pas pu être installés."""
+        requested = Path(workspace_path).expanduser().absolute()
+        if self._has_symlink_ancestor(Path(requested.anchor), requested):
+            return self._initialization_failure(requested, "workspace_symlink", "La racine ou un parent du workspace est un lien symbolique.")
+        try:
+            root = validate_workspace_path(requested)
+        except (OSError, ValueError) as exc:
+            return self._initialization_failure(requested, "workspace_path_refused", str(exc))
 
-        Refuse d'écrire sur un dossier non vide ne possédant aucune signature AnkiDraft
-        sauf si ``force=True``.
-        """
-        root = validate_workspace_path(workspace_path)
-        root_str = str(root)
+        profile = profile_name or self.active_profile
+        if not self._is_safe_profile_name(profile):
+            return self._initialization_failure(root, "profile_name_refused", "Nom de profil invalide pour un dossier de contexte.")
 
         with self._lock:
-            if root.is_dir():
-                significant_entries = [p for p in root.iterdir() if p.name not in _IGNORED_OS_Entries]
-                if significant_entries:
-                    has_signature = any((root / core).is_file() for core in CORE_FILES)
-                    if not has_signature and not force:
-                        return WorkspaceDriftReport(
-                            workspace_path=root_str,
-                            is_initialized=False,
-                            overall_status=DriftSeverity.CRITICAL,
-                            items=[
-                                DriftItem(
-                                    relative_path="",
-                                    category=DriftCategory.STRUCTURE,
-                                    severity=DriftSeverity.CRITICAL,
-                                    message="Dossier non vide sans signature AnkiDraft ; utilisez force=True pour initialiser.",
-                                )
-                            ],
-                            active_profile_name=self.active_profile,
-                            detected_profile_name=None,
-                            drift_count=1,
-                        )
+            try:
+                if not force and self._requires_workspace_confirmation(root):
+                    return self._initialization_failure(root, "workspace_not_empty", "Dossier non vide sans signature AnkiDraft ; confirmation requise.")
+                root.mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                return self._initialization_failure(root, "workspace_path_refused", str(exc))
 
-            root.mkdir(parents=True, exist_ok=True)
-
-            # Dépôt Git local (tolérant : repli sur `git init`, binaire absent ignoré).
             self._try_init_git(root)
+            collisions: list[DriftItem] = []
+            generated = self._publish_workspace_templates(root, profile, collisions)
+            context = f".agents/profiles/{profile}/profile-context.md"
+            self._publish_workspace_file(root, context, PROFILE_CONTEXT_TEMPLATE, collisions, protected=True)
+            try:
+                self._record_initial_file_bases(root, profile, generated)
+            except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+                logger.warning("Manifeste non créé : %s", exc)
+                collisions.append(DriftItem(SYNC_MANIFEST_NAME, DriftCategory.STRUCTURE, DriftSeverity.CRITICAL, f"Manifeste indisponible : {exc}"))
+            report = self.audit_workspace(root)
+            if collisions:
+                report.items.extend(collisions)
+                report.is_initialized = False
+                report.overall_status = DriftSeverity.CRITICAL
+                report.drift_count += len(collisions)
+                report.reason_code = "workspace_partial"
+            return report
 
-            # Déploiement des gabarits Jinja2 (dont .gitignore et fichiers maîtres).
-            for template_rel, target_rel in _TEMPLATE_TARGETS.items():
-                target_path = root / target_rel
-                target_path.parent.mkdir(parents=True, exist_ok=True)
-                rendered = self._render(template_rel)
-                target_path.write_text(rendered, encoding="utf-8")
+    @staticmethod
+    def _is_safe_profile_name(profile: str) -> bool:
+        return bool(profile) and profile not in {".", ".."} and not any(character in "/\\:" or ord(character) < 32 for character in profile)
 
-            # Manifeste de synchronisation (empreinte de distribution initiale), écrit atomiquement.
-            manifest_data = {
-                "workspace_path": root_str,
-                "profile": profile_name or self.active_profile,
+    def _requires_workspace_confirmation(self, root: Path) -> bool:
+        if not root.is_dir() or not any(path.name not in _IGNORED_OS_Entries for path in root.iterdir()):
+            return False
+        return not any(not self._has_symlink_ancestor(root, root / core) and (root / core).is_file() for core in CORE_FILES)
+
+    def _publish_workspace_templates(self, root: Path, profile: str, collisions: list[DriftItem]) -> dict[str, str]:
+        generated: dict[str, str] = {}
+        for template, relative in _TEMPLATE_TARGETS.items():
+            rendered = self._render(template, active_profile=profile)
+            if self._publish_workspace_file(root, relative, rendered, collisions):
+                generated[relative] = compute_content_hash(rendered)
+        return generated
+
+    def _publish_workspace_file(self, root: Path, relative: str, content: str, collisions: list[DriftItem], *, protected: bool = False) -> bool:
+        target = root / relative
+        category = DriftCategory.USER_CONTEXT if protected else _category_for(relative)
+        try:
+            self._create_safe_parents(root, target.parent)
+            self._publish_exclusive(target, content)
+        except FileExistsError:
+            if target.is_symlink() or not target.is_file():
+                collisions.append(DriftItem(relative, category, DriftSeverity.CRITICAL, "Cible incompatible, entrée préservée.", is_user_protected=protected))
+            return False
+        except OSError as exc:
+            logger.warning("Amorçage interrompu pour %s : %s", relative, exc)
+            collisions.append(DriftItem(relative, category, DriftSeverity.CRITICAL, f"Écriture impossible : {exc}", is_user_protected=protected))
+            return False
+        return True
+
+    def _record_initial_file_bases(self, root: Path, profile: str, generated: dict[str, str]) -> None:
+        manifest = self._manifest_path(root)
+        self._create_safe_parents(root, manifest.parent)
+        if manifest.is_symlink() or (manifest.exists() and not manifest.is_file()):
+            raise OSError("Entrée de manifeste incompatible, contenu conservé.")
+        if not manifest.exists():
+            initial = {
+                "workspace_path": str(root),
+                "profile": profile,
                 "initialized_at": datetime.now(UTC).isoformat(),
-                "files": {target: compute_file_hash(root / target) for target in _TEMPLATE_TARGETS.values()},
+                "files": generated,
+                "file_bases": {path: {"sha256": digest, "provenance": "generated"} for path, digest in generated.items()},
             }
-            self._write_manifest_atomic(root, manifest_data)
+            self._publish_exclusive(manifest, json.dumps(initial, ensure_ascii=False, indent=2))
+            return
 
-        return self.audit_workspace(root)
+        previous = manifest.read_bytes()
+        loaded = json.loads(previous.decode("utf-8"))
+        if not isinstance(loaded, dict) or not isinstance(files := loaded.get("files"), dict):
+            raise OSError("Format du manifeste incertain, contenu conservé.")
+        provenance = loaded.get("file_bases")
+        if provenance is None:
+            provenance = {}
+        if not isinstance(provenance, dict):
+            raise OSError("Format des provenances du manifeste incertain, contenu conservé.")
+        if not generated:
+            return
+        for relative, digest in generated.items():
+            files.setdefault(relative, digest)
+            provenance[relative] = {"sha256": digest, "provenance": "generated"}
+        loaded["file_bases"] = provenance
+        self._replace_manifest_if_unchanged(manifest, previous, loaded)
+
+    @staticmethod
+    def _create_safe_parents(root: Path, parent: Path) -> None:
+        """Crée les parents sans traverser de lien symbolique présent dans le workspace."""
+        relative = parent.relative_to(root)
+        current = root
+        for component in relative.parts:
+            current = current / component
+            if current.is_symlink():
+                raise OSError(f"parent symbolique protégé : {current.relative_to(root)}")
+            current.mkdir(exist_ok=True)
+            if not current.is_dir():
+                raise OSError(f"parent incompatible : {current.relative_to(root)}")
+
+    @staticmethod
+    def _has_symlink_ancestor(root: Path, path: Path) -> bool:
+        """Indique si un composant du chemin relatif est un lien symbolique."""
+        try:
+            relative = path.relative_to(root)
+        except ValueError:
+            return True
+        current = root
+        for component in relative.parts:
+            current = current / component
+            if current.is_symlink():
+                return True
+        return False
+
+    def _initialization_failure(self, path: Path, reason_code: str, message: str) -> WorkspaceDriftReport:
+        item = DriftItem("", DriftCategory.STRUCTURE, DriftSeverity.CRITICAL, message)
+        return WorkspaceDriftReport(str(path), False, DriftSeverity.CRITICAL, [item], self.active_profile, None, 1, reason_code)
 
     def sync_workspace(
         self,
@@ -376,46 +548,45 @@ class WorkspaceSyncService:
 
         with self._lock:
             report = self.audit_workspace(root)
+            file_bases = self._read_file_bases(root)
+            updated_bases = dict(file_bases)
 
-            # Mise à jour uniquement des fichiers système en dérive, jamais des fichiers utilisateur.
+            # Une mise à jour exige une base fiable et un fichier local inchangé depuis cette base.
             for item in report.items:
-                if item.severity in (DriftSeverity.OUTDATED, DriftSeverity.DESYNC) and not item.is_user_protected:
+                if item.relative_path == ".agents/active-profile.md" and not align_active_profile:
+                    continue
+                if item.severity in (DriftSeverity.OUTDATED, DriftSeverity.DESYNC, DriftSeverity.CUSTOMIZED) and not item.is_user_protected:
                     template_rel = self._template_for_target(item.relative_path)
-                    if template_rel is None:
+                    base_hash = file_bases.get(item.relative_path)
+                    if template_rel is None or base_hash is None or base_hash != item.local_hash:
                         continue
                     target_path = root / item.relative_path
-                    target_path.parent.mkdir(parents=True, exist_ok=True)
+                    if self._has_symlink_ancestor(root, target_path):
+                        continue
                     rendered = self._render(template_rel)
-                    target_path.write_text(rendered, encoding="utf-8")
-
-            # Alignement du profil actif déclaré dans active-profile.md.
-            if align_active_profile:
-                active_profile_path = root / ".agents/active-profile.md"
-                if active_profile_path.exists():
-                    try:
-                        lines = active_profile_path.read_text(encoding="utf-8").splitlines()
-                        out_lines: list[str] = []
-                        updated = False
-                        for line in lines:
-                            if line.strip().lower().startswith("profil actif"):
-                                out_lines.append(f"Profil actif : {self.active_profile}")
-                                updated = True
-                            else:
-                                out_lines.append(line)
-                        if not updated:
-                            out_lines.append(f"Profil actif : {self.active_profile}")
-                        active_profile_path.write_text("\n".join(out_lines), encoding="utf-8")
-                    except OSError:
-                        logger.debug("Impossible d'aligner le profil actif du workspace")
+                    if not self._replace_file_if_hash_unchanged(target_path, item.local_hash or "", rendered):
+                        continue
+                    updated_bases[item.relative_path] = compute_content_hash(rendered)
 
             # Réécriture atomique du manifeste après synchronisation.
-            manifest_data = {
-                "workspace_path": root_str,
-                "profile": self.active_profile,
-                "synced_at": datetime.now(UTC).isoformat(),
-                "files": {target: compute_file_hash(root / target) for target in _TEMPLATE_TARGETS.values()},
-            }
-            self._write_manifest_atomic(root, manifest_data)
+            manifest_path = self._manifest_path(root)
+            try:
+                if updated_bases == file_bases:
+                    return self.audit_workspace(root)
+                manifest: dict[str, Any] = {}
+                if manifest_path.exists() and not self._has_symlink_ancestor(root, manifest_path):
+                    loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    if isinstance(loaded, dict):
+                        manifest = loaded
+                manifest.update({"workspace_path": root_str, "profile": self.active_profile, "synced_at": datetime.now(UTC).isoformat()})
+                known_files = manifest.get("files")
+                if not isinstance(known_files, dict):
+                    known_files = {}
+                manifest["files"] = {**known_files, **updated_bases}
+                manifest["file_bases"] = {path: {"sha256": digest, "provenance": "generated"} for path, digest in updated_bases.items()}
+                self._write_manifest_atomic(root, manifest)
+            except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+                logger.warning("Manifeste non actualisé après resynchronisation : %s", exc)
 
         return self.audit_workspace(root)
 
@@ -434,8 +605,30 @@ class WorkspaceSyncService:
 
         rendered = self._render(template_rel, mcp_tools=[])
         with self._lock:
+            if self._has_symlink_ancestor(root, active_profile_path):
+                return False
+            local_hash = compute_file_hash(active_profile_path)
+            base_hash = self._read_file_bases(root).get(".agents/active-profile.md")
+            if base_hash is None or base_hash != local_hash:
+                return True
             if active_profile_path.read_text(encoding="utf-8") != rendered:
-                active_profile_path.write_text(rendered, encoding="utf-8")
+                if not self._replace_file_if_hash_unchanged(active_profile_path, local_hash or "", rendered):
+                    return True
+                manifest_path = self._manifest_path(root)
+                try:
+                    loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
+                    if not isinstance(loaded, dict):
+                        return True
+                    bases = loaded.get("file_bases")
+                    if not isinstance(bases, dict):
+                        return True
+                    bases[".agents/active-profile.md"] = {"sha256": compute_content_hash(rendered), "provenance": "generated"}
+                    known = loaded.get("files")
+                    if isinstance(known, dict):
+                        known[".agents/active-profile.md"] = compute_content_hash(rendered)
+                    self._write_manifest_atomic(root, loaded)
+                except (OSError, UnicodeError, json.JSONDecodeError):
+                    logger.warning("Base du pointeur non actualisée après changement de profil")
         return True
 
     def audit_workspace(self, workspace_path: str | Path) -> WorkspaceDriftReport:
@@ -472,12 +665,13 @@ class WorkspaceSyncService:
             )
 
         # Audit dirigé par liste blanche des cibles de gabarits.
+        file_bases = self._read_file_bases(root)
         for template_rel, target_rel in _TEMPLATE_TARGETS.items():
             target_path = root / target_rel
             category = _category_for(target_rel)
 
             # Lien symbolique sanctuarisé.
-            if target_path.is_symlink():
+            if self._has_symlink_ancestor(root, target_path):
                 items.append(
                     DriftItem(
                         relative_path=target_rel,
@@ -510,14 +704,15 @@ class WorkspaceSyncService:
 
             expected = self._render(template_rel)
             target_hash = compute_content_hash(expected)
-            base_hash = target_hash
+            base_hash = file_bases.get(target_rel)
             if local_hash != target_hash:
+                is_customized = base_hash is None or local_hash != base_hash
                 items.append(
                     DriftItem(
                         relative_path=target_rel,
                         category=category,
-                        severity=DriftSeverity.OUTDATED,
-                        message="Empreinte obsolète par rapport au gabarit de référence.",
+                        severity=DriftSeverity.CUSTOMIZED if is_customized else DriftSeverity.OUTDATED,
+                        message="Contenu local personnalisé ou provenance incertaine ; fichier préservé." if is_customized else "Empreinte obsolète par rapport au gabarit de référence.",
                         local_hash=local_hash,
                         base_hash=base_hash,
                         target_hash=target_hash,
@@ -539,7 +734,8 @@ class WorkspaceSyncService:
         # Dossiers utilisateur sanctuarisés détectés structurellement
         # (pas d'os.walk aveugle : seule l'existence à la racine est constatée).
         for protected_dir in PROTECTED_DIRS:
-            if (root / protected_dir).is_dir():
+            path = root / protected_dir
+            if self._has_symlink_ancestor(root, path) or path.is_dir():
                 items.append(
                     DriftItem(
                         relative_path=protected_dir,
@@ -556,7 +752,7 @@ class WorkspaceSyncService:
         # Détection du profil actif déclaré dans le workspace.
         detected_profile: str | None = None
         profile_path = root / ".agents/active-profile.md"
-        if profile_path.is_file():
+        if not self._has_symlink_ancestor(root, profile_path) and profile_path.is_file():
             try:
                 for line in profile_path.read_text(encoding="utf-8").splitlines():
                     if line.strip().lower().startswith("profil actif"):
@@ -566,7 +762,7 @@ class WorkspaceSyncService:
                 logger.debug("Impossible de lire le profil actif du workspace")
 
         # État d'initialisation : les deux fichiers maîtres doivent exister.
-        is_initialized = all((root / core).is_file() for core in CORE_FILES)
+        is_initialized = all(not self._has_symlink_ancestor(root, root / core) and (root / core).is_file() for core in CORE_FILES)
 
         # Statut global : pire sévérité parmi les dérives réelles
         # (hors OK et PROTECTED qui ne sont pas des dérives).

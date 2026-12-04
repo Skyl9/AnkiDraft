@@ -3,9 +3,7 @@
 Tu disposes du serveur MCP AnkiDraft pour piloter une collection Anki/AnkiDraft.
 Ce guide suit le pattern CLAUDE.md : instructions méthodologiques et garde-fous.
 
-## Profil actif
-
-{{ active_profile }}
+Voir `AGENT.md` pour les instructions communes, `.agents/active-profile.md` pour le profil courant et `.agents/mcp-catalog.md` pour les outils enregistrés.
 
 ## Outils MCP ({{ mcp_tools|length }})
 
@@ -19,4 +17,4 @@ Ce guide suit le pattern CLAUDE.md : instructions méthodologiques et garde-fous
 2. Ne jamais écraser directement le contenu utilisateur (`profiles/`, `_shared_models/`).
 3. Vérifier le drift du workspace avant toute intervention (`audit_workspace_drift`).
 
-> Source canonique : serveur MCP AnkiDraft. Ré-générer via `init_agent_workspace(agent_type="claude")`.
+> Guides disponibles : `.agents/skills/general/` et `.agents/skills/meta/`.

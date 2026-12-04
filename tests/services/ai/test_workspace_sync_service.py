@@ -7,6 +7,7 @@ le dossier utilisateur (``home``) pour respecter la règle de confinement de
 
 from __future__ import annotations
 
+import json
 import shutil
 import uuid
 from pathlib import Path
@@ -27,14 +28,13 @@ from ankidraft.services.ai.workspace_sync_service import (
 
 pytestmark = pytest.mark.unit
 
-_HOME_TEST_ROOT = Path.home() / ".ankidraft-test-workspaces"
-
 
 @pytest.fixture
-def workspace():
+def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Crée un répertoire de workspace temporaire sous le dossier utilisateur."""
+    monkeypatch.setattr(Path, "home", lambda: tmp_path.resolve())
     name = f"test-ws-{uuid.uuid4().hex[:8]}"
-    path = _HOME_TEST_ROOT / name
+    path = tmp_path / ".ankidraft-test-workspaces" / name
     path.mkdir(parents=True, exist_ok=True)
     yield path
     shutil.rmtree(path, ignore_errors=True)
@@ -83,9 +83,10 @@ def test_compute_file_hash_none_when_missing(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_validate_workspace_path_accepts_under_home():
+def test_validate_workspace_path_accepts_under_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Un répertoire sous le dossier utilisateur est accepté."""
-    path = _HOME_TEST_ROOT / "accepted"
+    monkeypatch.setattr(Path, "home", lambda: tmp_path.resolve())
+    path = tmp_path / ".ankidraft-test-workspaces" / "accepted"
     path.mkdir(parents=True, exist_ok=True)
     try:
         resolved = validate_workspace_path(str(path))
@@ -202,22 +203,22 @@ def test_audit_conformant_workspace_ok(workspace):
     assert report.active_profile_name == "mon_profil"
 
 
-def test_audit_modified_file_outdated(workspace):
-    """Fichier modifié → OUTDATED pour ce fichier uniquement."""
+def test_audit_modified_file_without_manifest_is_customized(workspace):
+    """Sans base de provenance, une divergence est personnalisée et non réécrivable."""
     service = WorkspaceSyncService(mcp_tools=["alpha", "Beta"], active_profile="mon_profil")
     _write_conformant_workspace(workspace, service)
     readme = workspace / "README.md"
     readme.write_text("Contenu altéré qui ne correspond pas au gabarit.\n", encoding="utf-8")
     report = service.audit_workspace(workspace)
-    assert report.overall_status == DriftSeverity.OUTDATED
+    assert report.overall_status == DriftSeverity.CUSTOMIZED
     assert report.drift_count == 1
-    outdated = [i for i in report.items if i.severity == DriftSeverity.OUTDATED]
-    assert len(outdated) == 1
-    assert outdated[0].relative_path == "README.md"
-    assert outdated[0].local_hash is not None
-    assert outdated[0].base_hash is not None
-    assert outdated[0].target_hash is not None
-    assert outdated[0].local_hash != outdated[0].target_hash
+    customized = [i for i in report.items if i.severity == DriftSeverity.CUSTOMIZED]
+    assert len(customized) == 1
+    assert customized[0].relative_path == "README.md"
+    assert customized[0].local_hash is not None
+    assert customized[0].base_hash is None
+    assert customized[0].target_hash is not None
+    assert customized[0].local_hash != customized[0].target_hash
 
 
 def test_audit_missing_core_file_critical(workspace):
@@ -237,10 +238,14 @@ def test_audit_protected_dirs_sanctuarized(workspace):
     _write_conformant_workspace(workspace, service)
     (workspace / "profiles" / "mon_profil" / "ankidraft.db").parent.mkdir(parents=True, exist_ok=True)
     (workspace / "_shared_models" / "card.html").parent.mkdir(parents=True, exist_ok=True)
+    (workspace / ".agents/rules/_shared_models").mkdir(parents=True)
+    (workspace / ".agents/skills/_shared_domain").mkdir(parents=True)
+    (workspace / ".agents/profiles").mkdir()
     report = service.audit_workspace(workspace)
     protected = [i for i in report.items if i.is_user_protected]
     assert any(i.relative_path == "profiles" for i in protected)
     assert any(i.relative_path == "_shared_models" for i in protected)
+    assert {".agents/rules/_shared_models", ".agents/skills/_shared_domain", ".agents/profiles"}.issubset({item.relative_path for item in protected})
     assert all(i.severity == DriftSeverity.PROTECTED for i in protected)
     assert all(i.category == DriftCategory.USER_CONTEXT for i in protected)
     # Les dossiers protégés ne comptent pas dans le décompte de dérive.
@@ -336,3 +341,49 @@ def test_drift_item_defaults():
     assert item.base_hash is None
     assert item.target_hash is None
     assert item.is_user_protected is False
+
+
+def test_nested_reference_skill_is_audited_on_its_delivered_path(workspace: Path) -> None:
+    service = WorkspaceSyncService(mcp_tools=[], active_profile="profile_neutre")
+    service.initialize_workspace(workspace)
+    expected_skill = ".agents/skills/general/amelioration-deck/SKILL.md"
+    skill_path = workspace / expected_skill
+    assert skill_path.is_file()
+    skill_path.unlink()
+
+    report = service.audit_workspace(workspace)
+
+    missing_skills = [item for item in report.items if item.category == DriftCategory.SKILLS]
+    assert [item.relative_path for item in missing_skills if item.severity == DriftSeverity.CRITICAL] == [expected_skill]
+
+
+def test_profile_context_is_neutral_create_only_and_outside_manifest(workspace: Path) -> None:
+    service = WorkspaceSyncService(mcp_tools=[], active_profile="profile_neutre")
+    service.initialize_workspace(workspace)
+    context_path = workspace / ".agents/profiles/profile_neutre/profile-context.md"
+    initial_context = context_path.read_bytes()
+    manifest_path = workspace / ".agents/.ankidraft-sync.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert ".agents/profiles/profile_neutre/profile-context.md" not in manifest["files"]
+    assert ".agents/profiles/profile_neutre/profile-context.md" not in manifest["file_bases"]
+
+    context_path.write_text("Contexte utilisateur enrichi.\n", encoding="utf-8")
+    service.initialize_workspace(workspace)
+
+    assert context_path.read_bytes() != initial_context
+    assert context_path.read_text(encoding="utf-8") == "Contexte utilisateur enrichi.\n"
+
+
+@pytest.mark.parametrize("profile_name", ["../autre", "nom:flux", "nom\\autre"])
+def test_initialize_workspace_rejects_nonportable_profile_component(workspace: Path, profile_name: str) -> None:
+    service = WorkspaceSyncService(mcp_tools=[], active_profile="profil_sûr")
+    report = service.initialize_workspace(workspace, profile_name=profile_name)
+
+    assert report.reason_code == "profile_name_refused"
+    assert list(workspace.iterdir()) == []
+
+
+def test_legacy_flat_skill_templates_are_not_expected_for_new_workspaces() -> None:
+    targets = set(_TEMPLATE_TARGETS.values())
+    assert ".agents/skills/general/implement.md" not in targets
+    assert ".agents/skills/general/amelioration-deck/SKILL.md" in targets

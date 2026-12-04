@@ -1,0 +1,44 @@
+---
+name: synchronisation-ankiforge
+description: >-
+  Synchronisation du workspace agentique.
+  Guide portable pour les tâches de ce domaine sur un serveur MCP AnkiForge connecté.
+---
+
+# Synchronisation du workspace agentique
+
+## Mission
+
+Aligner les références d’un workspace sur l’état du serveur MCP connecté sans inventer ni exposer de données.
+
+## Procédure
+
+1. Consulter le catalogue d’outils et les ressources documentaires disponibles.
+
+2. Lire l’identité du profil actif depuis le service connecté; ne pas la déduire des noms de paquets.
+
+3. Consulter les données fraîches uniquement pour la demande en cours.
+
+4. Maintenir les pointeurs et références avec des chemins relatifs; ne jamais recopier un contexte privé dans un gabarit partagé.
+
+5. Préserver les personnalisations locales et demander validation avant toute écriture ou mutation.
+
+## Outils MCP utiles
+
+Vérifier leurs schémas auprès du serveur connecté avant utilisation.
+
+- `list_app_doc_topics`
+- `search_app_documentation`
+- `read_app_doc_page`
+- `get_collection_panorama_360`
+- `audit_workspace_drift`
+- `sync_agent_workspace`
+- `check_guide_version`
+
+## Garde-fous
+
+- Utiliser les outils et schémas annoncés par le serveur connecté; vérifier leur disponibilité avant emploi.
+- Distinguer les données observées, les déductions et les recommandations.
+- Respecter le périmètre demandé et minimiser les données reprises dans le compte rendu.
+- Toute mutation de la collection passe par le mécanisme de validation humaine du serveur.
+- Ne pas inclure de profil, d’identifiant privé, de chemin local ou de métrique de collection dans un modèle partagé.

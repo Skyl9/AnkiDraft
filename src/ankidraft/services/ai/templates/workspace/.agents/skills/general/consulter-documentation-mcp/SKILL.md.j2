@@ -1,0 +1,54 @@
+---
+name: consulter-documentation-mcp
+description: >-
+  Consulte la documentation officielle AnkiForge disponible sur le serveur MCP connecté.
+  À utiliser avant d'agir lorsqu'une explication, une procédure ou une signature d'outil
+  doit être vérifiée.
+---
+
+# Consulter la documentation MCP
+
+## Parcours documentaire
+
+Utilise les outils effectivement annoncés par le serveur MCP connecté. Commence par
+`list_app_doc_topics` pour repérer les pages, puis `search_app_documentation` pour
+chercher un concept. Lis ensuite la page utile avec `read_app_doc_page`; renseigne
+`section_anchor` pour limiter la lecture à une section lorsque son ancre est connue.
+Pour une réponse synthétique sur une fonctionnalité, appelle
+`get_feature_quick_help(feature_name=...)`.
+
+Avant chaque appel, vérifie dans la liste des outils du serveur que l'outil est
+disponible et consulte son schéma d'entrée réel. Les paramètres et valeurs par défaut
+peuvent évoluer : n'invente pas de signature et ne réutilise pas un schéma mémorisé.
+Les outils de recherche acceptent notamment `query`, `category`, `limit` et `scope`;
+la lecture utilise `doc_path`, `section_anchor` et `scope`; la liste utilise
+`category` et `scope`; l'aide rapide utilise `feature_name` et `scope`. N'envoie que
+les paramètres déclarés par le serveur.
+
+## Portées
+
+Les outils documentaires exposent `scope="user"` pour la documentation publique
+destinée aux utilisateurs, et `scope="dev"` pour les documents techniques destinés
+au développement. Choisis la portée adaptée à la question et conserve-la d'un appel
+à l'autre. Si le serveur connecté ne propose pas ces valeurs ou ce paramètre, suis
+son schéma en direct.
+
+## Ressources et prompts
+
+Si le client MCP expose les ressources, `docs://topics` donne le sommaire et
+`docs://page/{doc_path}` permet de lire une page. Les prompts disponibles peuvent
+être listés avant usage : `explain_ankiforge_feature` aide à expliquer une
+fonctionnalité et `audit_architecture_compliance` à confronter un élément aux règles
+d'architecture. Les ressources et prompts sont facultatifs selon les capacités du
+client; les quatre outils documentaires restent le parcours de repli.
+
+## Exemples
+
+- Sommaire : `list_app_doc_topics(scope="user")`
+- Recherche : `search_app_documentation(query="workspace agentique", limit=5, scope="dev")`
+- Page : `read_app_doc_page(doc_path="features/consultant_mcp.md", scope="user")`
+- Section : `read_app_doc_page(doc_path="features/consultant_mcp.md", section_anchor="...", scope="user")`
+- Aide : `get_feature_quick_help(feature_name="MCP", scope="user")`
+
+Vérifie les chemins, ancres, champs requis et limites dans les réponses et schémas
+réels du serveur avant de t'appuyer sur un exemple.

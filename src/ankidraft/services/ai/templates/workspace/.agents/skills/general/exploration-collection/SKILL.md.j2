@@ -1,0 +1,44 @@
+---
+name: exploration-collection
+description: >-
+  Exploration de collection.
+  Guide portable pour les tâches de ce domaine sur un serveur MCP AnkiForge connecté.
+---
+
+# Exploration de collection
+
+## Mission
+
+Construire une vue d’ensemble vérifiable de la collection et en dégager des pistes d’amélioration.
+
+## Procédure
+
+1. Interroger les outils de découverte et de statistiques disponibles sur le serveur connecté.
+
+2. Décrire le périmètre et l’instantané observé.
+
+3. Présenter les volumes par paquet, types de notes et état de révision quand les données sont disponibles.
+
+4. Signaler les limites de couverture, les anomalies ou les zones peu documentées en séparant faits et hypothèses.
+
+5. Proposer des investigations suivantes sans modifier les données.
+
+## Outils MCP utiles
+
+Vérifier leurs schémas auprès du serveur connecté avant utilisation.
+
+- `get_collection_panorama_360`
+- `list_decks`
+- `get_deck_stats`
+- `list_note_types`
+- `list_pipelines`
+- `list_albums`
+- `search_document`
+
+## Garde-fous
+
+- Utiliser les outils et schémas annoncés par le serveur connecté; vérifier leur disponibilité avant emploi.
+- Distinguer les données observées, les déductions et les recommandations.
+- Respecter le périmètre demandé et minimiser les données reprises dans le compte rendu.
+- Toute mutation de la collection passe par le mécanisme de validation humaine du serveur.
+- Ne pas inclure de profil, d’identifiant privé, de chemin local ou de métrique de collection dans un modèle partagé.

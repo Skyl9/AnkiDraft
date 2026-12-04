@@ -55,11 +55,14 @@ def test_mcp_server_doc_tools_and_resources():
     async def _run():
         # Vérification des outils enregistrés
         tools = await mcp.list_tools()
-        tool_names = [t.name for t in tools]
+        tool_by_name = {t.name: t for t in tools}
+        tool_names = list(tool_by_name)
         assert "search_app_documentation" in tool_names
         assert "read_app_doc_page" in tool_names
         assert "list_app_doc_topics" in tool_names
         assert "get_feature_quick_help" in tool_names
+        for tool_name in ("search_app_documentation", "read_app_doc_page", "list_app_doc_topics", "get_feature_quick_help"):
+            assert "scope" in tool_by_name[tool_name].input_schema["properties"]
 
         # Vérification des ressources enregistrées
         resources = await mcp.list_resources()
@@ -76,5 +79,10 @@ def test_mcp_server_doc_tools_and_resources():
         call_res = await mcp.call_tool("get_feature_quick_help", {"feature_name": "wozniak"})
         assert call_res is not None
         assert any("Wozniak" in str(c) for c in call_res)
+
+        search_res = await mcp.call_tool("search_app_documentation", {"query": "wozniak", "limit": 2, "scope": "dev"})
+        assert any("Résultats de recherche" in str(c) for c in search_res)
+        read_res = await mcp.call_tool("read_app_doc_page", {"doc_path": "features/consultant_mcp.md", "scope": "dev"})
+        assert any("Documentation" in str(c) for c in read_res)
 
     asyncio.run(_run())

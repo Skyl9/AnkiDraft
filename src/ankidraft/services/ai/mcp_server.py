@@ -1989,31 +1989,19 @@ def init_agent_workspace(
     agent_type: str = "generic",
     workspace_path: str = "",
     include_catalogue: bool = True,
+    force: bool = False,
 ) -> str:
-    """Génère un guide méthodologique adapté au type d'agent, dans son répertoire de travail. Si `workspace_path` est vide, renvoie le contenu sans écriture."""
+    """Amorce un workspace commun avec une destination, ou renvoie le guide adapté sans écriture."""
+    if workspace_path.strip():
+        from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
+
+        return WorkspaceSyncService().initialize_workspace(workspace_path.strip(), force=force).to_json()
+
     try:
         content = _render_guide(agent_type, include_catalogue)
     except Exception as e:
         logger.error("Erreur rendu guide d'amorçage : %s", e)
         return f"Erreur lors de la génération du guide : {e}"
-
-    name = _normalise_agent_type(agent_type)
-    filename = _GUIDE_AGENT_FILENAMES[name]
-
-    if workspace_path and workspace_path.strip():
-        target_dir = Path(workspace_path).expanduser()
-        try:
-            target_dir.mkdir(parents=True, exist_ok=True)
-        except OSError as e:
-            logger.error("Impossible de créer le répertoire %s : %s", target_dir, e)
-            return f"Erreur : répertoire inaccessible ({e}). Contenu non écrit.\n\n{content}"
-        target_file = target_dir / filename
-        try:
-            target_file.write_text(content, encoding="utf-8")
-        except OSError as e:
-            logger.error("Impossible d'écrire %s : %s", target_file, e)
-            return f"Erreur : écriture impossible ({e}). Contenu non écrit.\n\n{content}"
-        logger.info("Guide d'amorçage généré : %s", target_file)
 
     return content
 
@@ -2148,13 +2136,15 @@ def check_guide_version(
             candidate = raw.strip()
             break
 
+    workspace_root: Path | None = None
     if candidate:
         target = Path(candidate).expanduser()
-        # Si un répertoire est fourni, on y cherche le fichier adapté.
         if target.is_dir():
-            target = target / filename
+            workspace_root = target
+            target = workspace_root / filename
     elif workspace_path and workspace_path.strip():
-        target = Path(workspace_path).expanduser() / filename
+        workspace_root = Path(workspace_path.strip()).expanduser()
+        target = workspace_root / filename
     else:
         return json.dumps(
             {"current_hash": _GUIDE_VERSION_HASH, "stale": False, "file_path": None},
@@ -2164,13 +2154,19 @@ def check_guide_version(
     stale = True
     found_hash: str | None = None
     try:
-        if target.exists():
+        if workspace_root is not None and ((workspace_root / ".agents" / ".ankidraft-sync.json").is_file() or (workspace_root / ".agents" / "active-profile.md").is_file()):
+            from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
+
+            report = WorkspaceSyncService().audit_workspace(workspace_root)
+            stale = not report.is_initialized or report.drift_count > 0
+            target = workspace_root / "AGENT.md"
+        elif target.exists():
             text = target.read_text(encoding="utf-8")
             match = re.search(r"ankidraft-guide-version:\s*sha256:([0-9a-fA-F]+)", text)
             if match:
                 found_hash = match.group(1).lower()
                 stale = found_hash != _GUIDE_VERSION_HASH
-    except OSError:
+    except (OSError, ValueError):
         stale = True
 
     payload = {

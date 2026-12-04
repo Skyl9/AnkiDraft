@@ -137,6 +137,11 @@ def build_nuitka_command(config: dict[str, Any], target_os: str, jobs: int, vers
     for source, target in common.get("include_data_files", {}).items():
         cmd.append(f"--include-data-files={source}={target}")
 
+    # Les gabarits de workspace sont chargés à l'exécution par FileSystemLoader.
+    for source, target in common.get("include_data_dirs", {}).items():
+        source_path = PROJECT_ROOT / source
+        cmd.append(f"--include-data-dir={source_path}={target}")
+
     # 6. Drapeaux no-deployment
     for nd in common.get("no_deployment_flags", []):
         cmd.append(f"--no-deployment-flag={nd}")
@@ -240,6 +245,14 @@ def copy_app_resources_to_bundle(dist_dir: Path, target_os: str) -> None:
             continue
         for target_parts in targets:
             shutil.copytree(source_dir, base_dir.joinpath(*target_parts), dirs_exist_ok=True)
+
+    workspace_templates = PROJECT_ROOT / "src" / "ankidraft" / "services" / "ai" / "templates" / "workspace"
+    if workspace_templates.is_dir():
+        shutil.copytree(
+            workspace_templates,
+            base_dir / "ankidraft" / "services" / "ai" / "templates" / "workspace",
+            dirs_exist_ok=True,
+        )
 
 
 def strip_binary_symbols(dist_dir: Path, target_os: str) -> None:

@@ -1,0 +1,45 @@
+---
+name: ingestion-albums-visuels
+description: >-
+  Ingestion de documents visuels.
+  Guide portable pour les tâches de ce domaine sur un serveur MCP AnkiForge connecté.
+---
+
+# Ingestion de documents visuels
+
+## Mission
+
+Transformer des pages numérisées ou des planches en contenu structuré et en cartes traçables.
+
+## Procédure
+
+1. Identifier le document, les pages et le périmètre de traitement.
+
+2. Examiner les images et le texte OCR existant; corriger les transcriptions incertaines à partir de la source visuelle.
+
+3. Conserver les liens entre chaque extrait et sa page d’origine.
+
+4. Organiser le contenu en notions, puis rédiger des cartes atomiques vérifiées.
+
+5. Prévisualiser les cartes et soumettre toute insertion par le flux de validation disponible.
+
+## Outils MCP utiles
+
+Vérifier leurs schémas auprès du serveur connecté avant utilisation.
+
+- `trigger_manual_backup`
+- `list_albums`
+- `get_album_plates`
+- `get_album_ocr_context`
+- `set_album_page_ocr`
+- `reindex_document`
+- `search_document`
+- `preview_card_render`
+
+## Garde-fous
+
+- Utiliser les outils et schémas annoncés par le serveur connecté; vérifier leur disponibilité avant emploi.
+- Distinguer les données observées, les déductions et les recommandations.
+- Respecter le périmètre demandé et minimiser les données reprises dans le compte rendu.
+- Toute mutation de la collection passe par le mécanisme de validation humaine du serveur.
+- Ne pas inclure de profil, d’identifiant privé, de chemin local ou de métrique de collection dans un modèle partagé.

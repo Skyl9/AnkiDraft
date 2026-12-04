@@ -1,0 +1,44 @@
+---
+name: refactorisation-cartes
+description: >-
+  Refactorisation de cartes ciblées.
+  Guide portable pour les tâches de ce domaine sur un serveur MCP AnkiForge connecté.
+---
+
+# Refactorisation de cartes ciblées
+
+## Mission
+
+Corriger ou restructurer un lot de cartes tout en préservant leur sens, leur traçabilité et les données de révision.
+
+## Procédure
+
+1. Définir les critères de sélection et inspecter les champs complets.
+
+2. Regrouper les changements par objectif et conserver une correspondance entre origine et proposition.
+
+3. Préserver les informations non ciblées; fournir l’ensemble des champs requis par l’outil de mise à jour.
+
+4. Prévisualiser les cartes et comparer le contenu avant/après.
+
+5. Soumettre via staging, obtenir la validation humaine et résumer l’état appliqué.
+
+## Outils MCP utiles
+
+Vérifier leurs schémas auprès du serveur connecté avant utilisation.
+
+- `get_note_full_profile_360`
+- `find_cards_by_content`
+- `propose_card_refactor`
+- `propose_cards_batch_refactor`
+- `propose_card_split`
+- `set_tags_bulk`
+- `propose_card_deletion`
+
+## Garde-fous
+
+- Utiliser les outils et schémas annoncés par le serveur connecté; vérifier leur disponibilité avant emploi.
+- Distinguer les données observées, les déductions et les recommandations.
+- Respecter le périmètre demandé et minimiser les données reprises dans le compte rendu.
+- Toute mutation de la collection passe par le mécanisme de validation humaine du serveur.
+- Ne pas inclure de profil, d’identifiant privé, de chemin local ou de métrique de collection dans un modèle partagé.

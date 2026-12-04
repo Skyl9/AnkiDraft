@@ -1,0 +1,40 @@
+---
+name: hygiene-taxonomie-tags
+description: >-
+  Hygiène de taxonomie des tags.
+  Guide portable pour les tâches de ce domaine sur un serveur MCP AnkiForge connecté.
+---
+
+# Hygiène de taxonomie des tags
+
+## Mission
+
+Repérer les tags incohérents, redondants ou mal formés et proposer une taxonomie maintenable.
+
+## Procédure
+
+1. Lire les tags et leurs fréquences sur le périmètre convenu.
+
+2. Regrouper variantes orthographiques, synonymes et hiérarchies incohérentes en gardant les distinctions utiles.
+
+3. Présenter les correspondances proposées et leur impact sur les cartes.
+
+4. Ne pas fusionner automatiquement les catégories dont le sens reste ambigu.
+
+5. Appliquer les changements par l’outil adapté après validation explicite.
+
+## Outils MCP utiles
+
+Vérifier leurs schémas auprès du serveur connecté avant utilisation.
+
+- `audit_tag_hygiene`
+- `set_tags_bulk`
+- `merge_tag_clusters`
+
+## Garde-fous
+
+- Utiliser les outils et schémas annoncés par le serveur connecté; vérifier leur disponibilité avant emploi.
+- Distinguer les données observées, les déductions et les recommandations.
+- Respecter le périmètre demandé et minimiser les données reprises dans le compte rendu.
+- Toute mutation de la collection passe par le mécanisme de validation humaine du serveur.
+- Ne pas inclure de profil, d’identifiant privé, de chemin local ou de métrique de collection dans un modèle partagé.

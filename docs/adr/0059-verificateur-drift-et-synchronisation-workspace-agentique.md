@@ -32,6 +32,8 @@ L'environnement de travail d'agents IA interagissant avec AnkiForge via le proto
 
 Le bouton « Amorcer le workspace » et l’outil MCP `init_agent_workspace`, lorsqu’une destination est fournie, doivent produire la même arborescence. Le socle commun reprend les compétences partagées du modèle, organisées sous `.agents/skills/<groupe>/<nom>/SKILL.md`. L’amorçage crée un espace vide pour le profil actif. Les contextes, compétences et données propres aux profils existants restent dans leur workspace d’origine. Une nouvelle exécution sur un workspace personnalisé doit préserver les fichiers de l’utilisateur.
 
+[Spécification de l’amorçage et critères d’acceptation](../specs/spec_verificateur_drift_workspace_agentique.md)
+
 ```mermaid
 flowchart TD
     subgraph Core["Cœur AnkiForge (src/ankidraft/)"]

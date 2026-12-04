@@ -7,8 +7,19 @@ hors procédure de resynchronisation (`sync_agent_workspace`).
 
 ## Contexte actif
 
-- Profil AnkiDraft courant : **{{ active_profile }}**
-- Généré depuis : AnkiDraft (source canonique `../../../..`)
+- Le profil courant est indiqué dans `.agents/active-profile.md` ; son contexte local vit sous `.agents/profiles/`.
+- Les compétences distribuées sont installées sous `.agents/skills/<groupe>/<nom>/SKILL.md`.
+- Catalogue MCP : `.agents/mcp-catalog.md` (construit depuis les outils enregistrés dans le serveur).
+
+## Compétences de référence
+
+Général : `amelioration-deck`, `audit-couverture-rag`, `audit-pertinence-modele`, `audit-qualite`, `chasse-sangsues`, `consulter-documentation-mcp`, `deduplication-consolidation`, `exploration-collection`, `generation-cours-markdown`, `hygiene-taxonomie-tags`, `ingestion-albums-visuels`, `refacto-modeles`, `refactorisation-cartes`, `synchronisation-ankiforge`.
+
+Avant d'utiliser un outil AnkiDraft ou de prendre une décision fondée sur une procédure, chargez `.agents/skills/general/consulter-documentation-mcp/SKILL.md` et vérifiez les outils et leurs paramètres auprès du serveur connecté.
+
+Méta : `evolution-skills`, `feedback-dev-ankiforge`.
+
+Chaque compétence se trouve sous `.agents/skills/<groupe>/<nom>/SKILL.md`.
 
 ## Protocole d'interaction
 

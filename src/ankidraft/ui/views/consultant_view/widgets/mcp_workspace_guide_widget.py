@@ -8,6 +8,7 @@ resynchronisation / amorçage via WorkspaceSyncService.
 from __future__ import annotations
 
 import difflib
+import json
 import logging
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
+    QDialog,
+    QDialogButtonBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -23,15 +26,19 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMessageBox,
+    QPlainTextEdit,
     QSplitter,
     QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
     QTextBrowser,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
+from ankidraft.services.ai.workspace_file_controller import WorkspaceFileController
 from ankidraft.services.ai.workspace_sync_service import (
     WORKSPACE_PATH_SETTINGS_KEY,
     DriftCategory,
@@ -102,6 +109,11 @@ class MCPWorkspaceGuideWidget(QWidget):
         self._settings = get_app_qsettings()
         self._last_layout_state: str | None = None
         self._current_report: WorkspaceDriftReport | None = None
+        self._file_controller: WorkspaceFileController | None = None
+        self._external_reference_dirs: list[Path] = []
+        self._open_file_path: str | None = None
+        self._open_file_hash: str | None = None
+        self._loaded_file_text = ""
 
         self._setup_ui()
         self._restore_workspace_path()
@@ -187,6 +199,14 @@ class MCPWorkspaceGuideWidget(QWidget):
         self.btn_browse.clicked.connect(self._on_browse_workspace)
         path_row.addWidget(self.btn_browse)
         state_layout.addLayout(path_row)
+
+        lbl_tree = QLabel(self.tr("Fichiers du workspace"), self.card_state)
+        state_layout.addWidget(lbl_tree)
+        self.workspace_tree = QTreeWidget(self.card_state)
+        self.workspace_tree.setObjectName("mcp_workspace_file_tree")
+        self.workspace_tree.setHeaderHidden(True)
+        self.workspace_tree.itemActivated.connect(self._on_workspace_file_activated)
+        state_layout.addWidget(self.workspace_tree, 1)
 
         lbl_matrix = QLabel(self.tr("Matrice de conformité"), self.card_state)
         lbl_matrix.setStyleSheet(f"color: {DesignTokens.TEXT_PRIMARY}; font-size: 12px; font-weight: 600; border: none; background: transparent;")
@@ -320,7 +340,37 @@ class MCPWorkspaceGuideWidget(QWidget):
         )
         self.inspector_pages.addWidget(self.page_markdown)
 
+        self.page_file_preview = QTextBrowser(self.card_inspector)
+        self.page_file_preview.setObjectName("mcp_workspace_file_preview")
+        self.page_file_preview.setOpenExternalLinks(False)
+        self.page_file_preview.setOpenLinks(False)
+        self.inspector_pages.addWidget(self.page_file_preview)
+        self.page_file_editor = QPlainTextEdit(self.card_inspector)
+        self.page_file_editor.setObjectName("mcp_workspace_file_editor")
+        self.page_file_editor.setReadOnly(True)
+        self.inspector_pages.addWidget(self.page_file_editor)
+
+        self.btn_note_type_references = SecondaryButton(self.tr("Références des types"), parent=self.card_inspector)
+        self.btn_note_type_references.setToolTip(self.tr("Afficher et compléter les fiches de référence des types de notes du profil actif."))
+        self.btn_note_type_references.clicked.connect(self._show_note_type_references)
+
         inspector_layout.addWidget(self.inspector_pages, 1)
+        file_actions = QHBoxLayout()
+        self.lbl_file_state = QLabel(self.tr("Sélectionnez un fichier Markdown."), self.card_inspector)
+        self.lbl_file_state.setWordWrap(True)
+        file_actions.addWidget(self.lbl_file_state, 1)
+        self.btn_file_preview = SecondaryButton(self.tr("Aperçu"), parent=self.card_inspector)
+        self.btn_file_preview.clicked.connect(lambda: self._set_inspector_page(3))
+        file_actions.addWidget(self.btn_file_preview)
+        self.btn_file_edit = SecondaryButton(self.tr("Modifier"), parent=self.card_inspector)
+        self.btn_file_edit.clicked.connect(self._enable_file_editing)
+        file_actions.addWidget(self.btn_file_edit)
+        self.btn_file_save = PrimaryButton(self.tr("Enregistrer"), parent=self.card_inspector)
+        self.btn_file_save.clicked.connect(self._save_open_file)
+        self.btn_file_save.setEnabled(False)
+        file_actions.addWidget(self.btn_file_save)
+        file_actions.addWidget(self.btn_note_type_references)
+        inspector_layout.addLayout(file_actions)
 
         self.splitter.addWidget(self.card_inspector)
         self.splitter.setStretchFactor(0, 1)
@@ -333,8 +383,27 @@ class MCPWorkspaceGuideWidget(QWidget):
 
     def _on_path_edited(self) -> None:
         path = self._workspace_path()
-        if path:
-            self._save_workspace_path(path)
+        if self._file_controller is not None:
+            try:
+                if Path(path).expanduser().resolve() == self._file_controller.root:
+                    return
+            except OSError:
+                pass
+        if not path or not self._confirm_file_transition(self.tr("changer de workspace")):
+            if self._file_controller is not None:
+                self.edit_workspace_path.setText(str(self._file_controller.root))
+            return
+        self._save_workspace_path(path)
+        self._load_workspace_tree()
+        self._open_file_path = None
+        self._open_file_hash = None
+        self._loaded_file_text = ""
+        self.page_file_editor.clear()
+        self.page_file_preview.clear()
+        self.page_file_editor.setReadOnly(True)
+        self.btn_file_edit.setEnabled(False)
+        self.btn_file_save.setEnabled(False)
+        self.lbl_file_state.setText(self.tr("Sélectionnez un fichier Markdown."))
 
     def _workspace_path(self) -> str:
         return self.edit_workspace_path.text().strip()
@@ -362,7 +431,7 @@ class MCPWorkspaceGuideWidget(QWidget):
         )
         if selected:
             self.edit_workspace_path.setText(selected)
-            self._save_workspace_path(selected)
+            self._on_path_edited()
 
     def _run_service_action(self, action) -> WorkspaceDriftReport | None:
         path = self._workspace_path()
@@ -413,7 +482,7 @@ class MCPWorkspaceGuideWidget(QWidget):
 
         if not report.is_initialized:
             reason = report.items[0].message if report.items else self.tr("Impossible d'amorcer ce répertoire.")
-            if any("force=True" in item.message for item in report.items):
+            if report.reason_code == "workspace_not_empty":
                 reply = QMessageBox.question(
                     self,
                     self.tr("Répertoire non vide"),
@@ -452,6 +521,7 @@ class MCPWorkspaceGuideWidget(QWidget):
 
     def _refresh_ui_state(self, report: WorkspaceDriftReport | None) -> None:
         self._current_report = report
+        self._load_workspace_tree()
         state = self._state_for_report(report)
         self._update_adaptive_layout(state)
 
@@ -555,6 +625,306 @@ class MCPWorkspaceGuideWidget(QWidget):
         variant, label = _SEVERITY_VARIANT[item.severity]
         return (self.tr(label), variant, item.message)
 
+    def is_dirty(self) -> bool:
+        """Expose le brouillon à la garde de changement de profil de MainWindow."""
+        return self._open_file_path is not None and not self.page_file_editor.isReadOnly() and self._file_is_modified()
+
+    def _file_is_modified(self) -> bool:
+        return self._open_file_path is not None and self.page_file_editor.toPlainText() != self._loaded_file_text
+
+    def _load_workspace_tree(self) -> None:
+        self.workspace_tree.clear()
+        self._file_controller = None
+        try:
+            controller = WorkspaceFileController(self._workspace_path())
+            self._file_controller = controller
+            nodes: dict[str, QTreeWidgetItem] = {}
+            for relative_path, is_link in controller.list_files():
+                parts = relative_path.split("/")
+                parent: QTreeWidgetItem | None = None
+                for index, part in enumerate(parts):
+                    key = "/".join(parts[: index + 1])
+                    node = nodes.get(key)
+                    if node is None:
+                        label = part + (self.tr(" (lien protégé)") if is_link and index == len(parts) - 1 else "")
+                        node = QTreeWidgetItem([label])
+                        node.setData(0, Qt.ItemDataRole.UserRole, key if index == len(parts) - 1 else "")
+                        if parent is None:
+                            self.workspace_tree.addTopLevelItem(node)
+                        else:
+                            parent.addChild(node)
+                        nodes[key] = node
+                    parent = node
+            self.workspace_tree.expandToDepth(1)
+        except (OSError, ValueError) as exc:
+            self.lbl_file_state.setText(str(exc))
+
+    def _on_workspace_file_activated(self, item: QTreeWidgetItem, _column: int) -> None:
+        relative_path = item.data(0, Qt.ItemDataRole.UserRole)
+        if relative_path:
+            self.open_workspace_file(relative_path)
+
+    def open_workspace_file(self, relative_path: str) -> bool:
+        """Ouvre une fiche dans l'inspecteur partagé (point d'entrée pour les références)."""
+        if self._open_file_path == relative_path and self._file_controller is not None:
+            self._set_inspector_page(3)
+            return True
+        if not self._confirm_file_transition(self.tr("ouvrir un autre fichier")):
+            return False
+        controller = self._file_controller
+        if controller is None:
+            return False
+        try:
+            content, digest = controller.read(relative_path)
+            editable = controller.is_editable(relative_path)
+        except (OSError, ValueError, UnicodeDecodeError) as exc:
+            self.lbl_file_state.setText(str(exc))
+            return False
+        self._open_file_path = relative_path
+        self._open_file_hash = digest
+        self._loaded_file_text = content
+        self.page_file_editor.setPlainText(content)
+        self.page_file_editor.setReadOnly(True)
+        self.page_file_preview.setMarkdown(content)
+        self.btn_file_edit.setEnabled(editable)
+        self.btn_file_save.setEnabled(False)
+        self.lbl_file_state.setText(relative_path if editable else self.tr("Fichier technique ou lien : lecture seule."))
+        self.lbl_inspector_target.setText(relative_path)
+        self._set_inspector_page(3)
+        return True
+
+    def _show_note_type_references(self) -> None:
+        """Affiche l'inventaire du profil actif et permet de prévisualiser puis compléter."""
+        from PySide6.QtWidgets import QTableWidget, QTableWidgetItem, QVBoxLayout
+
+        controller = self._file_controller
+        if controller is None:
+            self.lbl_file_state.setText(self.tr("Sélectionnez un workspace valide."))
+            return
+        try:
+            entries = controller.inspect_note_type_references(external_directories=tuple(self._external_reference_dirs))
+        except (OSError, ValueError) as exc:
+            self.lbl_file_state.setText(str(exc))
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle(self.tr("Références des types de notes"))
+        dialog.resize(760, 420)
+        layout = QVBoxLayout(dialog)
+        table = QTableWidget(len(entries), 4, dialog)
+        table.setHorizontalHeaderLabels([self.tr("Type de note"), self.tr("ID local"), self.tr("État"), self.tr("Fiche / candidats")])
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+
+        def populate_table() -> None:
+            nonlocal entries
+            entries = controller.inspect_note_type_references(external_directories=tuple(self._external_reference_dirs))
+            table.setRowCount(len(entries))
+            for row, entry in enumerate(entries):
+                table.setItem(row, 0, QTableWidgetItem(entry.note_type.name))
+                table.setItem(row, 1, QTableWidgetItem(str(entry.note_type.id)))
+                table.setItem(row, 2, QTableWidgetItem(entry.status))
+                detail = entry.relative_path or ", ".join(entry.candidates)
+                table.setItem(row, 3, QTableWidgetItem(detail))
+                candidate = entry.candidates[0] if len(entry.candidates) == 1 else ""
+                table.item(row, 0).setData(Qt.ItemDataRole.UserRole, entry.relative_path or candidate)
+
+        populate_table()
+        table.resizeColumnsToContents()
+        layout.addWidget(table)
+        buttons = QDialogButtonBox(dialog)
+        preview = buttons.addButton(self.tr("Ouvrir la fiche"), QDialogButtonBox.ButtonRole.ActionRole)
+        complete = buttons.addButton(self.tr("Prévisualiser / compléter"), QDialogButtonBox.ButtonRole.AcceptRole)
+        browse = buttons.addButton(self.tr("Ajouter un dossier externe"), QDialogButtonBox.ButtonRole.ActionRole)
+        repair = buttons.addButton(self.tr("Réparer le lien cassé"), QDialogButtonBox.ButtonRole.ActionRole)
+        buttons.addButton(QDialogButtonBox.StandardButton.Close)
+        layout.addWidget(buttons)
+
+        def open_selected() -> None:
+            selected = table.selectedItems()
+            path = selected[0].data(Qt.ItemDataRole.UserRole) if selected else ""
+            if path:
+                if Path(str(path)).is_absolute():
+                    preview_external(str(path))
+                else:
+                    self.open_workspace_file(str(path))
+
+        def preview_external(path: str) -> bool:
+            try:
+                external_text = controller.read_external_candidate(path, tuple(self._external_reference_dirs))
+            except (OSError, ValueError, UnicodeDecodeError) as exc:
+                QMessageBox.warning(dialog, self.tr("Fiche externe indisponible"), str(exc))
+                return False
+            preview_dialog = QDialog(dialog)
+            preview_dialog.setWindowTitle(self.tr("Aperçu externe en lecture seule"))
+            preview_layout = QVBoxLayout(preview_dialog)
+            preview_text = QTextBrowser(preview_dialog)
+            preview_text.setOpenLinks(False)
+            preview_text.setOpenExternalLinks(False)
+            preview_text.setMarkdown(external_text)
+            preview_layout.addWidget(preview_text)
+            preview_dialog.resize(700, 500)
+            preview_dialog.exec()
+            return True
+
+        def choose_external() -> None:
+            # Le dossier externe est explicitement sélectionné et parcouru en lecture seule.
+            external = QFileDialog.getExistingDirectory(dialog, self.tr("Choisir un dossier de références externe"), str(Path.home()))
+            if external:
+                external_path = Path(external).resolve()
+                if external_path not in self._external_reference_dirs:
+                    self._external_reference_dirs.append(external_path)
+                populate_table()
+                self.lbl_file_state.setText(tr("Dossier externe analysé en lecture seule : %1", external))
+
+        def complete_references() -> None:
+            confirmed: dict[int, str] = {}
+            for entry in entries:
+                if entry.status not in {"à confirmer", "lien cassé"}:
+                    continue
+                if entry.candidates:
+                    from PySide6.QtWidgets import QInputDialog
+
+                    choice, accepted = QInputDialog.getItem(
+                        dialog,
+                        self.tr("Confirmer la fiche"),
+                        entry.note_type.name,
+                        list(entry.candidates),
+                        0,
+                        False,
+                    )
+                    if accepted:
+                        confirmed[entry.note_type.id] = choice
+                        if Path(choice).is_absolute() and not preview_external(choice):
+                            return
+            preview_lines = [f"{entry.note_type.name} : {entry.status}" for entry in entries]
+            confirmation_text = "\n".join(preview_lines) + "\n\n" + self.tr("Créer les squelettes manquants, copier les fiches externes choisies et enregistrer les associations ?")
+            answer = QMessageBox.question(
+                dialog,
+                self.tr("Prévisualisation"),
+                confirmation_text,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            try:
+                controller.complete_note_type_references(
+                    confirmed=confirmed,
+                    external_directories=tuple(self._external_reference_dirs),
+                )
+                self._load_workspace_tree()
+                dialog.accept()
+            except (OSError, ValueError, json.JSONDecodeError) as exc:
+                QMessageBox.warning(dialog, self.tr("Références non complétées"), str(exc))
+
+        def repair_selected() -> None:
+            row = table.currentRow()
+            if row < 0 or row >= len(entries) or entries[row].status != "lien cassé":
+                QMessageBox.information(dialog, self.tr("Réparation explicite"), self.tr("Sélectionnez une ligne dont le lien est cassé."))
+                return
+            entry = entries[row]
+            if not entry.candidates:
+                QMessageBox.information(dialog, self.tr("Aucun candidat"), self.tr("Aucune fiche correspondante n'a été trouvée dans les dossiers sélectionnés."))
+                return
+            from PySide6.QtWidgets import QInputDialog
+
+            choice, accepted = QInputDialog.getItem(
+                dialog,
+                self.tr("Choisir la fiche de remplacement"),
+                entry.note_type.name,
+                list(entry.candidates),
+                0,
+                False,
+            )
+            if not accepted:
+                return
+            answer = QMessageBox.question(
+                dialog,
+                self.tr("Confirmer la réparation"),
+                self.tr("Remplacer explicitement le lien cassé par la fiche sélectionnée ?"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            try:
+                controller.repair_note_type_reference(
+                    entry.note_type.id,
+                    choice,
+                    external_directories=tuple(self._external_reference_dirs),
+                )
+                self._load_workspace_tree()
+                dialog.accept()
+            except (OSError, ValueError) as exc:
+                QMessageBox.warning(dialog, self.tr("Lien non réparé"), str(exc))
+
+        preview.clicked.connect(open_selected)
+        browse.clicked.connect(choose_external)
+        complete.clicked.connect(complete_references)
+        repair.clicked.connect(repair_selected)
+        dialog.exec()
+
+    def _enable_file_editing(self) -> None:
+        if self._file_controller is None or self._open_file_path is None:
+            return
+        try:
+            editable = self._file_controller.is_editable(self._open_file_path)
+        except (OSError, ValueError):
+            editable = False
+        self.page_file_editor.setReadOnly(not editable)
+        self.btn_file_save.setEnabled(editable)
+        if editable:
+            self._set_inspector_page(4)
+
+    def _confirm_file_transition(self, action: str) -> bool:
+        if not self.is_dirty():
+            return True
+        answer = QMessageBox.question(
+            self,
+            self.tr("Brouillon non enregistré"),
+            tr("Enregistrer le brouillon avant de %1 ?", action),
+            QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        if answer == QMessageBox.StandardButton.Cancel:
+            return False
+        if answer == QMessageBox.StandardButton.Save:
+            return self._save_open_file()
+        self.page_file_editor.setReadOnly(True)
+        return True
+
+    def _save_open_file(self) -> bool:
+        if self._file_controller is None or self._open_file_path is None or self._open_file_hash is None:
+            return False
+        try:
+            text = self.page_file_editor.toPlainText()
+            digest = self._file_controller.save(self._open_file_path, text, self._open_file_hash)
+        except FileExistsError:
+            answer = QMessageBox.question(
+                self,
+                self.tr("Conflit de modification"),
+                self.tr("Le fichier a changé sur disque. Le recharger ? Votre brouillon restera disponible si vous annulez."),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer == QMessageBox.StandardButton.Yes:
+                content, current_hash = self._file_controller.read(self._open_file_path)
+                self._open_file_hash = current_hash
+                self._loaded_file_text = content
+                self.page_file_editor.setPlainText(content)
+                self.page_file_preview.setMarkdown(content)
+                self.page_file_editor.setReadOnly(True)
+            return False
+        except (OSError, ValueError) as exc:
+            self.lbl_file_state.setText(str(exc))
+            return False
+        self._open_file_hash = digest
+        self._loaded_file_text = text
+        self.page_file_preview.setMarkdown(text)
+        self.page_file_editor.setReadOnly(True)
+        self.btn_file_save.setEnabled(False)
+        self.lbl_file_state.setText(self.tr("Fichier enregistré."))
+        return True
+
     # ── Inspecteur contextuel ───────────────────────────────────────────────
 
     def _on_matrix_selection(self) -> None:
@@ -566,6 +936,8 @@ class MCPWorkspaceGuideWidget(QWidget):
             return
         report = self._current_report
         item = self._find_inspector_item(report, row)
+        if item is not None and item.relative_path and not self.open_workspace_file(item.relative_path):
+            return
         self._show_inspector(item, report)
 
     def _find_inspector_item(self, report: WorkspaceDriftReport, row: int) -> DriftItem | None:
@@ -585,8 +957,6 @@ class MCPWorkspaceGuideWidget(QWidget):
         return None
 
     def _show_inspector(self, item: DriftItem | None, report: WorkspaceDriftReport) -> None:
-        root = Path(report.workspace_path)
-
         if item is None:
             self.lbl_inspector_target.setText(self.tr("Sélectionnez un composant dans la matrice."))
             self.page_explanation.setPlainText(self.tr("Aucun détail disponible."))
@@ -601,12 +971,27 @@ class MCPWorkspaceGuideWidget(QWidget):
         self.page_explanation.setPlainText(explanation)
 
         if item.relative_path:
-            local_path = root / item.relative_path
-            local_text = local_path.read_text(encoding="utf-8") if local_path.is_file() else ""
+            controller = self._file_controller
+            try:
+                local_text, digest = controller.read(item.relative_path) if controller is not None else ("", "")
+            except (OSError, ValueError, UnicodeDecodeError):
+                local_text, digest = "", ""
+            if digest:
+                self._open_file_path = item.relative_path
+                self._open_file_hash = digest
+                self._loaded_file_text = local_text
+                self.page_file_editor.setPlainText(local_text)
+                self.page_file_editor.setReadOnly(True)
+                self.page_file_preview.setMarkdown(local_text)
+                self.btn_file_edit.setEnabled(controller.is_editable(item.relative_path) if controller else False)
+                self.btn_file_save.setEnabled(False)
+                self.lbl_file_state.setText(item.relative_path)
             self.page_markdown.setMarkdown(local_text or self.tr("Fichier absent sur disque."))
             template_rel = self._service._template_for_target(item.relative_path)
             expected_text = self._service._render(template_rel) if template_rel else ""
             self.page_diff.setHtml(self._diff_html(local_text, expected_text))
+            if digest:
+                self._set_inspector_page(3)
         else:
             self.page_markdown.setPlainText(self.tr("Aucun fichier associé à ce composant."))
             self.page_diff.setPlainText("")
