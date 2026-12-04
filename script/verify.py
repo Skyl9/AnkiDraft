@@ -137,7 +137,8 @@ CANONICAL_STEPS: list[VerificationStep] = [
             "--cov-fail-under=0",
         ],
         description="Suite de tests hors marqueur slow avec couverture LCOV (Pytest)",
-        timeout=240.0,
+        # Échantillon séquentiel : 61 % en 163 s (~267 s extrapolées) ; 500 s laisse ~87 % de marge.
+        timeout=500.0,
     ),
     VerificationStep(
         name="crap-check",
