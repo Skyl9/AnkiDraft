@@ -1,0 +1,54 @@
+# Maintainer: AnkiDraft maintainers
+pkgname=ankidraft
+pkgver=${ANKIDRAFT_PKGVER:?Set ANKIDRAFT_PKGVER to the release version}
+pkgrel=${ANKIDRAFT_PKGREL:-1}
+pkgdesc='AI-assisted flashcard creation IDE for Anki'
+arch=('x86_64')
+url='https://ankidraft.app/'
+license=('GPL-3.0-or-later')
+# Provisional: confirm with ELF inspection and GUI launch on Arch before distribution.
+depends=('glibc' 'gcc-libs' 'libxkbcommon-x11' 'xcb-util-cursor' 'nss' 'mesa' 'libpulse')
+source=('AnkiDraft.dist.tar.gz' 'LICENSE.md' 'GPL-3.0.txt' 'PHOSPHOR-ICONS-LICENSE' 'ankidraft.svg' 'ankidraft.png')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+    install -d "$pkgdir/usr/lib/ankidraft" \
+        "$pkgdir/usr/bin" \
+        "$pkgdir/usr/share/applications" \
+        "$pkgdir/usr/share/icons/hicolor/scalable/apps" \
+        "$pkgdir/usr/share/icons/hicolor/512x512/apps" \
+        "$pkgdir/usr/share/licenses/$pkgname"
+
+    cp -a "$srcdir/AnkiDraft.dist/." "$pkgdir/usr/lib/ankidraft/"
+    install -m 0644 "$srcdir/LICENSE.md" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -m 0644 "$srcdir/GPL-3.0.txt" "$pkgdir/usr/share/licenses/$pkgname/GPL-3.0.txt"
+    install -m 0644 "$srcdir/PHOSPHOR-ICONS-LICENSE" \
+        "$pkgdir/usr/share/licenses/$pkgname/PHOSPHOR-ICONS-LICENSE"
+    install -m 0644 "$srcdir/ankidraft.svg" \
+        "$pkgdir/usr/share/icons/hicolor/scalable/apps/ankidraft.svg"
+    install -m 0644 "$srcdir/ankidraft.png" \
+        "$pkgdir/usr/share/icons/hicolor/512x512/apps/ankidraft.png"
+
+    touch "$pkgdir/usr/lib/ankidraft/.pacman-managed"
+    cat > "$pkgdir/usr/bin/ankidraft" <<'LAUNCHER_EOF'
+#!/bin/sh
+APP_DIR=/usr/lib/ankidraft
+export PATH="$APP_DIR:$PATH"
+export LD_LIBRARY_PATH="$APP_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$APP_DIR/AnkiDraft" "$@"
+LAUNCHER_EOF
+    chmod 0755 "$pkgdir/usr/bin/ankidraft"
+
+    cat > "$pkgdir/usr/share/applications/ankidraft.desktop" <<'DESKTOP_EOF'
+[Desktop Entry]
+Type=Application
+Name=AnkiDraft
+Exec=ankidraft %F
+Icon=ankidraft
+Comment=Generateur de cartes Anki assiste par IA
+Categories=Education;Utility;Qt;
+Terminal=false
+StartupWMClass=AnkiDraft
+DESKTOP_EOF
+    chmod 0644 "$pkgdir/usr/share/applications/ankidraft.desktop"
+}

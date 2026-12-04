@@ -134,6 +134,26 @@ Une fois l'installation terminée, lancez AnkiForge d'une simple commande :
 uv run ankidraft
 ```
 
+### Arch Linux x86_64 : paquet local
+
+Le paquet de qualification se construit sur Arch Linux x86_64 avec `base-devel`, à partir du bundle Nuitka `dist_prod/AnkiDraft.dist` :
+
+```bash
+BUILD_VERSION=1.5.2 ANKIDRAFT_PGP_KEY=YOUR_KEY_FINGERPRINT ./build_script/package_arch_linux.sh
+```
+
+`makepkg` produit un fichier `.pkg.tar.zst` et sa signature OpenPGP `.sig`. Vérifiez la signature avec la clé de publication dont l'empreinte a été obtenue par un canal de confiance, puis installez le fichier (remplacez le nom par celui produit) :
+
+```bash
+sudo pacman-key --add ankidraft-pubkey.asc
+sudo pacman-key --lsign-key YOUR_KEY_FINGERPRINT
+gpg --verify ankidraft-1.5.2-1-x86_64.pkg.tar.zst.sig ankidraft-1.5.2-1-x86_64.pkg.tar.zst
+sudo pacman -U ./ankidraft-1.5.2-1-x86_64.pkg.tar.zst
+ankidraft --smoke-test
+```
+
+Pacman possède les fichiers applicatifs. Fermez AnkiDraft avant une mise à jour, puis mettez à jour le paquet avec `sudo pacman -U ./ankidraft-1.5.3-1-x86_64.pkg.tar.zst` (en adaptant la version). Pour le retirer, utilisez `sudo pacman -R ankidraft` ; les profils et médias du dossier personnel restent conservés. Une installation depuis un fichier local ne reçoit pas automatiquement de mise à jour par `pacman -Syu`. Le paquet ne doit être annoncé comme pris en charge qu'après validation sur une installation Arch graphique, sous Wayland et X11.
+
 Pour consulter la présente documentation localement avec rechargement à chaud :
 
 ```bash
