@@ -1,6 +1,6 @@
 ---
 title: Installing AnkiDraft
-description: "Download, install, and update AnkiDraft on macOS, Windows, and Linux. Ed25519 signatures are verified when published with a release."
+description: "Download, install, and update AnkiDraft on macOS, Windows, and Linux, including Arch Linux. Verify Ed25519 signatures when they are published."
 ---
 
 AnkiDraft is a standalone desktop application. You do not need to install Python or any developer tools on your computer.
