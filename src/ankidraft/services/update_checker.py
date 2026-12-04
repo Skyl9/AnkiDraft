@@ -387,12 +387,10 @@ class UpdateCheckerWorker(QRunnable):
 
         if is_version_strictly_greater(highest_tag, self.current_version):
             logger.info("Nouvelle version disponible : v%s [%s] (Actuelle : v%s)", highest_tag, active_channel, self.current_version)
-            release_notes = _aggregate_release_notes(
-                self.current_version,
-                highest_tag,
-                headers,
-                str(highest_release.get("body", "Une nouvelle version d'AnkiDraft est disponible.")),
-            )
+            fallback_notes = str(highest_release.get("body", "Une nouvelle version d'AnkiDraft est disponible."))
+            release_notes = fallback_notes
+            if isinstance(highest_release.get("assets"), list):
+                release_notes = _aggregate_release_notes(self.current_version, highest_tag, headers, fallback_notes)
             self._cache_metadata(settings, {**highest_release, "body": release_notes}, active_channel)
             info = UpdateInfo(
                 version=highest_tag,
