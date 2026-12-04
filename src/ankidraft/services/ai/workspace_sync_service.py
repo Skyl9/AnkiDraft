@@ -16,6 +16,7 @@ import hashlib
 import json
 import logging
 import os
+import sqlite3
 import subprocess  # nosec: B404
 import tempfile
 import threading
@@ -326,6 +327,23 @@ class WorkspaceSyncService:
     def _manifest_path(self, root: Path) -> Path:
         return root / SYNC_MANIFEST_NAME
 
+    @contextmanager
+    def _workspace_lock(self, root: Path) -> Iterator[None]:
+        """Sérialise les mutations du workspace entre instances et processus."""
+        lock_dir = Path.home() / ".ankidraft" / "workspace-locks"
+        lock_dir.mkdir(parents=True, exist_ok=True)
+        lock_id = hashlib.sha256(os.fsencode(root)).hexdigest()
+        connection = sqlite3.connect(lock_dir / f"{lock_id}.sqlite3", timeout=60)
+        try:
+            # BEGIN IMMEDIATE prend le verrou d'écriture dès l'acquisition.
+            # Source : https://www.sqlite.org/lang_transaction.html
+            connection.execute("BEGIN IMMEDIATE")
+            yield
+        finally:
+            if connection.in_transaction:
+                connection.rollback()
+            connection.close()
+
     def _write_manifest_atomic(self, root: Path, manifest_data: dict[str, Any]) -> None:
         """Écrit le manifeste sans suivre de lien ni remplacer une version concurrente."""
         manifest_path = self._manifest_path(root)
@@ -424,7 +442,7 @@ class WorkspaceSyncService:
         if not self._is_safe_profile_name(profile):
             return self._initialization_failure(root, "profile_name_refused", "Nom de profil invalide pour un dossier de contexte.")
 
-        with self._lock:
+        with self._lock, self._workspace_lock(root):
             try:
                 if not force and self._requires_workspace_confirmation(root):
                     return self._initialization_failure(root, "workspace_not_empty", "Dossier non vide sans signature AnkiDraft ; confirmation requise.")
@@ -563,7 +581,7 @@ class WorkspaceSyncService:
         root = validate_workspace_path(workspace_path)
         root_str = str(root)
 
-        with self._lock:
+        with self._lock, self._workspace_lock(root):
             report = self.audit_workspace(root)
             file_bases = self._read_file_bases(root)
             updated_bases = dict(file_bases)
@@ -621,7 +639,7 @@ class WorkspaceSyncService:
             raise RuntimeError("Gabarit active-profile.md absent du workspace.")
 
         rendered = self._render(template_rel, mcp_tools=[])
-        with self._lock:
+        with self._lock, self._workspace_lock(root):
             if self._has_symlink_ancestor(root, active_profile_path):
                 return False
             local_hash = compute_file_hash(active_profile_path)
