@@ -998,6 +998,20 @@ def test_general_tab_check_updates_retains_worker(qtbot):
         assert "Échec : Erreur réseau" in tab.lbl_update_status.text()
 
 
+def test_general_tab_disables_integrated_updates_for_pacman(qtbot):
+    """Les paramètres indiquent pacman et désactivent les contrôles de mise à jour intégrée."""
+    from ankidraft.ui.widgets.settings_modal.tabs.general_tab import GeneralTab
+
+    with patch("ankidraft.services.auto_updater.is_pacman_managed", return_value=True):
+        tab = GeneralTab()
+    qtbot.addWidget(tab)
+
+    assert not tab.btn_check_updates.isEnabled()
+    assert not tab.cb_update_channel.isEnabled()
+    assert not tab.cb_check_interval.isEnabled()
+    assert "pacman" in tab.lbl_update_status.text().lower()
+
+
 def test_collapsible_section_defaults_collapsed_and_toggles(qtbot):
     """La section repliable est masquée par défaut et son contenu suit l'état replié."""
     from PySide6.QtWidgets import QLabel

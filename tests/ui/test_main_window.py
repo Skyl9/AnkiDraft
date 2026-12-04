@@ -233,6 +233,26 @@ def test_main_window_update_check_lifecycle_and_badge(qtbot, mock_db):
             assert window._update_worker is None
 
 
+def test_main_window_skips_update_cache_and_check_for_pacman_install(qtbot, mock_db):
+    """Une installation pacman ne restaure aucun badge et ne démarre pas de recherche intégrée."""
+    with (
+        patch("ankidraft.ui.views.dashboard_view.StatsWorker.start"),
+        patch("ankidraft.services.auto_updater.is_pacman_managed", return_value=True),
+    ):
+        window = MainWindow(ai_manager=None)
+        qtbot.addWidget(window)
+
+        with (
+            patch("ankidraft.services.update_checker.get_cached_update_info") as cached_info,
+            patch("ankidraft.services.update_checker.UpdateCheckerWorker") as worker_type,
+        ):
+            window._restore_cached_update_badge()
+            window._check_for_updates()
+
+    cached_info.assert_not_called()
+    worker_type.assert_not_called()
+
+
 def test_main_window_navigates_to_analysis_with_doc_id(qtbot, mock_db):
     """Vérifie que la navigation vers analysis avec doc_id appelle open_document_inspector."""
     with patch("ankidraft.ui.views.dashboard_view.StatsWorker.start"):

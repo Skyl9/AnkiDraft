@@ -127,6 +127,11 @@ L&apos;accès simultané au même profil est formellement bloqué pour éviter t
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../../services/auto_updater.py" line="+364"/>
+        <source>Les mises à jour de cette installation sont gérées par pacman.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../services/cards/note_type_roles.py" line="+38"/>
         <source>Basique (Q/R standard)</source>
         <translation type="unfinished"></translation>
@@ -1717,7 +1722,7 @@ Voulez-vous le dupliquer (Non) ou écraser sa configuration (Oui) ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/dialogs/update_dialog.py" line="+54"/>
+        <location filename="../../ui/dialogs/update_dialog.py" line="+57"/>
         <source>Mise à jour disponible — v%1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1727,7 +1732,7 @@ Voulez-vous le dupliquer (Non) ou écraser sa configuration (Oui) ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+111"/>
+        <location line="+117"/>
         <source>❌ URL invalide ou non sécurisée : %1
 Cliquez sur &apos;Lien web GitHub&apos; pour télécharger manuellement.</source>
         <translation type="unfinished"></translation>
@@ -1907,12 +1912,12 @@ Voulez-vous mettre à jour les documents existants (contenu rafraîchi) ?</sourc
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+185"/>
+        <location line="+189"/>
         <source>Espace Serveur MCP &amp; Agents actif.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+231"/>
+        <location line="+241"/>
         <source>Un pipeline DAG « %1 » n&apos;a pas été terminé lors de la session précédente (interrompu à l&apos;étape %2).
 
 Souhaitez-vous reprendre l&apos;exécution de ce pipeline ?</source>
@@ -1924,7 +1929,7 @@ Souhaitez-vous reprendre l&apos;exécution de ce pipeline ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+111"/>
+        <location line="+116"/>
         <source>Une réindexation est déjà en cours (%1/%2).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8948,7 +8953,7 @@ Toutes les cartes, documents, personas et médias associés seront définitiveme
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+131"/>
+        <location line="+145"/>
         <source>Version v%1 disponible !</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17221,7 +17226,7 @@ exact → section → page → lexical</source>
 <context>
     <name>GeneralTab</name>
     <message>
-        <location filename="../../ui/widgets/settings_modal/tabs/general_tab.py" line="-1105"/>
+        <location filename="../../ui/widgets/settings_modal/tabs/general_tab.py" line="-1119"/>
         <source>APPARENCE &amp; INTERFACE</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17367,12 +17372,12 @@ exact → section → page → lexical</source>
     </message>
     <message>
         <location line="+12"/>
-        <location line="+762"/>
+        <location line="+776"/>
         <source>Tester l&apos;environnement</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-760"/>
+        <location line="-774"/>
         <source>Lancer un diagnostic complet de la chaîne LaTeX sans bloquer l&apos;interface</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17488,6 +17493,21 @@ exact → section → page → lexical</source>
     </message>
     <message>
         <location line="+22"/>
+        <source>Les mises à jour de cette installation sont gérées par pacman.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Gérées par pacman</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fermez AnkiDraft puis mettez à jour le paquet avec pacman.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Retours &amp; Suggestions :</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17507,7 +17527,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+29"/>
         <source>Recherche en cours...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20160,7 +20180,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../ui/main_window.py" line="-1013"/>
+        <location filename="../../ui/main_window.py" line="-1018"/>
         <source>Nouveau jeton d&apos;authentification MCP généré.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20170,7 +20190,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+531"/>
+        <location line="+536"/>
         <source>Modifications non sauvegardées</source>
         <translation type="unfinished"></translation>
     </message>
@@ -24441,7 +24461,7 @@ Utilisez {{ text_source }}.</source>
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../../ui/dialogs/update_dialog.py" line="-194"/>
+        <location filename="../../ui/dialogs/update_dialog.py" line="-200"/>
         <source>Une nouvelle version optimisée d&apos;AnkiDraft est disponible au téléchargement.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -24461,7 +24481,12 @@ Utilisez {{ text_source }}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+35"/>
+        <source>Les mises à jour de cette installation sont gérées par pacman.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+51"/>
         <source>Téléchargement...</source>
         <translation type="unfinished"></translation>
     </message>

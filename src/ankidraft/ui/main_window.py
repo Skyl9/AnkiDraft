@@ -267,14 +267,18 @@ class MainWindow(QMainWindow):
         self._wire_mcp_ui()
         self._init_mcp_daemon()
 
-        # Restauration instantanée du badge depuis le cache QSettings (sans HTTP, dès que la topbar est rendue)
-        QTimer.singleShot(300, self._restore_cached_update_badge)
+        from ankidraft.services.auto_updater import is_pacman_managed
+
+        if not is_pacman_managed():
+            # Restauration instantanée du badge depuis le cache QSettings (sans HTTP, dès que la topbar est rendue)
+            QTimer.singleShot(300, self._restore_cached_update_badge)
+            # Vérification HTTP forcée à chaque lancement pour actualiser le cache et les assets
+            QTimer.singleShot(2000, self._check_for_updates)
+
         # Vérification d'un éventuel crash report antérieur (invite non-bloquante)
         QTimer.singleShot(1200, self._check_pending_crash_report)
         # Vérification des runs de pipelines interrompus pour reprise
         QTimer.singleShot(1500, self._check_uncompleted_pipeline_runs)
-        # Vérification HTTP forcée à chaque lancement pour actualiser le cache et les assets
-        QTimer.singleShot(2000, self._check_for_updates)
 
         # Invitation de soutien Ko-fi temporisée et non bloquante au démarrage.
         # Désactivée automatiquement en mode test, headless ou smoke-test.
@@ -337,6 +341,11 @@ class MainWindow(QMainWindow):
         même si la vérification HTTP n'a pas encore eu lieu. Les assets du cache sont vides ;
         ils seront remplacés par les assets réels dès que le worker HTTP aura terminé (2s).
         """
+        from ankidraft.services.auto_updater import is_pacman_managed
+
+        if is_pacman_managed():
+            return
+
         from ankidraft.services.update_checker import get_cached_update_info
 
         cached_info = get_cached_update_info()
@@ -350,6 +359,11 @@ class MainWindow(QMainWindow):
 
     def _check_for_updates(self) -> None:
         """Lance une vérification respectant le cache au démarrage."""
+        from ankidraft.services.auto_updater import is_pacman_managed
+
+        if is_pacman_managed():
+            return
+
         from PySide6.QtCore import QThreadPool
 
         from ankidraft.services.update_checker import UpdateCheckerWorker
@@ -603,6 +617,11 @@ class MainWindow(QMainWindow):
         La garde sip.isdeleted() évite tout accès à une topbar détruite entre
         le démarrage du worker et l'émission du signal.
         """
+        from ankidraft.services.auto_updater import is_pacman_managed
+
+        if is_pacman_managed():
+            return
+
         self._latest_update_info = info
         self._update_worker = None
         try:

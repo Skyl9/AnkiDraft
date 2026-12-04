@@ -484,6 +484,19 @@ def test_apply_update_and_restart_dev_mode_safety(tmp_path: Path) -> None:
         assert "Mode Développement" in msg
 
 
+def test_apply_update_and_restart_rejects_pacman_managed_before_validation() -> None:
+    """Une installation pacman refuse le remplacement avant tout accès au fichier téléchargé."""
+    with (
+        patch("ankidraft.services.auto_updater.is_pacman_managed", return_value=True),
+        patch("ankidraft.services.auto_updater.validate_update_file_confinement") as validate_file,
+    ):
+        success, message = apply_update_and_restart(Path("/tmp/update.AppImage"))
+
+    assert success is False
+    assert "pacman" in message.lower()
+    validate_file.assert_not_called()
+
+
 def test_apply_update_and_restart_macos_detache_attend_mort_pid(tmp_path: Path) -> None:
     """T-25/T-42 : relance macOS détachée via /bin/sh, attend la mort du PID, pas de -a LaunchServices."""
     fake_update = tmp_path / "AnkiDraft-Update.dmg"

@@ -1,4 +1,5 @@
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from pytestqt.qtbot import QtBot
@@ -24,6 +25,29 @@ def test_update_dialog_creation(qtbot: QtBot) -> None:
 
     assert "v0.3.0" in dialog.windowTitle()
     assert "Améliorations" in dialog.notes_browser.toPlainText()
+
+
+def test_update_dialog_disables_download_for_pacman_install(qtbot: QtBot) -> None:
+    """La boîte de mise à jour ne démarre pas de téléchargement pour une installation pacman."""
+    info = UpdateInfo(
+        version="0.3.0",
+        title="AnkiDraft 0.3.0",
+        release_notes="Notes",
+        html_url="https://github.com/Skyl9/AnkiDraft/releases/tag/v0.3.0",
+        published_at="2026-09-01T08:00:00Z",
+        assets=[{"name": "AnkiDraft-x86_64.AppImage", "browser_download_url": "https://github.com/Skyl9/AnkiDraft/update.AppImage"}],
+    )
+    with patch("ankidraft.services.auto_updater.is_pacman_managed", return_value=True):
+        dialog = UpdateDialog(info)
+    qtbot.addWidget(dialog)
+
+    assert not dialog.action_btn.isEnabled()
+    assert "pacman" in dialog.action_btn.toolTip().lower()
+
+    with patch("ankidraft.ui.dialogs.update_dialog.UpdateDownloaderWorker") as downloader:
+        dialog._on_start_download()
+
+    downloader.assert_not_called()
 
 
 def test_topbar_update_badge_display(qtbot: QtBot) -> None:

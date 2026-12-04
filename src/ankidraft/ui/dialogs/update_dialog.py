@@ -47,6 +47,9 @@ class UpdateDialog(QDialog):
 
     def __init__(self, update_info: UpdateInfo, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        from ankidraft.services.auto_updater import is_pacman_managed
+
+        self._pacman_managed = is_pacman_managed()
         self.update_info = update_info
         self._downloaded_file: Path | None = None
         self._downloader_worker: UpdateDownloaderWorker | None = None
@@ -169,6 +172,9 @@ class UpdateDialog(QDialog):
 
         self.action_btn = PrimaryButton("📥 Télécharger et Installer")
         self.action_btn.clicked.connect(self._on_start_download)
+        if self._pacman_managed:
+            self.action_btn.setEnabled(False)
+            self.action_btn.setToolTip(self.tr("Les mises à jour de cette installation sont gérées par pacman."))
         self.btn_layout.addWidget(self.action_btn)
 
         root_layout.addLayout(self.btn_layout)
@@ -185,6 +191,9 @@ class UpdateDialog(QDialog):
 
     def _on_start_download(self) -> None:
         """Démarre le téléchargement asynchrone du binaire de mise à jour."""
+        if self._pacman_managed:
+            return
+
         from ankidraft.services.auto_updater import _validate_download_url
 
         asset = find_asset_for_current_platform(self.update_info.assets)

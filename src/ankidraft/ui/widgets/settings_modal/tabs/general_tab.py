@@ -608,6 +608,15 @@ class GeneralTab(SettingsDirtyMixin, QWidget):
         self.btn_check_updates.setIcon(load_phosphor_icon("ph.arrow-clockwise", color=DesignTokens.TEXT_PRIMARY))
         self.btn_check_updates.setFixedHeight(30)
         self.btn_check_updates.clicked.connect(self._on_check_updates_clicked)
+        from ankidraft.services.auto_updater import is_pacman_managed
+
+        if is_pacman_managed():
+            self.cb_update_channel.setEnabled(False)
+            self.cb_check_interval.setEnabled(False)
+            self.btn_check_updates.setEnabled(False)
+            self.btn_check_updates.setToolTip(self.tr("Les mises à jour de cette installation sont gérées par pacman."))
+            self.lbl_update_status.setText(self.tr("Gérées par pacman"))
+            self.lbl_update_status.setToolTip(self.tr("Fermez AnkiDraft puis mettez à jour le paquet avec pacman."))
         check_row.addWidget(self.btn_check_updates)
 
         card_about_layout.addLayout(check_row)
@@ -665,6 +674,11 @@ class GeneralTab(SettingsDirtyMixin, QWidget):
 
     def _on_check_updates_clicked(self) -> None:
         """Déclenche manuellement la recherche de mise à jour avec retour visuel."""
+        from ankidraft.services.auto_updater import is_pacman_managed
+
+        if is_pacman_managed():
+            return
+
         from PySide6.QtCore import QThreadPool
 
         from ankidraft.services.update_checker import UpdateCheckerWorker, UpdateInfo

@@ -27,11 +27,13 @@ from ankidraft.security.signatures import (
     parse_checksums_manifest,
     verify_manifest_signature,
 )
+from ankidraft.utils.i18n import tr
 from ankidraft.utils.paths import get_app_data_dir
 
 logger = logging.getLogger(__name__)
 
 MAX_DOWNLOAD_SIZE_BYTES = 2 * 1024 * 1024 * 1024  # 2 Go — plafond de sécurité pour les binaires applicatifs
+PACMAN_MANAGED_MARKER = Path("/usr/lib/ankidraft/.pacman-managed")
 
 _TRUSTED_DOWNLOAD_DOMAINS = frozenset(
     {
@@ -91,6 +93,11 @@ def is_standalone_app() -> bool:
     from ankidraft.utils.environment import is_standalone_runtime
 
     return is_standalone_runtime()
+
+
+def is_pacman_managed() -> bool:
+    """Indique si les fichiers applicatifs sont possédés par le paquet pacman."""
+    return PACMAN_MANAGED_MARKER.is_file()
 
 
 def get_updates_storage_dir() -> Path:
@@ -353,6 +360,11 @@ def apply_update_and_restart(update_file: Path) -> tuple[bool, str]:
     Returns:
         (Succès du déclenchement, Message d'information)
     """
+    if is_pacman_managed():
+        message = tr("Les mises à jour de cette installation sont gérées par pacman.")
+        logger.info("Remplacement intégré ignoré pour une installation gérée par pacman.")
+        return False, message
+
     try:
         validated_file = validate_update_file_confinement(update_file)
     except ValueError as err:
