@@ -11,7 +11,7 @@
 ## Documentation (English)
 
 ### Getting Started
-- [Installing AnkiDraft](https://ankidraft.app/en/getting-started/installation/): Download, install, and update AnkiDraft on macOS, Windows, and Linux from the latest official GitHub release with Ed25519 signature verification.
+- [Installing AnkiDraft](https://ankidraft.app/en/getting-started/installation/): Download, install, and update AnkiDraft on macOS, Windows, and Linux. Ed25519 signatures are verified when published with a release.
 - [Interface Overview](https://ankidraft.app/en/getting-started/interface-overview/): Take a guided tour of AnkiDraft workspaces, 4 switchable window layouts (IDE, macOS, Dashboard, Glass), and 12 built-in visual themes for study.
 - [Managing Profiles and Your Collection](https://ankidraft.app/en/getting-started/profiles-and-workspaces/): Create isolated study profiles in AnkiDraft, manage per-profile SQLite databases and media folders, and protect your local data with backups.
 - [Quickstart Guide](https://ankidraft.app/en/getting-started/quickstart/): Create, review, and export your first Anki flashcard deck in 5 minutes with AnkiDraft, and pick the step-by-step workflow tailored to your subject.
@@ -60,7 +60,7 @@
 ## Documentation (Français)
 
 ### Premiers pas
-- [Installer AnkiDraft](https://ankidraft.app/fr/getting-started/installation/): Téléchargez, installez et mettez à jour AnkiDraft sur macOS, Windows et Linux depuis la dernière release officielle, avec vérification Ed25519.
+- [Installer AnkiDraft](https://ankidraft.app/fr/getting-started/installation/): Téléchargez, installez et mettez à jour AnkiDraft sur macOS, Windows et Linux. La signature Ed25519 est vérifiée lorsqu'elle est publiée avec la release.
 - [Découvrir l'Interface](https://ankidraft.app/fr/getting-started/interface-overview/): Tour d'horizon des espaces de travail d'AnkiDraft, des 4 dispositions d'écran (IDE, macOS, Dashboard, Glass) et des 12 thèmes visuels intégrés.
 - [Gérer ses Profils et sa Collection](https://ankidraft.app/fr/getting-started/profiles-and-workspaces/): Créez des profils d'étude isolés dans AnkiDraft, gérez vos bases SQLite et dossiers médias locaux et protégez vos données par sauvegarde locale.
 - [Prise en Main Rapide](https://ankidraft.app/fr/getting-started/quickstart/): Créez, vérifiez et exportez votre premier paquet de flashcards Anki en 5 minutes avec AnkiDraft et choisissez le parcours adapté à votre discipline.

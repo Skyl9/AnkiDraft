@@ -8,7 +8,7 @@ Ce guide détaille l'installation complète d'AnkiForge, la compilation des exte
 
 Avant de commencer, assurez-vous de disposer des éléments suivants :
 
-- **Système d'exploitation** : macOS (Apple Silicon / Intel), Linux (Ubuntu 22.04+, Debian, Fedora, Arch) ou Windows 10/11 (64-bit).
+- **Système d'exploitation** — macOS sur Apple Silicon, Arch Linux x86_64 ou Windows 10/11 x64.
 - **Python 3.12+** : Requis pour la syntaxe moderne (PEP 695 generics, unions `X | Y`).
 - **uv** : Le gestionnaire de packages et de projets Python ultra-rapide recommandé par le projet.
 - **Compilateur C** : `clang` (Xcode Command Line Tools sur macOS), `gcc` (Linux) ou `MSVC` (Windows) pour la compilation native de l'extension Levenshtein.

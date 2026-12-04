@@ -72,6 +72,7 @@ nav = [
       { "Standards de Code & Typage Strict" = "dev/standards_et_qualite.md" },
       { "Tests Automatisés & CI/CD" = "dev/tests_et_cicd.md" },
       { "Compilation Binaire Nuitka" = "dev/compilation_nuitka.md" },
+      { "Spécification de distribution et d’installation sur Arch Linux" = "specs/spec_distribution_arch_linux.md" },
       { "Parcours de Test Consultant" = "dev/parcours_consultant.md" },
       { "Galerie de Widgets (mode développeur)" = "dev/galerie_widgets.md" },
       { "Catalogue des Vues & Captures Maquette" = "dev/catalogue_vues_et_captures.md" },
