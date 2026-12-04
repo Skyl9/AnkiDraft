@@ -131,9 +131,7 @@ def test_update_dialog_explains_when_no_installable_asset_matches(qtbot: QtBot) 
     dialog = UpdateDialog(info)
     qtbot.addWidget(dialog)
 
-    with patch("ankidraft.services.auto_updater.platform.system", return_value="Linux"), patch(
-        "ankidraft.ui.dialogs.update_dialog.QDesktopServices.openUrl"
-    ) as open_url:
+    with patch("ankidraft.services.auto_updater.platform.system", return_value="Linux"), patch("ankidraft.ui.dialogs.update_dialog.QDesktopServices.openUrl") as open_url:
         dialog._on_start_download()
 
     assert not dialog.progress_container.isHidden()
