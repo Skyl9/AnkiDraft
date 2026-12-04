@@ -42,7 +42,7 @@ def audio_note_dataset():
     NoteVersionModel.create(
         note=n1,
         version_number=1,
-        content=json.dumps({"Japonais": "こんにちは", "Audio": "", "Traduction": "Bonjour"}),
+        content=json.dumps({"Japonais": f"こんにちは {uid}", "Audio": "", "Traduction": "Bonjour"}),
         is_active=True,
     )
     CardModel.create(note=n1, deck=deck, template_index=0)
@@ -51,7 +51,7 @@ def audio_note_dataset():
     NoteVersionModel.create(
         note=n2,
         version_number=1,
-        content=json.dumps({"Japonais": "<b>Bonjour</b> le monde", "Audio": "", "Traduction": "Hello world"}),
+        content=json.dumps({"Japonais": f"<b>Bonjour</b> le monde {uid}", "Audio": "", "Traduction": "Hello world"}),
         is_active=True,
     )
     CardModel.create(note=n2, deck=deck, template_index=0)
@@ -60,7 +60,7 @@ def audio_note_dataset():
     NoteVersionModel.create(
         note=n3,
         version_number=1,
-        content=json.dumps({"Japonais": "{{c1::東京}} est la capitale", "Audio": "", "Traduction": "Tokyo"}),
+        content=json.dumps({"Japonais": f"{{{{c1::東京}}}} est la capitale {uid}", "Audio": "", "Traduction": "Tokyo"}),
         is_active=True,
     )
     CardModel.create(note=n3, deck=deck, template_index=0)
@@ -211,9 +211,9 @@ def test_generate_card_audio_success_with_mocked_tts(audio_note_dataset, monkeyp
         def synthesize(self, text: str, voice: str | None = None, rate: str = "+0%", pitch: str = "+0Hz") -> bytes:
             return b"FAKE_AUDIO_BYTES_" + text.encode("utf-8")
 
-    from ankidraft.services.cards.tts_service import TTSService
+    from ankidraft.services.cards.tts_service import EdgeTTSProvider
 
-    monkeypatch.setattr(TTSService, "get_provider", lambda self, engine=None: FakeProvider())
+    monkeypatch.setattr(EdgeTTSProvider, "synthesize", FakeProvider.synthesize)
 
     result = MCPToolRegistry.generate_card_audio(
         note_id=audio_note_dataset["n1"].id,
@@ -233,7 +233,7 @@ def test_generate_card_audio_success_with_mocked_tts(audio_note_dataset, monkeyp
     # Vérifier que le champ Audio de la note a été mis à jour
     active = _get_active_version(audio_note_dataset["n1"])
     assert active["Audio"] == data["audio_tag"]
-    assert active["Japonais"] == "こんにちは"  # Le champ source n'est pas modifié
+    assert active["Japonais"] == f"こんにちは {audio_note_dataset['uid']}"  # Le champ source n'est pas modifié
 
     # Vérifier que le média est enregistré dans MediaModel
     filename = data["audio_tag"].replace("[sound:", "").rstrip("]")
@@ -262,9 +262,9 @@ def test_generate_card_audio_cleans_html_tags(audio_note_dataset, monkeypatch):
             assert "Bonjour le monde" in text
             return b"FAKE_AUDIO"
 
-    from ankidraft.services.cards.tts_service import TTSService
+    from ankidraft.services.cards.tts_service import EdgeTTSProvider
 
-    monkeypatch.setattr(TTSService, "get_provider", lambda self, engine=None: FakeProvider())
+    monkeypatch.setattr(EdgeTTSProvider, "synthesize", FakeProvider.synthesize)
 
     result = MCPToolRegistry.generate_card_audio(
         note_id=audio_note_dataset["n2"].id,
@@ -293,9 +293,9 @@ def test_generate_card_audio_cleans_cloze(audio_note_dataset, monkeypatch):
             assert "東京 est la capitale" in text
             return b"FAKE_AUDIO"
 
-    from ankidraft.services.cards.tts_service import TTSService
+    from ankidraft.services.cards.tts_service import EdgeTTSProvider
 
-    monkeypatch.setattr(TTSService, "get_provider", lambda self, engine=None: FakeProvider())
+    monkeypatch.setattr(EdgeTTSProvider, "synthesize", FakeProvider.synthesize)
 
     result = MCPToolRegistry.generate_card_audio(
         note_id=audio_note_dataset["n3"].id,
@@ -338,11 +338,11 @@ def test_generate_cards_batch_audio_success(audio_note_dataset, monkeypatch):
             return []
 
         def synthesize(self, text: str, voice: str | None = None, rate: str = "+0%", pitch: str = "+0Hz") -> bytes:
-            return b"FAKE_AUDIO_BYTES"
+            return b"FAKE_AUDIO_BYTES_" + text.encode("utf-8")
 
-    from ankidraft.services.cards.tts_service import TTSService
+    from ankidraft.services.cards.tts_service import EdgeTTSProvider
 
-    monkeypatch.setattr(TTSService, "get_provider", lambda self, engine=None: FakeProvider())
+    monkeypatch.setattr(EdgeTTSProvider, "synthesize", FakeProvider.synthesize)
 
     note_ids = [audio_note_dataset["n1"].id, audio_note_dataset["n2"].id, audio_note_dataset["n3"].id]
     result = MCPToolRegistry.generate_cards_batch_audio(
@@ -378,9 +378,9 @@ def test_generate_cards_batch_audio_partial_failure(audio_note_dataset, monkeypa
         def synthesize(self, text: str, voice: str | None = None, rate: str = "+0%", pitch: str = "+0Hz") -> bytes:
             return b"FAKE_AUDIO"
 
-    from ankidraft.services.cards.tts_service import TTSService
+    from ankidraft.services.cards.tts_service import EdgeTTSProvider
 
-    monkeypatch.setattr(TTSService, "get_provider", lambda self, engine=None: FakeProvider())
+    monkeypatch.setattr(EdgeTTSProvider, "synthesize", FakeProvider.synthesize)
 
     # n1 existe, 999999 n'existe pas
     note_ids = [audio_note_dataset["n1"].id, 999999]
@@ -429,9 +429,9 @@ def test_generate_card_audio_audio_tag_format(audio_note_dataset, monkeypatch):
         def synthesize(self, text: str, voice: str | None = None, rate: str = "+0%", pitch: str = "+0Hz") -> bytes:
             return b"FAKE_AUDIO"
 
-    from ankidraft.services.cards.tts_service import TTSService
+    from ankidraft.services.cards.tts_service import EdgeTTSProvider
 
-    monkeypatch.setattr(TTSService, "get_provider", lambda self, engine=None: FakeProvider())
+    monkeypatch.setattr(EdgeTTSProvider, "synthesize", FakeProvider.synthesize)
 
     result = MCPToolRegistry.generate_card_audio(
         note_id=audio_note_dataset["n1"].id,
