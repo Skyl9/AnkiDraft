@@ -56,8 +56,12 @@ def ws_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     shutil.rmtree(root, ignore_errors=True)
 
 
-def test_initialize_workspace_creates_gitignore_agents_and_manifest(ws_root: Path) -> None:
+def test_initialize_workspace_creates_gitignore_agents_and_manifest(ws_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """L'initialisation déploie .gitignore, les fichiers maîtres et le manifeste atomique."""
+    inherited_repo = ws_root.parent / "inherited_repo"
+    monkeypatch.setenv("GIT_DIR", str(inherited_repo / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(inherited_repo))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(inherited_repo / ".git" / "index"))
     service = WorkspaceSyncService()
 
     report = service.initialize_workspace(ws_root)

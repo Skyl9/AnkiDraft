@@ -296,9 +296,26 @@ class WorkspaceSyncService:
         if git_path.is_symlink() or git_path.exists():
             return True
         try:
-            res = subprocess.run(["git", "init", "-b", "main"], cwd=target_dir, capture_output=True, text=True, check=False)  # nosec: B603, B607
+            git_env = os.environ.copy()
+            for variable in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+                git_env.pop(variable, None)
+            res = subprocess.run(
+                ["git", "init", "-b", "main"],
+                cwd=target_dir,
+                capture_output=True,
+                text=True,
+                check=False,
+                env=git_env,
+            )  # nosec: B603, B607
             if res.returncode != 0:
-                res = subprocess.run(["git", "init"], cwd=target_dir, capture_output=True, text=True, check=False)  # nosec: B603, B607
+                res = subprocess.run(
+                    ["git", "init"],
+                    cwd=target_dir,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    env=git_env,
+                )  # nosec: B603, B607
             if res.returncode:
                 logger.warning("Initialisation Git ignorée après un échec (code %s).", res.returncode)
             return res.returncode == 0
