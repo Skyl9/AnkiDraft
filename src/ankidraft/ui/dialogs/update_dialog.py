@@ -199,9 +199,16 @@ class UpdateDialog(QDialog):
         asset = find_asset_for_current_platform(self.update_info.assets)
 
         if not asset or "browser_download_url" not in asset:
-            logger.warning("Aucun asset direct trouvé. Redirection vers la page GitHub.")
-            self._on_web_clicked()
-            self.accept()
+            logger.info("Aucun artefact installable pour l'architecture courante dans la release %s.", self.update_info.version)
+            self.progress_container.setVisible(True)
+            self.progress_status_lbl.setText(
+                tr(
+                    "Aucun programme d'installation adapté à cette architecture n'est disponible. "
+                    "Consultez la page GitHub pour les archives portables."
+                )
+            )
+            self.progress_bar.setVisible(False)
+            self.action_btn.setEnabled(False)
             return
 
         download_url = str(asset["browser_download_url"])

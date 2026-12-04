@@ -131,20 +131,28 @@ def validate_update_file_confinement(update_file: Path) -> Path:
 
 
 def get_current_platform_asset_keywords() -> list[str]:
-    """Retourne les mots-clés de nom de fichier correspondant à la plateforme actuelle."""
+    """Retourne les suffixes d'artefacts installables pour le système et l'architecture courants."""
     system = platform.system().lower()
     machine = platform.machine().lower()
+    architecture = {
+        "amd64": "x64",
+        "x64": "x64",
+        "x86_64": "x64",
+        "arm64": "arm64",
+        "aarch64": "arm64",
+    }.get(machine)
 
-    if system == "darwin":
-        if "arm" in machine or "aarch" in machine:
-            return ["macos-arm64.dmg", "macos-arm64.zip", "macos.dmg", ".dmg", ".zip"]
-        return ["macos-x86_64.dmg", "macos.dmg", ".dmg", ".zip"]
+    if system == "darwin" and architecture == "arm64":
+        return ["-macos-arm64.dmg"]
 
-    if system == "windows":
-        return ["Setup-x64.exe", "-windows-x64.zip", ".exe", ".zip"]
+    if system == "windows" and architecture in {"x64", "arm64"}:
+        return [f"-setup-{architecture}.exe"]
 
-    # Linux
-    return ["-x86_64.AppImage", ".AppImage", "-linux-x86_64.tar.gz", ".tar.gz"]
+    if system == "linux" and architecture in {"x64", "arm64"}:
+        suffix = "x86_64" if architecture == "x64" else "aarch64"
+        return [f"-{suffix}.appimage"]
+
+    return []
 
 
 def find_asset_for_current_platform(assets: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -153,7 +161,7 @@ def find_asset_for_current_platform(assets: list[dict[str, Any]]) -> dict[str, A
     for kw in keywords:
         for asset in assets:
             name = str(asset.get("name", "")).lower()
-            if kw.lower() in name:
+            if name.endswith(kw.lower()):
                 return asset
     return None
 

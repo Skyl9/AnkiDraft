@@ -127,7 +127,7 @@ L&apos;accès simultané au même profil est formellement bloqué pour éviter t
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../services/auto_updater.py" line="+364"/>
+        <location filename="../../services/auto_updater.py" line="+372"/>
         <source>Les mises à jour de cette installation sont gérées par pacman.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1732,7 +1732,12 @@ Voulez-vous le dupliquer (Non) ou écraser sa configuration (Oui) ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+117"/>
+        <location line="+107"/>
+        <source>Aucun programme d&apos;installation adapté à cette architecture n&apos;est disponible. Consultez la page GitHub pour les archives portables.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <source>❌ URL invalide ou non sécurisée : %1
 Cliquez sur &apos;Lien web GitHub&apos; pour télécharger manuellement.</source>
         <translation type="unfinished"></translation>
@@ -24461,7 +24466,7 @@ Utilisez {{ text_source }}.</source>
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../../ui/dialogs/update_dialog.py" line="-200"/>
+        <location filename="../../ui/dialogs/update_dialog.py" line="-207"/>
         <source>Une nouvelle version optimisée d&apos;AnkiDraft est disponible au téléchargement.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -24486,7 +24491,7 @@ Utilisez {{ text_source }}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+58"/>
         <source>Téléchargement...</source>
         <translation type="unfinished"></translation>
     </message>

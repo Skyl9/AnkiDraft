@@ -3,9 +3,7 @@ import { getLatestRelease } from '../../lib/release';
 
 const release = await getLatestRelease();
 const versionTag = release.version === 'latest' ? '' : ` v${release.version}`;
-const macExt = `.${release.macos.name.split('.').pop() || 'dmg'}`;
-const winExt = `.${release.windows.name.split('.').pop() || 'zip'}`;
-const linExt = `.${release.linux.name.split('.').pop() || 'AppImage'}`;
+const releaseAssetsJson = JSON.stringify(release.assets);
 ---
 <!doctype html>
 <html lang="fr">
@@ -410,7 +408,7 @@ const linExt = `.${release.linux.name.split('.').pop() || 'AppImage'}`;
         </nav>
       </header>
 
-      <main>
+      <main data-release-assets={releaseAssetsJson}>
         <section class="hero">
           <h1>
             Passez vos heures à apprendre,
@@ -420,14 +418,16 @@ const linExt = `.${release.linux.name.split('.').pop() || 'AppImage'}`;
             <p>
               Déposez vos cours PDF, vos vidéos ou vos notes. AnkiDraft en extrait des flashcards claires, prêtes à être révisées dans Anki sur votre ordinateur et votre téléphone.
             </p>
-            <a id="primary-dl" class="btn-swiss" href={release.macos.url}>
+            <a id="primary-dl" class="btn-swiss" href={release.releaseUrl}>
               <span id="primary-dl-label">Télécharger AnkiDraft{versionTag}</span>
               <span>↓</span>
             </a>
             <div class="os-strip">
-              <a data-dl-os="macos" href={release.macos.url}>macOS ({macExt})</a>
-              <a data-dl-os="windows" href={release.windows.url}>Windows ({winExt})</a>
-              <a data-dl-os="linux" href={release.linux.url}>Linux ({linExt})</a>
+              <a data-release-asset="macos:arm64" href={release.assets.macos.arm64?.url ?? release.releaseUrl}>macOS · Apple Silicon</a>
+              <a data-release-asset="windows:x64" href={release.assets.windows.x64?.url ?? release.releaseUrl}>Windows · x64</a>
+              <a data-release-asset="windows:arm64" href={release.assets.windows.arm64?.url ?? release.releaseUrl}>Windows · ARM64</a>
+              <a data-release-asset="linux:x86_64" href={release.assets.linux.x86_64?.url ?? release.releaseUrl}>Linux · x86_64</a>
+              <a data-release-asset="linux:aarch64" href={release.assets.linux.aarch64?.url ?? release.releaseUrl}>Linux · ARM64</a>
               <a href="/fr/getting-started/quickstart/">Manuel →</a>
             </div>
           </div>
@@ -490,21 +490,11 @@ const linExt = `.${release.linux.name.split('.').pop() || 'AppImage'}`;
           <h2 class="index-title">Téléchargement gratuit · Fonctionne hors connexion</h2>
           <table class="dl-table">
             <tbody>
-              <tr>
-                <td class="os-name">macOS</td>
-                <td style="color: var(--muted);">macOS 13 ou supérieur (Apple Silicon) · Image disque .dmg</td>
-                <td class="dl-link"><a data-dl-table="macos" href={release.macos.url}>Télécharger{versionTag} →</a></td>
-              </tr>
-              <tr>
-                <td class="os-name">Windows</td>
-                <td style="color: var(--muted);">Windows 10 &amp; 11 (64-bit) · Installateur .exe ou archive portable .zip</td>
-                <td class="dl-link"><a data-dl-table="windows" href={release.windows.url}>Télécharger{versionTag} →</a></td>
-              </tr>
-              <tr>
-                <td class="os-name">Linux</td>
-                <td style="color: var(--muted);">Distribution x86_64 · Exécutable portable .AppImage</td>
-                <td class="dl-link"><a data-dl-table="linux" href={release.linux.url}>Télécharger{versionTag} →</a></td>
-              </tr>
+              <tr><td class="os-name">macOS</td><td>13 ou supérieur · Apple Silicon (ARM64)</td><td class="dl-link"><a data-release-asset="macos:arm64" href={release.assets.macos.arm64?.url ?? release.releaseUrl}>Télécharger{versionTag} →</a></td></tr>
+              <tr><td class="os-name">Windows</td><td>10 et 11 · x64</td><td class="dl-link"><a data-release-asset="windows:x64" href={release.assets.windows.x64?.url ?? release.releaseUrl}>Télécharger{versionTag} →</a></td></tr>
+              <tr><td class="os-name">Windows</td><td>11 · ARM64</td><td class="dl-link"><a data-release-asset="windows:arm64" href={release.assets.windows.arm64?.url ?? release.releaseUrl}>Télécharger{versionTag} →</a></td></tr>
+              <tr><td class="os-name">Linux</td><td>x86_64</td><td class="dl-link"><a data-release-asset="linux:x86_64" href={release.assets.linux.x86_64?.url ?? release.releaseUrl}>Télécharger{versionTag} →</a></td></tr>
+              <tr><td class="os-name">Linux ARM</td><td>aarch64 (ARM64)</td><td class="dl-link"><a data-release-asset="linux:aarch64" href={release.assets.linux.aarch64?.url ?? release.releaseUrl}>Télécharger{versionTag} →</a></td></tr>
             </tbody>
           </table>
         </section>
@@ -521,110 +511,12 @@ const linExt = `.${release.linux.name.split('.').pop() || 'AppImage'}`;
       </footer>
     </div>
 
-    <script
-      is:inline
-      define:vars={{
-        macosUrl: release.macos.url,
-        windowsUrl: release.windows.url,
-        linuxUrl: release.linux.url,
-        macosName: release.macos.name,
-        windowsName: release.windows.name,
-        linuxName: release.linux.name,
-        version: release.version,
-      }}
-    >
-      (function () {
-        var LATEST_API = 'https://api.github.com/repos/Skyl9/AnkiDraft/releases/latest';
-        var LATEST_BASE = 'https://github.com/Skyl9/AnkiDraft/releases/latest/download/';
-        var LATEST_PAGE = 'https://github.com/Skyl9/AnkiDraft/releases/latest';
-        var ua = navigator.userAgent || '';
-        var btn = document.getElementById('primary-dl');
-        var lbl = document.getElementById('primary-dl-label');
-
-        function pickAsset(assets, keywords, fallbackUrl, fallbackName) {
-          for (var i = 0; i < keywords.length; i++) {
-            var kw = keywords[i];
-            for (var j = 0; j < assets.length; j++) {
-              var a = assets[j];
-              var n = ((a && a.name) || '').toLowerCase();
-              if (!n || n.endsWith('.sha256') || n.endsWith('.sig') || n.endsWith('.txt')) continue;
-              if (n.indexOf(kw) !== -1) {
-                return { name: a.name, url: LATEST_BASE + encodeURIComponent(a.name) };
-              }
-            }
-          }
-          return { name: fallbackName, url: fallbackUrl || LATEST_PAGE };
-        }
-
-        function extLabel(name, fallbackExt) {
-          var idx = (name || '').lastIndexOf('.');
-          return idx !== -1 ? name.slice(idx) : fallbackExt;
-        }
-
-        function applyRelease(state) {
-          var vLabel = state.ver && state.ver !== 'latest' ? 'v' + state.ver : '';
-          var osStripNames = {
-            macos: 'macOS (' + extLabel(state.macos.name, '.dmg') + ')',
-            windows: 'Windows (' + extLabel(state.windows.name, '.zip') + ')',
-            linux: 'Linux (' + extLabel(state.linux.name, '.AppImage') + ')',
-          };
-
-          ['macos', 'windows', 'linux'].forEach(function (key) {
-            var info = state[key];
-            var stripEl = document.querySelector('[data-dl-os="' + key + '"]');
-            if (stripEl && info) {
-              stripEl.href = info.url;
-              stripEl.textContent = osStripNames[key];
-            }
-            var tableEl = document.querySelector('[data-dl-table="' + key + '"]');
-            if (tableEl && info) {
-              tableEl.href = info.url;
-              tableEl.textContent = vLabel ? 'Télécharger ' + vLabel + ' →' : 'Télécharger →';
-            }
-          });
-
-          if (!btn || !lbl) return;
-          var targetOs = 'macos';
-          var osDisplay = 'macOS';
-          if (/Win/i.test(ua)) {
-            targetOs = 'windows';
-            osDisplay = 'Windows';
-          } else if (/Linux/i.test(ua) && !/Android/i.test(ua)) {
-            targetOs = 'linux';
-            osDisplay = 'Linux';
-          }
-          btn.href = state[targetOs].url;
-          lbl.textContent = vLabel
-            ? 'Télécharger pour ' + osDisplay + ' (' + vLabel + ')'
-            : 'Télécharger pour ' + osDisplay;
-        }
-
-        var initial = {
-          ver: version,
-          macos: { name: macosName, url: macosUrl },
-          windows: { name: windowsName, url: windowsUrl },
-          linux: { name: linuxName, url: linuxUrl },
-        };
-        applyRelease(initial);
-
-        if (typeof fetch !== 'function') return;
-        fetch(LATEST_API, { headers: { Accept: 'application/vnd.github+json' } })
-          .then(function (r) {
-            return r.ok ? r.json() : null;
-          })
-          .then(function (data) {
-            if (!data) return;
-            var assets = Array.isArray(data.assets) ? data.assets : [];
-            var ver = (data.tag_name || '').replace(/^v/i, '') || version;
-            applyRelease({
-              ver: ver,
-              macos: pickAsset(assets, ['macos-arm64.dmg', '.dmg', 'macos-arm64.zip'], macosUrl, macosName),
-              windows: pickAsset(assets, ['setup-x64.exe', '.exe', 'windows-x64.zip'], windowsUrl, windowsName),
-              linux: pickAsset(assets, ['x86_64.appimage', '.appimage', 'linux-x86_64.tar.gz', '.tar.gz'], linuxUrl, linuxName),
-            });
-          })
-          .catch(function () {});
-      })();
+    <script>
+      import { initReleaseDownloads } from '../../lib/release-client';
+      const releaseData = document.querySelector<HTMLElement>('[data-release-assets]');
+      if (releaseData) {
+        initReleaseDownloads(JSON.parse(releaseData.dataset.releaseAssets || '{}'));
+      }
     </script>
   </body>
 </html>
