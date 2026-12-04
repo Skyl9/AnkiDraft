@@ -22,11 +22,29 @@ def test_release_lib_resolves_latest_github_assets_without_predefined_version() 
     assert "pyproject.toml" not in release_ts
     assert "'1.0.5'" not in release_ts
     assert "https://api.github.com/repos/${REPO}/releases/latest" in release_ts
-    assert "https://github.com/${REPO}/releases/latest/download" in release_ts
+    assert "https://github.com/${REPO}/releases/latest" in release_ts
     assert "data.assets" in release_ts
-    assert "AnkiForge-macos-arm64.dmg" in release_ts
-    assert "ankiforge-windows-x64.zip" in release_ts
-    assert "AnkiForge-x86_64.AppImage" in release_ts
+    assert "name.endsWith(suffix)" in release_ts
+    assert "-macos-arm64.dmg" in release_ts
+    assert "-setup-x64.exe" in release_ts
+    assert "-setup-arm64.exe" in release_ts
+    assert "-x86_64.appimage" in release_ts
+    assert "-aarch64.appimage" in release_ts
+    assert "-windows-x64.zip" in release_ts
+    assert "-windows-arm64.zip" in release_ts
+    assert "-linux-x86_64.tar.gz" in release_ts
+    assert "-linux-aarch64.tar.gz" in release_ts
+
+
+def test_release_client_uses_architecture_and_releases_page_on_unknown_or_api_failure() -> None:
+    client_ts = (WEBSITE_ROOT / "src" / "lib" / "release-client.ts").read_text(encoding="utf-8")
+
+    assert "normalizeArchitecture" in client_ts
+    assert "getHighEntropyValues" in client_ts
+    assert "assetUrl(assets, platform, architecture)" in client_ts
+    assert "updateLinks({ macos: {}, windows: {}, linux: {} }, RELEASE_PAGE_URL)" in client_ts
+    assert "button.href = RELEASE_PAGE_URL" in client_ts
+    assert ".catch(() =>" in client_ts
 
 
 @pytest.mark.parametrize("lang", ["fr", "en"])
@@ -35,12 +53,11 @@ def test_landing_pages_expose_dynamic_latest_release_hooks(lang: str) -> None:
     index_astro = (WEBSITE_ROOT / "src" / "pages" / lang / "index.astro").read_text(encoding="utf-8")
 
     assert 'id="primary-dl"' in index_astro
-    for os_key in ("macos", "windows", "linux"):
-        assert f'data-dl-os="{os_key}"' in index_astro
-        assert f'data-dl-table="{os_key}"' in index_astro
+    for architecture_key in ("macos:arm64", "windows:x64", "windows:arm64", "linux:x86_64", "linux:aarch64"):
+        assert f'data-release-asset="{architecture_key}"' in index_astro
 
-    assert "https://api.github.com/repos/Skyl9/AnkiDraft/releases/latest" in index_astro
-    assert "https://github.com/Skyl9/AnkiDraft/releases/latest/download/" in index_astro
+    assert "initReleaseDownloads" in index_astro
+    assert "release.releaseUrl" in index_astro
 
 
 @pytest.mark.parametrize("lang", ["fr", "en"])

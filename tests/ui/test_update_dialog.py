@@ -117,3 +117,26 @@ def test_update_dialog_download_failure_transition(qtbot: QtBot) -> None:
     assert "Échec de validation cryptographique" in dialog.progress_status_lbl.text()
     assert dialog.action_btn.text() == "Réessayer"
     assert dialog.action_btn.isEnabled() is True
+
+
+def test_update_dialog_explains_when_no_installable_asset_matches(qtbot: QtBot) -> None:
+    info = UpdateInfo(
+        version="0.3.0",
+        title="AnkiDraft 0.3.0",
+        release_notes="Notes",
+        html_url="https://github.com/Skyl9/AnkiDraft/releases/tag/v0.3.0",
+        published_at="2026-09-01T08:00:00Z",
+        assets=[{"name": "ankidraft-windows-arm64.zip", "browser_download_url": "https://github.com/Skyl9/AnkiDraft/download.zip"}],
+    )
+    dialog = UpdateDialog(info)
+    qtbot.addWidget(dialog)
+
+    with patch("ankidraft.services.auto_updater.platform.system", return_value="Linux"), patch(
+        "ankidraft.ui.dialogs.update_dialog.QDesktopServices.openUrl"
+    ) as open_url:
+        dialog._on_start_download()
+
+    assert not dialog.progress_container.isHidden()
+    assert "Aucun programme d'installation adapté" in dialog.progress_status_lbl.text()
+    assert not dialog.action_btn.isEnabled()
+    open_url.assert_not_called()

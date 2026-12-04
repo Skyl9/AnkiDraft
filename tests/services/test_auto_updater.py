@@ -15,6 +15,7 @@ from ankidraft.services.auto_updater import (
     apply_update_and_restart,
     find_asset_for_current_platform,
     find_manifest_assets,
+    get_current_platform_asset_keywords,
     is_standalone_app,
     validate_update_file_confinement,
 )
@@ -39,6 +40,62 @@ def test_find_asset_for_current_platform() -> None:
     asset = find_asset_for_current_platform(fake_assets)
     assert asset is not None
     assert "name" in asset
+
+
+@pytest.mark.parametrize(
+    ("system", "machine", "suffixes"),
+    [
+        ("Darwin", "arm64", ["-macos-arm64.dmg"]),
+        ("Windows", "AMD64", ["-setup-x64.exe"]),
+        ("Windows", "x64", ["-setup-x64.exe"]),
+        ("Windows", "x86_64", ["-setup-x64.exe"]),
+        ("Windows", "aarch64", ["-setup-arm64.exe"]),
+        ("Linux", "arm64", ["-aarch64.appimage"]),
+        ("Linux", "aarch64", ["-aarch64.appimage"]),
+    ],
+)
+def test_current_platform_suffixes_normalize_architecture(system: str, machine: str, suffixes: list[str]) -> None:
+    with (
+        patch("ankidraft.services.auto_updater.platform.system", return_value=system),
+        patch("ankidraft.services.auto_updater.platform.machine", return_value=machine),
+    ):
+        assert get_current_platform_asset_keywords() == suffixes
+
+
+@pytest.mark.parametrize(("system", "machine"), [("Windows", "mips"), ("FreeBSD", "x86_64")])
+def test_current_platform_suffixes_are_empty_for_unknown_targets(system: str, machine: str) -> None:
+    with (
+        patch("ankidraft.services.auto_updater.platform.system", return_value=system),
+        patch("ankidraft.services.auto_updater.platform.machine", return_value=machine),
+    ):
+        assert get_current_platform_asset_keywords() == []
+
+
+@pytest.mark.parametrize(
+    ("system", "machine", "wanted"),
+    [
+        ("Windows", "x86_64", "AnkiDraft-Setup-x64.exe"),
+        ("Windows", "aarch64", "AnkiDraft-Setup-arm64.exe"),
+        ("Linux", "x86_64", "AnkiForge-x86_64.AppImage"),
+        ("Linux", "aarch64", "AnkiDraft-aarch64.AppImage"),
+    ],
+)
+def test_find_asset_for_platform_ignores_asset_order_and_signatures(system: str, machine: str, wanted: str) -> None:
+    assets = [
+        {"name": "AnkiDraft-Setup-arm64.exe"},
+        {"name": "AnkiDraft-Setup-x64.exe.sha256"},
+        {"name": "checksums.txt.sig"},
+        {"name": "AnkiDraft-aarch64.AppImage"},
+        {"name": "AnkiForge-x86_64.AppImage"},
+        {"name": "AnkiDraft-Setup-x64.exe"},
+    ]
+    with (
+        patch("ankidraft.services.auto_updater.platform.system", return_value=system),
+        patch("ankidraft.services.auto_updater.platform.machine", return_value=machine),
+    ):
+        asset = find_asset_for_current_platform(assets)
+
+    assert asset == {"name": wanted}
 
 
 def test_validate_update_file_confinement_success(tmp_path: Path) -> None:

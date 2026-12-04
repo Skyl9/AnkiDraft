@@ -9,7 +9,8 @@
     "build": "node scripts/check-i18n-parity.mjs && node scripts/generate-llms-txt.mjs && astro build",
     "deploy": "wrangler deploy",
     "preview": "astro preview",
-    "check:i18n": "node scripts/check-i18n-parity.mjs"
+    "check:i18n": "node scripts/check-i18n-parity.mjs",
+    "test:release": "node scripts/test-release-assets.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.32.0",
@@ -17,6 +18,7 @@
     "sharp": "^0.33.5"
   },
   "devDependencies": {
+    "esbuild": "^0.27.7",
     "wrangler": "^4.14.0"
   }
 }
