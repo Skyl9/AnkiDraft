@@ -114,6 +114,56 @@ def test_pre_push_hook_passes_on_success(tmp_path: Path) -> None:
     assert proc.returncode == 0, f"Le hook doit autoriser le push (code 0) : {proc.stderr}"
 
 
+def test_pre_push_hook_exports_tree_for_current_head(tmp_path: Path) -> None:
+    """Le hook transmet l'arbre poussé à la porte uniquement pour HEAD."""
+    if not GITHOOKS_PRE_PUSH.is_file() or sys.platform == "win32":
+        pytest.skip("Test exécutable uniquement sur environnement POSIX avec hook présent")
+
+    fake_verify = tmp_path / "inspect_tree.sh"
+    fake_verify.write_text('#!/bin/sh\necho "PUSH_TREE=$ANKIFORGE_PUSH_TREE"\n', encoding="utf-8")
+    fake_verify.chmod(0o755)
+
+    env = dict(os.environ)
+    for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
+        env.pop(key, None)
+    env["ANKIFORGE_BYPASS_PRE_PUSH"] = "0"
+    env["ANKIFORGE_SKIP_VERIFY"] = "0"
+    env["ANKIFORGE_VERIFY_SCRIPT_OVERRIDE"] = str(fake_verify)
+    head = subprocess.run(
+        ["git", "--git-dir", str(REPO_ROOT / ".git"), "--work-tree", str(REPO_ROOT), "rev-parse", "HEAD"],
+        capture_output=True,
+        check=True,
+        text=True,
+    ).stdout.strip()
+    tree = subprocess.run(
+        [
+            "git",
+            "--git-dir",
+            str(REPO_ROOT / ".git"),
+            "--work-tree",
+            str(REPO_ROOT),
+            "rev-parse",
+            f"{head}^{{tree}}",
+        ],
+        capture_output=True,
+        check=True,
+        text=True,
+    ).stdout.strip()
+
+    proc = subprocess.run(
+        [str(GITHOOKS_PRE_PUSH)],
+        cwd=REPO_ROOT,
+        input=f"refs/heads/master {head} refs/heads/master {'0' * 40}\n",
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+
+    assert proc.returncode == 0
+    assert f"PUSH_TREE={tree}" in proc.stdout
+
+
 def test_verify_script_step_definitions() -> None:
     """Le script canonique doit définir les 8 étapes dans l'ordre strict requis avec timeouts."""
     from script.verify import CANONICAL_STEPS
@@ -340,6 +390,24 @@ def test_get_step_environment_preserves_existing(monkeypatch: pytest.MonkeyPatch
 
     env = get_step_environment()
     assert env["PYTHONFAULTHANDLER"] == "0", "La valeur existante ne doit pas être écrasée"
+
+
+def test_verify_reuses_matching_pytest_receipt(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """La porte saute uniquement pytest-fast quand le hook fournit un reçu valide."""
+    from script.verify import VerificationStep, run_verification
+
+    monkeypatch.setenv("ANKIFORGE_PUSH_TREE", "tree-hash")
+    monkeypatch.setattr("script.verify.environment_fingerprint", lambda: "runtime-hash")
+    monkeypatch.setattr("script.verify.has_valid_receipt", lambda root, tree, runtime: (tree, runtime) == ("tree-hash", "runtime-hash"))
+
+    def unexpected_test_run(*args: object, **kwargs: object) -> object:
+        pytest.fail("pytest-fast ne doit pas être relancé avec un reçu valide")
+
+    monkeypatch.setattr("script.verify.run_single_step", unexpected_test_run)
+    result = run_verification(steps=[VerificationStep(name="pytest-fast", command=["pytest"])])
+
+    assert result == 0
+    assert "Réutilise la suite complète réussie" in capsys.readouterr().out
 
 
 def test_filter_steps_only() -> None:

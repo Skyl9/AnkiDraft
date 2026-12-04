@@ -40,6 +40,11 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+if __package__:
+    from .pytest_run_receipt import environment_fingerprint, has_valid_receipt
+else:
+    from pytest_run_receipt import environment_fingerprint, has_valid_receipt
+
 logger = logging.getLogger("ankidraft.verify")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -645,6 +650,13 @@ def run_verification(
     for idx, step in enumerate(active_steps, start=1):
         if not quiet:
             print(f"[{idx}/{len(active_steps)}] {step.description} ({step.name})")
+
+        pushed_tree = os.environ.get("ANKIFORGE_PUSH_TREE", "") if step.name == "pytest-fast" else ""
+        if pushed_tree and has_valid_receipt(REPO_ROOT, pushed_tree, environment_fingerprint()):
+            if not quiet:
+                print(f"✅ [{step.name}] Réutilise la suite complète réussie pour l'arbre {pushed_tree[:12]}.")
+            results.append(StepResult(name=step.name, status="OK", return_code=0))
+            continue
 
         # Déterminer le timeout effectif pour cette étape
         step_timeout = timeout_override

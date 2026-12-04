@@ -17,7 +17,30 @@ fi
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$REPO_ROOT"
 
-# 3. Choix de la commande de vérification (surchargeable pour les tests d'intégration)
+# 3. Autoriser la réutilisation d'un reçu pytest uniquement si chaque ref poussée
+# désigne le même arbre que HEAD. Les pushs d'anciens commits ou d'autres branches
+# repassent toujours par la suite complète.
+unset ANKIFORGE_PUSH_TREE
+HEAD_TREE="$(git rev-parse --verify 'HEAD^{tree}' 2>/dev/null || true)"
+PUSH_TREE=""
+PUSH_REF_COUNT=0
+PUSH_REFS_MATCH_HEAD=1
+while IFS=' ' read -r local_ref local_sha remote_ref remote_sha; do
+    [[ -n "${local_ref:-}" ]] || continue
+    [[ "${local_sha:-}" =~ ^0+$ ]] && continue
+    PUSH_REF_COUNT=$((PUSH_REF_COUNT + 1))
+    local_tree="$(git rev-parse --verify "${local_sha}^{tree}" 2>/dev/null || true)"
+    if [ -z "$HEAD_TREE" ] || [ "$local_tree" != "$HEAD_TREE" ]; then
+        PUSH_REFS_MATCH_HEAD=0
+    fi
+    PUSH_TREE="$local_tree"
+done
+
+if [ "$PUSH_REF_COUNT" -gt 0 ] && [ "$PUSH_REFS_MATCH_HEAD" -eq 1 ]; then
+    export ANKIFORGE_PUSH_TREE="$PUSH_TREE"
+fi
+
+# 4. Choix de la commande de vérification (surchargeable pour les tests d'intégration)
 if [ -n "${ANKIFORGE_VERIFY_SCRIPT_OVERRIDE:-}" ]; then
     VERIFY_CMD=("$ANKIFORGE_VERIFY_SCRIPT_OVERRIDE")
 elif command -v uv >/dev/null 2>&1; then

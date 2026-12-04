@@ -458,14 +458,23 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
                 item.add_marker(unit_marker)
 
 
-def pytest_sessionfinish(session, exitstatus):
+def pytest_configure(config: pytest.Config) -> None:
+    """Prépare un reçu uniquement pour une suite complète avec LCOV séquentiel."""
+    from script.pytest_run_receipt import prepare_receipt_candidate
+
+    if "PYTEST_XDIST_WORKER" in os.environ:
+        return
+    candidate = prepare_receipt_candidate(config)
+    config._ankidraft_pytest_receipt_candidate = candidate
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     """Mémorise le véritable code de sortie de la session pytest pour pytest_unconfigure."""
     session.config._ankidraft_exitstatus = exitstatus
 
 
-def pytest_unconfigure(config):
+def pytest_unconfigure(config: pytest.Config) -> None:
     """S'assure d'une sortie propre sans crash C++ Chromium WebEngine en fin de tests."""
-    import os
     import sys
 
     # Ne jamais appeler os._exit dans les workers xdist, sinon xdist considère le worker comme crashé
@@ -475,4 +484,7 @@ def pytest_unconfigure(config):
     sys.stdout.flush()
     sys.stderr.flush()
     exit_code = getattr(config, "_ankidraft_exitstatus", 0)
+    from script.pytest_run_receipt import finalize_receipt_candidate
+
+    finalize_receipt_candidate(getattr(config, "_ankidraft_pytest_receipt_candidate", None), int(exit_code))
     os._exit(exit_code)
