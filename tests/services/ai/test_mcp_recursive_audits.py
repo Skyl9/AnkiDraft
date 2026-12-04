@@ -8,6 +8,7 @@ import pytest
 from ankidraft.database.models import CardModel, DeckModel, NoteModel, NoteTypeModel, NoteVersionModel
 from ankidraft.services.ai.mcp_server import mcp
 from ankidraft.services.ai.mcp_tool_registry import MCP_TOOLS, MCPToolRegistry
+from ankidraft.services.cards.image_occlusion_service import IOE_FIELDS
 
 pytestmark = pytest.mark.integration
 
@@ -101,6 +102,37 @@ def test_recursive_duplicates_beyond_legacy_limit() -> None:
     assert "2 ambiguïté(s) à reformuler" in report
     assert "0 notes examinées sur 0" in MCPToolRegistry.find_duplicate_cards(parent.name, recursive=False)
     assert "Erreur" in MCPToolRegistry.find_duplicate_cards("Introuvable")
+
+
+def test_duplicate_audit_uses_remarks_for_native_image_occlusion() -> None:
+    deck = DeckModel.create(name="Occlusions")
+    note_type = NoteTypeModel.create(name="Image Occlusion Enhanced", fields_schema=json.dumps(IOE_FIELDS))
+    notes = []
+    for identifier in ("occl_1730000000_abcdef_1", "occl_1730000001_123456_1"):
+        note = NoteModel.create(note_type=note_type)
+        note.add_version(
+            {
+                "id": identifier,
+                "Header": "Quelle structure est masquée ?",
+                "Image": '<img src="schema.png">',
+                "Question Mask": "<svg>question</svg>",
+                "Answer Mask": "<svg>answer</svg>",
+                "Original Mask": "<svg>original</svg>",
+                "Footer": "",
+                "Remarks": "Le noyau cellulaire.",
+                "Sources": "schema.png",
+                "Extra 1": "",
+                "Extra 2": "Mode: Hide One",
+            }
+        )
+        CardModel.create(deck=deck, note=note)
+        notes.append(note)
+
+    report = MCPToolRegistry.find_duplicate_cards(deck.name)
+
+    assert "2 notes examinées sur 2" in report
+    assert "1 paire(s) à fusionner" in report
+    assert f"Note #{notes[0].id} vs Note #{notes[1].id}" in report
 
 
 def test_recursive_scope_and_tool_schemas() -> None:

@@ -407,6 +407,7 @@ def _duplicate_faces(content: str, note_type: NoteTypeModel) -> tuple[str, str, 
     by_name = {key.strip().casefold(): value for key, value in text_fields.items()}
     answer = next((by_name[key] for key in _DUPLICATE_ANSWER_FIELDS if by_name.get(key)), "")
     if _is_image_occlusion_note(fields):
+        answer = answer or by_name.get("remarks", "")
         front = next((by_name[key] for key in ("recto", "front", "question", "header") if by_name.get(key)), "")
         return front, answer, _image_occlusion_group_id(fields)
     front = next((by_name[key] for key in _DUPLICATE_QUESTION_FIELDS if by_name.get(key)), "")
