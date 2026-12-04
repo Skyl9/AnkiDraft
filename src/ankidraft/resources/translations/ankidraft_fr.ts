@@ -1732,12 +1732,12 @@ Voulez-vous le dupliquer (Non) ou écraser sa configuration (Oui) ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+105"/>
         <source>Aucun programme d&apos;installation adapté à cette architecture n&apos;est disponible. Consultez la page GitHub pour les archives portables.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+14"/>
         <source>❌ URL invalide ou non sécurisée : %1
 Cliquez sur &apos;Lien web GitHub&apos; pour télécharger manuellement.</source>
         <translation type="unfinished"></translation>
@@ -24466,7 +24466,7 @@ Utilisez {{ text_source }}.</source>
 <context>
     <name>UpdateDialog</name>
     <message>
-        <location filename="../../ui/dialogs/update_dialog.py" line="-207"/>
+        <location filename="../../ui/dialogs/update_dialog.py" line="-202"/>
         <source>Une nouvelle version optimisée d&apos;AnkiDraft est disponible au téléchargement.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -24491,7 +24491,7 @@ Utilisez {{ text_source }}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+53"/>
         <source>Téléchargement...</source>
         <translation type="unfinished"></translation>
     </message>
