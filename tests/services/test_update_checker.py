@@ -4,6 +4,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 
 from ankidraft.services.update_checker import (
     SETTINGS_KEY_CACHED_METADATA,
@@ -160,6 +161,92 @@ def test_update_checker_uses_latest_stable_release() -> None:
 
     assert mock_get.call_args.args[0].endswith("/releases/latest")
     assert [info.version for info in received_updates] == ["1.1.5"]
+
+
+def test_update_checker_aggregates_stable_release_notes_since_installed_version() -> None:
+    """Les notes des releases comprises dans l'intervalle sont affichées une fois, dans l'ordre SemVer."""
+    worker = UpdateCheckerWorker(current_version="1.1.0", channel="stable", force=True)
+    target_response = MagicMock()
+    target_response.status_code = 200
+    target_response.json.return_value = {
+        "tag_name": "v1.4.0",
+        "name": "AnkiDraft 1.4.0",
+        "body": "Notes cible v1.4.0",
+        "assets": [],
+        "prerelease": False,
+        "draft": False,
+    }
+    releases_response = MagicMock()
+    releases_response.json.return_value = [
+        {
+            "tag_name": "v1.4.0",
+            "body": "## [1.4.0] - 2026-12-01\n\n### Ajouts\n- Note quatre",
+            "prerelease": False,
+            "draft": False,
+        },
+        {
+            "tag_name": "v1.2.0",
+            "body": "Notes historiques v1.2.0\n\n- Note deux",
+            "prerelease": False,
+            "draft": False,
+        },
+        {
+            "tag_name": "v1.1.0",
+            "body": "Release déjà installée",
+            "prerelease": False,
+            "draft": False,
+        },
+        {
+            "tag_name": "v1.3.0",
+            "body": "## [1.3.0] - 2026-11-01\n\n### Corrections\n- Note trois",
+            "prerelease": False,
+            "draft": False,
+        },
+        {
+            "tag_name": "v1.5.0",
+            "body": "Version postérieure à la cible",
+            "prerelease": False,
+            "draft": False,
+        },
+        {
+            "tag_name": "v1.4.1-rc.1",
+            "body": "Pré-release à ignorer",
+            "prerelease": True,
+            "draft": False,
+        },
+    ]
+    received_updates: list[UpdateInfo] = []
+    worker.signals.update_available.connect(received_updates.append)
+
+    with patch("requests.get", side_effect=[target_response, releases_response]):
+        worker.run()
+
+    assert len(received_updates) == 1
+    notes = received_updates[0].release_notes
+    assert notes == ("## v1.2.0\n\nNotes historiques v1.2.0\n\n- Note deux\n\n---\n\n## v1.3.0\n\n### Corrections\n- Note trois\n\n---\n\n## v1.4.0\n\n### Ajouts\n- Note quatre")
+
+
+def test_update_checker_keeps_target_release_notes_when_aggregation_fails() -> None:
+    """Une indisponibilité de la liste des releases conserve les notes de la release cible."""
+    worker = UpdateCheckerWorker(current_version="1.1.0", channel="stable", force=True)
+    target_response = MagicMock()
+    target_response.status_code = 200
+    target_response.json.return_value = {
+        "tag_name": "v1.4.0",
+        "name": "AnkiDraft 1.4.0",
+        "body": "Notes de la cible",
+        "assets": [],
+        "prerelease": False,
+        "draft": False,
+    }
+    received_updates: list[UpdateInfo] = []
+    worker.signals.update_available.connect(received_updates.append)
+
+    with patch("requests.get", side_effect=[target_response, requests.RequestException("indisponible")]):
+        worker.run()
+
+    assert len(received_updates) == 1
+    assert received_updates[0].release_notes == "Notes de la cible"
 
 
 def test_update_checker_api_returns_non_list_uses_tags_fallback() -> None:
