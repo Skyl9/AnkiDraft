@@ -26,6 +26,7 @@ env:
   QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu --disable-software-rasterizer --offscreen --disable-dev-shm-usage"
   ANKIDRAFT_MOCK_WEBENGINE: "1"
   ANKIFORGE_MOCK_WEBENGINE: "1"
+  ANKIFORGE_RUN_WEBENGINE_TESTS: "1"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   HOMEBREW_NO_AUTO_UPDATE: "1"
   HOMEBREW_NO_ENV_HINTS: "1"

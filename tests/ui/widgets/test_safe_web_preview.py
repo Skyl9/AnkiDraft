@@ -1,5 +1,6 @@
 """Tests unitaires pour SafeWebEngineView, SafeWebEnginePage et AnkiForgeWebProfile."""
 
+import os
 import sys
 
 import pytest
@@ -62,6 +63,10 @@ def test_safe_web_engine_page_security_and_actions(qtbot: QtBot) -> None:
 
 
 @LINUX_QTWEBENGINE_UNSTABLE
+@pytest.mark.skipif(
+    os.environ.get("ANKIFORGE_RUN_WEBENGINE_TESTS") != "1",
+    reason="Le démarrage du moteur Chromium nécessite une autorisation IPC native.",
+)
 def test_safe_web_engine_view_lifecycle_and_dom_recycling(qtbot: QtBot) -> None:
     view = SafeWebEngineView()
     qtbot.addWidget(view)

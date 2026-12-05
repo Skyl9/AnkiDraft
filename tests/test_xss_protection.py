@@ -6,6 +6,7 @@ et l'interception silencieuse des boîtes alert(), confirm() et prompt().
 
 from __future__ import annotations
 
+import os
 import sys
 from typing import Any
 
@@ -81,6 +82,10 @@ def test_safe_web_engine_page_dialog_interception(qtbot: Any) -> None:
 
 
 @LINUX_QTWEBENGINE_UNSTABLE
+@pytest.mark.skipif(
+    os.environ.get("ANKIFORGE_RUN_WEBENGINE_TESTS") != "1",
+    reason="Le démarrage du moteur Chromium nécessite une autorisation IPC native.",
+)
 def test_safe_web_engine_view_uses_safe_page(qtbot: Any) -> None:
     """Vérifie que SafeWebEngineView instancie bien une SafeWebEnginePage."""
     view = SafeWebEngineView()
