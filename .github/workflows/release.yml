@@ -34,7 +34,7 @@ env:
   QTWEBENGINE_DISABLE_SANDBOX: "1"
   ANKIDRAFT_MOCK_WEBENGINE: "1"
   ANKIFORGE_MOCK_WEBENGINE: "1"
-  ACTIONS_RUNNER_FORCE_NODE24: "true"
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   HOMEBREW_NO_AUTO_UPDATE: "1"
   HOMEBREW_NO_ENV_HINTS: "1"
 
@@ -59,7 +59,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Determine Build Version
         id: version_step
@@ -126,7 +126,7 @@ jobs:
           brew install ccache || true
 
       - name: Cache Nuitka & C Compiler Cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cache/Nuitka
@@ -141,7 +141,7 @@ jobs:
             nuitka-${{ matrix.os }}-
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
@@ -270,7 +270,7 @@ jobs:
         shell: pwsh
 
       - name: Upload Release Assets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: release-${{ matrix.os_name }}
           path: |
@@ -294,10 +294,10 @@ jobs:
         run: pacman -Syu --noconfirm --needed base-devel licenses gnupg git shadow
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Download Linux bundle
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           name: release-linux
           path: dist_prod
@@ -375,7 +375,7 @@ jobs:
           (cd "$output_dir" && sha256sum *.pkg.tar.zst *.pkg.tar.zst.sig ankidraft-arch-signing-key.asc > arch_checksums.sha256)
 
       - name: Upload signed Arch package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: release-arch
           path: arch-release/*
@@ -388,10 +388,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Download all build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           path: release-assets
           merge-multiple: true
@@ -407,7 +407,7 @@ jobs:
           echo '```' >> $GITHUB_STEP_SUMMARY
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
           version: "latest"
