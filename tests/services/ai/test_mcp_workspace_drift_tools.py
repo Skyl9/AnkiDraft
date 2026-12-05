@@ -9,7 +9,10 @@ from __future__ import annotations
 import asyncio
 import json
 import shutil
+import threading
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -256,6 +259,68 @@ def test_reentrant_lock_serializes_writes(ws_root: Path) -> None:
     service.initialize_workspace(ws_root, force=True)
     assert (ws_root / "AGENT.md").is_file()
     assert (ws_root / ".agents/mcp-catalog.md").is_file()
+
+
+def test_workspace_lock_preserves_concurrent_manifest_updates(ws_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Deux instances relisent le manifeste sous verrou et conservent leurs bases respectives."""
+    service_a = WorkspaceSyncService(active_profile="profil_a")
+    service_b = WorkspaceSyncService(active_profile="profil_b")
+    service_a._try_init_git = lambda _target: False
+    service_a.initialize_workspace(ws_root)
+
+    first_replace_started = threading.Event()
+    release_first_replace = threading.Event()
+    second_lock_acquired = threading.Event()
+    original_replace = WorkspaceSyncService._replace_manifest_if_unchanged
+    original_lock_b = service_b._workspace_lock
+    replace_count = 0
+    replace_count_lock = threading.Lock()
+    errors: list[BaseException] = []
+
+    def pause_first_replace(path: Path, previous: bytes, updated: dict[str, Any]) -> None:
+        nonlocal replace_count
+        with replace_count_lock:
+            replace_count += 1
+            is_first_replace = replace_count == 1
+        if is_first_replace:
+            first_replace_started.set()
+            if not release_first_replace.wait(timeout=5):
+                raise TimeoutError("La première mise à jour du manifeste n'a pas été libérée.")
+        original_replace(path, previous, updated)
+
+    @contextmanager
+    def observe_second_lock(root: Path) -> Iterator[None]:
+        with original_lock_b(root):
+            second_lock_acquired.set()
+            yield
+
+    monkeypatch.setattr(WorkspaceSyncService, "_replace_manifest_if_unchanged", staticmethod(pause_first_replace))
+    monkeypatch.setattr(service_b, "_workspace_lock", observe_second_lock)
+
+    def add_base(service: WorkspaceSyncService, relative: str, digest: str) -> None:
+        try:
+            with service._workspace_lock(ws_root):
+                service._record_initial_file_bases(ws_root, service.active_profile, {relative: digest})
+        except BaseException as exc:
+            errors.append(exc)
+
+    first = threading.Thread(target=add_base, args=(service_a, "profiles/a.md", "hash-a"))
+    second = threading.Thread(target=add_base, args=(service_b, "profiles/b.md", "hash-b"))
+    first.start()
+    assert first_replace_started.wait(timeout=5)
+    second.start()
+    try:
+        assert not second_lock_acquired.wait(timeout=0.2)
+    finally:
+        release_first_replace.set()
+    first.join(timeout=5)
+    second.join(timeout=5)
+
+    assert not first.is_alive() and not second.is_alive()
+    assert errors == []
+    manifest = json.loads((ws_root / ".agents/.ankidraft-sync.json").read_text(encoding="utf-8"))
+    assert manifest["file_bases"]["profiles/a.md"]["sha256"] == "hash-a"
+    assert manifest["file_bases"]["profiles/b.md"]["sha256"] == "hash-b"
 
 
 def test_fastmcp_audit_workspace_drift_returns_json_report(ws_root: Path) -> None:
