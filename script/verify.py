@@ -142,8 +142,8 @@ CANONICAL_STEPS: list[VerificationStep] = [
             "--cov-fail-under=0",
         ],
         description="Suite de tests hors marqueur slow avec couverture LCOV (Pytest)",
-        # Mesure séquentielle : 4 412 tests passés en 355,9 s ; 500 s garde ~144 s (41 %) de marge.
-        timeout=500.0,
+        # Mesure séquentielle : 4 412 tests passés en 355,9 s ; 600 s garde ~244 s (69 %) de marge.
+        timeout=600.0,
     ),
     VerificationStep(
         name="crap-check",

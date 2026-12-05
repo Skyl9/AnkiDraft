@@ -197,6 +197,9 @@ def test_verify_script_step_definitions() -> None:
         assert step.name == expected_name
         assert step.command == expected_cmd
 
+    pytest_fast = next(step for step in CANONICAL_STEPS if step.name == "pytest-fast")
+    assert pytest_fast.timeout == 600.0
+
 
 def test_verify_steps_have_timeouts() -> None:
     """Toutes les étapes canoniques doivent définir un timeout positif."""
