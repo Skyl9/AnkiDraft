@@ -69,6 +69,10 @@ def test_full_coverage_run_is_cacheable_only_without_selection_filters() -> None
 
     assert is_full_coverage_run(config)
 
+    option.cov_report = {"lcov": r"coverage\lcov.info"}
+    assert is_full_coverage_run(config)
+    option.cov_report = {"lcov": "coverage/lcov.info"}
+
     default_config = SimpleNamespace(args=[], option=option, getini=lambda _: ["tests"])
     assert is_full_coverage_run(default_config)
 

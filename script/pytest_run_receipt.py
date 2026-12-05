@@ -174,7 +174,11 @@ def is_full_coverage_run(config: Any) -> bool:
     option = config.option
     if getattr(option, "cov_source", None) != ["ankidraft"]:
         return False
-    if getattr(option, "cov_report", None) != {"lcov": str(LCOV_RELATIVE_PATH)}:
+    cov_report = getattr(option, "cov_report", None)
+    if not isinstance(cov_report, dict) or cov_report.keys() != {"lcov"}:
+        return False
+    report_path = str(cov_report["lcov"]).replace("\\", "/")
+    if report_path != LCOV_RELATIVE_PATH.as_posix():
         return False
     return getattr(option, "cov_fail_under", None) == 0
 
