@@ -168,3 +168,29 @@ class TestBuildConfiguration:
 
         packaged = tmp_path / "bundle/ankidraft/services/ai/templates/workspace/.agents/skills/general/example/SKILL.md.j2"
         assert packaged.read_text(encoding="utf-8") == "portable skill"
+
+    def test_macos_templates_are_copied_to_resources_not_nuitka_macos_directory(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        from script import build_standalone
+        from script.build_standalone import build_nuitka_command, load_config
+
+        config = load_config()
+        template_source = PROJECT_ROOT / "src/ankidraft/services/ai/templates"
+        command = build_nuitka_command(config, target_os="darwin", jobs=1)
+        assert f"--include-data-dir={template_source}=ankidraft/services/ai/templates" not in command
+
+        synthetic_root = tmp_path / "project"
+        templates = synthetic_root / "src/ankidraft/services/ai/templates"
+        (templates / "workspace/.agents/skills/general").mkdir(parents=True)
+        (templates / "workspace/.agents/skills/general/SKILL.md.j2").write_text("workspace template", encoding="utf-8")
+        (templates / "agent_guide.j2").write_text("guide template", encoding="utf-8")
+        (synthetic_root / "src/ressources").mkdir(parents=True)
+        (synthetic_root / "src/ankidraft/resources").mkdir(parents=True)
+        (synthetic_root / "website/src/content/docs").mkdir(parents=True)
+        monkeypatch.setattr(build_standalone, "PROJECT_ROOT", synthetic_root)
+
+        bundle = tmp_path / "AnkiDraft.app"
+        build_standalone.copy_app_resources_to_bundle(bundle, "darwin")
+
+        resource_templates = bundle / "Contents/Resources/ankidraft/services/ai/templates"
+        assert (resource_templates / "agent_guide.j2").read_text(encoding="utf-8") == "guide template"
+        assert (resource_templates / "workspace/.agents/skills/general/SKILL.md.j2").read_text(encoding="utf-8") == "workspace template"

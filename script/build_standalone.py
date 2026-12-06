@@ -137,10 +137,14 @@ def build_nuitka_command(config: dict[str, Any], target_os: str, jobs: int, vers
     for source, target in common.get("include_data_files", {}).items():
         cmd.append(f"--include-data-files={source}={target}")
 
-    # Les gabarits de workspace sont chargés à l'exécution par FileSystemLoader.
-    for source, target in common.get("include_data_dirs", {}).items():
-        source_path = PROJECT_ROOT / source
-        cmd.append(f"--include-data-dir={source_path}={target}")
+    # Les données des bundles macOS sont copiées après Nuitka dans
+    # Contents/Resources. Une destination relative à la racine Nuitka serait
+    # résolue sous Contents/MacOS, où elle peut entrer en collision avec
+    # l'exécutable du bundle.
+    if target_os != "darwin":
+        for source, target in common.get("include_data_dirs", {}).items():
+            source_path = PROJECT_ROOT / source
+            cmd.append(f"--include-data-dir={source_path}={target}")
 
     # 6. Drapeaux no-deployment
     for nd in common.get("no_deployment_flags", []):
@@ -246,8 +250,17 @@ def copy_app_resources_to_bundle(dist_dir: Path, target_os: str) -> None:
         for target_parts in targets:
             shutil.copytree(source_dir, base_dir.joinpath(*target_parts), dirs_exist_ok=True)
 
-    workspace_templates = PROJECT_ROOT / "src" / "ankidraft" / "services" / "ai" / "templates" / "workspace"
-    if workspace_templates.is_dir():
+    templates_dir = PROJECT_ROOT / "src" / "ankidraft" / "services" / "ai" / "templates"
+    if target_os == "darwin" and templates_dir.is_dir():
+        shutil.copytree(
+            templates_dir,
+            base_dir / "ankidraft" / "services" / "ai" / "templates",
+            dirs_exist_ok=True,
+        )
+    else:
+        workspace_templates = templates_dir / "workspace"
+        if not workspace_templates.is_dir():
+            return
         shutil.copytree(
             workspace_templates,
             base_dir / "ankidraft" / "services" / "ai" / "templates" / "workspace",
