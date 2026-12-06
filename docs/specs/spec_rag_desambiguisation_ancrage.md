@@ -1,6 +1,6 @@
 # Spécification — Désambiguïsation des titres répétés et correction d’ancrage
 
-**Référence ticket :** `ankiforge_obsidian/Tickets/ticket-actif/RAG - Desambiguiser les titres repetes et corriger un ancrage.md`
+**Référence ticket parent :** `ankiforge_obsidian/Tickets/Archives/RAG - Desambiguiser les titres repetes et corriger un ancrage.md`
 
 **Priorité :** P1
 
