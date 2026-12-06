@@ -231,6 +231,12 @@ Consulter le fichier de la compétence qui correspond à la tâche. Chaque fichi
 - `.agents/skills/writing-for-agents/SKILL.md`
 - `.agents/skills/to-questionnaire/SKILL.md`
 - `.agents/skills/setup-forge-workflow/SKILL.md`
+
+### 5. Opérations GitHub & Livraison (GitHub CLI)
+
+- `.agents/skills/github-ci-actions/SKILL.md`
+- `.agents/skills/github-release-ops/SKILL.md`
+- `.agents/skills/github-repo-collab/SKILL.md`
 <!-- CANONICAL:END:catalogue_skills -->
 
 ## Documentation References
