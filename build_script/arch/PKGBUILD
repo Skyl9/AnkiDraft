@@ -6,8 +6,50 @@ pkgdesc='AI-assisted flashcard creation IDE for Anki'
 arch=('x86_64')
 url='https://ankidraft.app/'
 license=('GPL-3.0-or-later')
-# Provisional: confirm with ELF inspection and GUI launch on Arch before distribution.
-depends=('glibc' 'gcc-libs' 'libxkbcommon-x11' 'xcb-util-cursor' 'nss' 'mesa' 'libpulse')
+# Dépendances runtime ELF vérifiées sur le bundle Nuitka Linux (Qt6, QtWebEngine, X11/XCB, Wayland, audio).
+depends=(
+    'glibc'
+    'gcc-libs'
+    'zlib'
+    'zstd'
+    'expat'
+    'brotli'
+    'krb5'
+    'systemd-libs'
+    'glib2'
+    'dbus'
+    'fontconfig'
+    'freetype2'
+    'libglvnd'
+    'libdrm'
+    'mesa'
+    'nss'
+    'nspr'
+    'libpulse'
+    'alsa-lib'
+    'libx11'
+    'libxcb'
+    'libxcomposite'
+    'libxdamage'
+    'libxext'
+    'libxfixes'
+    'libxrandr'
+    'libxtst'
+    'libxkbcommon'
+    'libxkbcommon-x11'
+    'libxkbfile'
+    'xcb-util'
+    'xcb-util-cursor'
+    'xcb-util-wm'
+    'xcb-util-image'
+    'xcb-util-keysyms'
+    'xcb-util-renderutil'
+    'wayland'
+)
+optdepends=(
+    'gtk3: intégration du thème GTK sous GNOME/XFCE'
+    'libcups: prise en charge de l’impression'
+)
 source=('AnkiDraft.dist.tar.gz' 'LICENSE.md' 'GPL-3.0.txt' 'PHOSPHOR-ICONS-LICENSE' 'ankidraft.svg' 'ankidraft.png')
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
 

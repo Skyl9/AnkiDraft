@@ -194,3 +194,40 @@ class TestBuildConfiguration:
         resource_templates = bundle / "Contents/Resources/ankidraft/services/ai/templates"
         assert (resource_templates / "agent_guide.j2").read_text(encoding="utf-8") == "guide template"
         assert (resource_templates / "workspace/.agents/skills/general/SKILL.md.j2").read_text(encoding="utf-8") == "workspace template"
+
+    def test_arch_pkgbuild_declares_required_qt_and_webengine_runtime_dependencies(self) -> None:
+        """Vérifie que build_script/arch/PKGBUILD inclut les bibliothèques ELF requises par Qt6 et QtWebEngine."""
+        pkgbuild_path = PROJECT_ROOT / "build_script" / "arch" / "PKGBUILD"
+        assert pkgbuild_path.exists(), f"PKGBUILD introuvable : {pkgbuild_path}"
+
+        content = pkgbuild_path.read_text(encoding="utf-8")
+        required_packages = (
+            "glibc",
+            "gcc-libs",
+            "fontconfig",
+            "freetype2",
+            "dbus",
+            "glib2",
+            "libglvnd",
+            "mesa",
+            "nss",
+            "nspr",
+            "libpulse",
+            "alsa-lib",
+            "libx11",
+            "libxcb",
+            "libxcomposite",
+            "libxdamage",
+            "libxrandr",
+            "libxtst",
+            "libxkbcommon-x11",
+            "libxkbfile",
+            "xcb-util-cursor",
+            "xcb-util-wm",
+            "xcb-util-image",
+            "xcb-util-keysyms",
+            "xcb-util-renderutil",
+            "wayland",
+        )
+        for pkg in required_packages:
+            assert f"'{pkg}'" in content, f"Le paquet Arch '{pkg}' doit être déclaré dans build_script/arch/PKGBUILD"
