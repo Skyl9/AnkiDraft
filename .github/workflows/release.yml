@@ -381,10 +381,78 @@ jobs:
           path: arch-release/*
           if-no-files-found: error
 
+  # ── 1c. Installation réelle du paquet signé dans un Arch propre ──
+  arch-package-smoke:
+    name: 🧪 Installation pacman du paquet Arch
+    needs: arch-package
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Prepare Arch package tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "x86_64"
+          pacman -Syu --noconfirm --needed gnupg shadow
+
+      - name: Download signed Arch package
+        uses: actions/download-artifact@v5
+        with:
+          name: release-arch
+          path: arch-release
+
+      - name: Install, smoke-test, and remove with pacman
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(arch-release/ankidraft-*.pkg.tar.zst)
+          if [[ "${#packages[@]}" -ne 1 ]]; then
+            echo "::error::Un seul paquet Arch signé est attendu."
+            exit 1
+          fi
+          package="${packages[0]}"
+          public_key=arch-release/ankidraft-arch-signing-key.asc
+          test -s "$package.sig"
+          test -s "$public_key"
+
+          pacman-key --init
+          pacman-key --populate archlinux
+          fingerprint="$(gpg --show-keys --with-colons "$public_key" | awk -F: '$1 == "fpr" { print $10; exit }')"
+          if [[ -z "$fingerprint" ]]; then
+            echo "::error::La clé publique Arch ne contient aucune empreinte."
+            exit 1
+          fi
+          pacman-key --add "$public_key"
+          pacman-key --lsign-key "$fingerprint"
+          sed -i '/^\[options\]/a LocalFileSigLevel = Required TrustedOnly' /etc/pacman.conf
+
+          pacman -U --noconfirm "$package"
+          pacman -Q ankidraft
+          pacman -Qo /usr/bin/ankidraft | grep -F ' is owned by ankidraft '
+          test -f /usr/lib/ankidraft/.pacman-managed
+
+          useradd --create-home --shell /bin/bash ankidraft-smoke
+          smoke_home="$(getent passwd ankidraft-smoke | cut -d: -f6)"
+          profile_dir="$smoke_home/.ankidraft/profiles/ci-smoke"
+          install -d -o ankidraft-smoke -g ankidraft-smoke "$profile_dir"
+          printf 'profile-survives-pacman-removal\n' > "$profile_dir/sentinel"
+          chown ankidraft-smoke:ankidraft-smoke "$profile_dir/sentinel"
+          runuser -u ankidraft-smoke -- env HOME="$smoke_home" /usr/bin/ankidraft --smoke-test
+
+          pacman -R --noconfirm ankidraft
+          if pacman -Q ankidraft; then
+            echo "::error::Le paquet Arch est encore installé après pacman -R."
+            exit 1
+          fi
+          test ! -e /usr/bin/ankidraft
+          grep -Fxq 'profile-survives-pacman-removal' "$profile_dir/sentinel"
+
   # ── 2. Publication Automatique de la GitHub Release ──
   publish:
     name: 🚀 Publish GitHub Release & Cryptographic Attestations
-    needs: [build, arch-package]
+    needs: [build, arch-package, arch-package-smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
