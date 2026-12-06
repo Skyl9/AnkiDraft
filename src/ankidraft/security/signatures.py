@@ -23,6 +23,8 @@ TRUSTED_PUBLIC_KEYS: tuple[str, ...] = (
     "2b9c99be006295b2b9ac8349dfb7fb66d01063b918335d1b9d0981bf800dd081",
     # Clé officielle active de signature AnkiForge Release & Nightly (2026+)
     "04e2b926e7bb5069118799aa85744ad4c6c5c691e018d6feee984d4d8aa2057a",
+    # Clé officielle AnkiDraft Release (2026-12+)
+    "29c03be1a73cbfd1cb980d3ec8da699d48b552dec2c2c57816cb2fdf07c08aaf",
 )
 
 CHUNK_SIZE = 65536  # 64 Ko par lecture pour le calcul de hash en streaming
