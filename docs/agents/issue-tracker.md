@@ -1,6 +1,6 @@
 # Issue tracker: Obsidian Kanban
 
-Issues et specs de ce repo vivent dans le vault Obsidian `ankiforge_obsidian/` du repository Git (`Skyl9/AnkiForge`). `gh`, `.scratch/` et GitLab **ne sont pas** utilisés.
+Issues et specs internes de ce repo vivent dans le vault Obsidian `ankiforge_obsidian/` du repository Git (`Skyl9/AnkiDraft`). Pour le backlog interne, `gh`, `.scratch/` et GitLab **ne sont pas** utilisés. Les GitHub Issues via `gh` (`github-repo-collab`) sont strictement réservées aux retours externes et publics, sans dupliquer les tickets Obsidian.
 
 > **Important (Séparation des Rôles & Anti-Boucle) :**
 > - **Obsidian = Issue Tracker / Todo List uniquement** : Géré via le skill `.agents/skills/obsidian-vault/SKILL.md`.

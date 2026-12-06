@@ -495,3 +495,12 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 - **Voix de repli locale** : voix disponible sur la machine pour poursuivre une synthèse dans la langue demandée après un échec du moteur vocal. Le bilan du lot signale le changement de voix et les cartes dont l’audio reste à générer.
 - **Notes de version cumulées** : nouveautés et corrections livrées après la version installée, jusqu’à la version proposée incluse.
   _Avoid_ : historique des modifications du profil
+
+## Opérations GitHub & Livraison Continue (GitHub CLI)
+
+- **Retour externe GitHub (GitHub Issue externe)** : signalement ou demande publique ouverte sur le dépôt distant `Skyl9/AnkiDraft`, distincte du backlog interne géré exclusivement dans le vault Obsidian (`ankiforge_obsidian/`).
+  _Avoid_ : ticket interne GitHub, doublon Obsidian-GitHub, backlog miroir
+- **Checklist bloquante pré-release** : ensemble de contrôles locaux et distants exigés avant le déclenchement d'une release multi-OS (`release.yml`), vérifiant l'alignement de `pyproject.toml`, du tag `vX.Y.Z`, de `CHANGELOG.md` (`## [Unreleased]`) et du statut CI vert sur `master`.
+  _Avoid_ : tag à l'aveugle, publication sans changelog, release non vérifiée
+- **Mode Zero-Secret-Echo** : politique d'administration du dépôt GitHub interdisant toute lecture, journalisation ou affichage en clair des valeurs de secrets Actions, et imposant une confirmation explicite avec diff avant/après pour toute mutation de configuration distante.
+  _Avoid_ : dump de secret, écriture silencieuse de variable, administration sans revue
