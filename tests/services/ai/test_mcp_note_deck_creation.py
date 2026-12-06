@@ -101,6 +101,7 @@ def test_create_deck_and_list_decks(sample_setup):
         )
         data_create = json.loads(_extract_text(res_create))
         assert data_create["status"] == "success"
+        assert data_create["outcome"] == "created"
         assert data_create["deck_name"] == "Sciences::Physique::Quantique"
         assert data_create["is_new"] is True
 
@@ -121,6 +122,7 @@ def test_create_deck_and_list_decks(sample_setup):
         )
         data_dup = json.loads(_extract_text(res_dup))
         assert data_dup["status"] == "success"
+        assert data_dup["outcome"] == "already_exists"
         assert data_dup["is_new"] is False
         assert data_dup["deck_id"] == p_leaf.id
 
@@ -129,6 +131,36 @@ def test_create_deck_and_list_decks(sample_setup):
         data_filter = json.loads(_extract_text(res_filter))
         assert len(data_filter["decks"]) == 1
         assert data_filter["decks"][0]["name"] == "Sciences::Physique::Quantique"
+
+    asyncio.run(_run())
+
+
+def test_create_deck_can_require_staging_without_bundle(sample_setup):
+    """Le client peut demander le Garde-Fou même sans bundle ouvert."""
+
+    async def _run() -> None:
+        result = await mcp.call_tool("create_deck", {"deck_name": "Paquet protégé", "require_staging": True})
+        data = json.loads(_extract_text(result))
+
+        assert data["outcome"] == "staged"
+        assert data["status"] == "staged"
+        assert data["bundle_id"] is None
+        assert data["step_order"] is None
+        assert data["bundle_status"] is None
+        patch = StagedPatchRegistry.get_patch(data["patch_id"])
+        assert patch is not None
+        assert DeckModel.get_or_none(DeckModel.name == "Paquet protégé") is None
+
+        retry = await mcp.call_tool("create_deck", {"deck_name": "Langues", "require_staging": True})
+        existing = json.loads(_extract_text(retry))
+        assert existing["outcome"] == "already_exists"
+        assert existing["patch_id"] is None
+
+        invalid_result = await mcp.call_tool("create_deck", {"deck_name": "   ", "require_staging": True})
+        invalid = json.loads(_extract_text(invalid_result))
+        assert invalid["status"] == "error"
+        assert "outcome" not in invalid
+        assert "patch_id" not in invalid
 
     asyncio.run(_run())
 
@@ -196,6 +228,8 @@ def test_create_note_validation_errors(sample_setup):
         data3 = json.loads(_extract_text(res3))
         assert data3["status"] == "error"
         assert "vide" in data3["message"].lower()
+        assert "outcome" not in data3
+        assert "patch_id" not in data3
 
     asyncio.run(_run())
 
@@ -219,6 +253,10 @@ def test_create_note_success_flow_and_two_phase_commit(sample_setup):
         )
         data_stage = json.loads(_extract_text(res_stage))
         assert data_stage["status"] == "staged"
+        assert data_stage["outcome"] == "staged"
+        assert data_stage["bundle_id"] is None
+        assert data_stage["step_order"] is None
+        assert data_stage["bundle_status"] is None
         patch_id = data_stage["patch_id"]
         assert patch_id.startswith("patch_")
 

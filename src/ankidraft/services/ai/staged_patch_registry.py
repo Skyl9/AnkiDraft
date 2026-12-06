@@ -264,6 +264,18 @@ class StagedPatchRegistry:
         """Récupère un patch par son identifiant unique."""
         return StagedPatchModel.get_or_none(StagedPatchModel.patch_id == patch_id.strip())
 
+    @staticmethod
+    def staged_result_metadata(patch: StagedPatchModel) -> dict[str, Any]:
+        """Construit les métadonnées de succès sans confondre patch et bundle."""
+        bundle = patch.bundle
+        return {
+            "outcome": "staged",
+            "patch_id": patch.patch_id,
+            "bundle_id": bundle.bundle_id if bundle else None,
+            "step_order": patch.step_order if bundle else None,
+            "bundle_status": bundle.status if bundle else None,
+        }
+
     @classmethod
     def list_pending(cls) -> list[StagedPatchModel]:
         """Liste les patchs encore en attente de validation humaine, du plus ancien au plus récent.

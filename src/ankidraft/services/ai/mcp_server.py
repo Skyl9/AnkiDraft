@@ -492,7 +492,7 @@ def abort_staged_bundle(bundle_id: str) -> str:
 
 @mcp.tool()
 def get_staged_pending_operations(bundle_id: str = "") -> str:
-    """Consulte les bundles et propositions d'opérations en attente de validation humaine avec l'état virtuel de l'overlay."""
+    """Consulte les bundles; par identifiant, retourne aussi les étapes et l'état terminal éventuel."""
     try:
         from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
 
@@ -644,8 +644,12 @@ def list_decks(filter: str = "") -> str:
 
 
 @mcp.tool()
-def create_deck(deck_name: str, description: str = "") -> str:
-    """Crée un paquet et toute son arborescence hiérarchique ('Parent::Enfant') en écriture directe et idempotente."""
+def create_deck(deck_name: str, description: str = "", require_staging: bool = False) -> str:
+    """Crée un paquet hiérarchique directement par défaut, ou le soumet au Garde-Fou avec require_staging.
+
+    Dans un bundle building, tout nouveau paquet est ajouté comme étape. Hors bundle,
+    require_staging=True crée un patch autonome. Un paquet existant reste inchangé.
+    """
     try:
         from ankidraft.database.models import DeckModel
         from ankidraft.repositories.deck_repository import DeckRepository
@@ -659,9 +663,27 @@ def create_deck(deck_name: str, description: str = "") -> str:
         existing = DeckModel.get_or_none(DeckModel.name == dk_clean)
         is_new = existing is None
 
+        if existing is not None:
+            return json.dumps(
+                {
+                    "status": "success",
+                    "outcome": "already_exists",
+                    "patch_id": None,
+                    "bundle_id": None,
+                    "step_order": None,
+                    "bundle_status": None,
+                    "deck_id": existing.id,
+                    "deck_name": existing.name,
+                    "is_new": False,
+                    "message": f"Paquet '{existing.name}' existant récupéré sans modification.",
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+
         # Si un bundle est actif et que le paquet est nouveau, enregistrer l'étape staged dans le bundle
         bundle_id = StagedPatchRegistry.get_active_bundle_id()
-        if bundle_id and is_new:
+        if bundle_id or require_staging:
             patch = StagedPatchRegistry.create_patch(
                 patch_type="deck_create",
                 diff_payload={
@@ -672,18 +694,17 @@ def create_deck(deck_name: str, description: str = "") -> str:
                 },
                 bundle_id=bundle_id,
             )
-            return json.dumps(
-                {
-                    "status": "staged",
-                    "patch_id": patch.patch_id,
-                    "bundle_id": bundle_id,
-                    "step_order": patch.step_order,
-                    "deck_name": dk_clean,
-                    "message": f"Création du paquet '{dk_clean}' enregistrée comme étape {patch.step_order} du bundle {bundle_id}.",
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
+            result = {
+                "status": "staged",
+                "deck_name": dk_clean,
+                "message": (
+                    f"Création du paquet '{dk_clean}' enregistrée comme étape {patch.step_order} du bundle {patch.bundle.bundle_id}."
+                    if patch.bundle
+                    else f"Création du paquet '{dk_clean}' soumise au Garde-Fou."
+                ),
+            }
+            result.update(StagedPatchRegistry.staged_result_metadata(patch))
+            return json.dumps(result, ensure_ascii=False, indent=2)
 
         repo = DeckRepository()
         deck = repo.get_or_create_deck_hierarchical(dk_clean, description=description.strip())
@@ -703,6 +724,11 @@ def create_deck(deck_name: str, description: str = "") -> str:
         return json.dumps(
             {
                 "status": "success",
+                "outcome": "created",
+                "patch_id": None,
+                "bundle_id": None,
+                "step_order": None,
+                "bundle_status": None,
                 "deck_id": deck.id,
                 "deck_name": deck.name,
                 "is_new": is_new,
@@ -840,7 +866,7 @@ def create_note(
     deck_name: str,
     tags: str = "",
 ) -> str:
-    """Propose la création d'une nouvelle note via un StagedPatch (Two-Phase Commit). Rejette strictement les paquets inexistants."""
+    """Propose une note au Garde-Fou et retourne outcome, patch_id et métadonnées éventuelles du bundle."""
     try:
         from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
 
@@ -884,7 +910,7 @@ def create_note(
         return json.dumps(
             {
                 "status": "staged",
-                "patch_id": patch.patch_id,
+                **StagedPatchRegistry.staged_result_metadata(patch),
                 "note_type": nt.name,
                 "deck": deck.name,
                 "fields": sanitized_fields,

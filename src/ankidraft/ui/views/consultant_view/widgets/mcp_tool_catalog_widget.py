@@ -253,6 +253,7 @@ TOOL_SAFEGUARDS_MAP: dict[str, list[str] | Callable[[], list[str]]] = {
     ],
     "create_note": [
         "Two-Phase Commit obligatoire : génère une proposition (StagedPatch note_create) soumise à validation humaine.",
+        "Une proposition réussie expose outcome=staged, patch_id et les métadonnées du bundle si elle y est rattachée.",
         "Contrôle d'anti-hallucination : le paquet cible (deck_name) doit impérativement exister dans la base.",
         "Détection préventive des doublons : avertit sans bloquer si une carte similaire existe déjà.",
     ],
@@ -364,7 +365,10 @@ TOOL_SAFEGUARDS_MAP: dict[str, list[str] | Callable[[], list[str]]] = {
         "Écriture atomique du manifeste via un fichier ``.tmp`` puis ``replace()``.",
     ],
     "create_deck": [
-        "Écriture directe et idempotente : crée le paquet et toute son arborescence hiérarchique Parent::Enfant.",
+        "Par défaut, crée directement le paquet hiérarchique si aucun bundle n'est ouvert.",
+        "Dans un bundle building, un nouveau paquet est ajouté comme étape soumise au Garde-Fou.",
+        "require_staging=true impose le Garde-Fou hors bundle; un paquet existant est retourné sans mutation.",
+        "Les erreurs ne créent aucun patch et ne portent pas outcome=staged.",
     ],
     "begin_staged_bundle": [
         "Session transactionnelle groupée : initialise le contexte virtuel Staged Overlay pour résolution intra-bloc.",

@@ -816,7 +816,7 @@ class MCPToolRegistry:
 
             staged_payload = {
                 "status": "staged_diff",
-                "patch_id": patch.patch_id,
+                **StagedPatchRegistry.staged_result_metadata(patch),
                 "type": "card",
                 "note_id": note.id,
                 "model_name": model_name,

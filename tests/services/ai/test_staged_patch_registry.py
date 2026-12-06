@@ -525,6 +525,10 @@ def test_propose_card_refactor_and_apply_preserves_unmentioned_fields(sample_dat
     )
     proposal = json.loads(proposal_json)
     assert proposal.get("status") == "staged_diff"
+    assert proposal.get("outcome") == "staged"
+    assert proposal.get("bundle_id") is None
+    assert proposal.get("step_order") is None
+    assert proposal.get("bundle_status") is None
     patch_id = proposal["patch_id"]
 
     # Le dictionnaire 'modified' doit contenir l'état complet après fusion
@@ -547,6 +551,27 @@ def test_propose_card_refactor_and_apply_preserves_unmentioned_fields(sample_dat
     assert content["Japonais"] == "日本語"
     assert content["Francais"] == "Japonais"
     assert content["Kanji"] == "日本"
+
+
+def test_propose_card_refactor_returns_bundle_metadata(sample_data):
+    """Le résultat historique staged_diff expose aussi le bundle de la proposition."""
+    from ankidraft.services.ai.mcp_tool_registry import MCPToolRegistry
+
+    bundle_id = StagedPatchRegistry.begin_bundle("Refactorisation contrôlée")
+    proposal = json.loads(
+        MCPToolRegistry.propose_card_refactor(
+            note_id=sample_data["note"].id,
+            new_fields_json=json.dumps({"Back": "Paris"}),
+            explanation="Correction factuelle",
+        )
+    )
+
+    assert proposal["status"] == "staged_diff"
+    assert proposal["outcome"] == "staged"
+    assert proposal["bundle_id"] == bundle_id
+    assert proposal["step_order"] == 1
+    assert proposal["bundle_status"] == "building"
+    assert StagedPatchRegistry.abort_bundle(bundle_id, reason="Fin du test")
 
 
 def test_apply_staged_patch_defensive_merge_preserves_unmentioned_fields(sample_data):

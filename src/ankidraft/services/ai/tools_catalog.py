@@ -47,7 +47,7 @@ TOOLS_CATALOG: list[ToolSpec] = [
     ToolSpec(
         key="propose_card_refactor",
         label="Refactorisation de Carte (Diff)",
-        description="Propose une reformulation de carte avec aperçu Diff comparatif pour validation humaine.",
+        description="Propose une reformulation de carte; outcome=staged et patch_id identifient la proposition enregistrée.",
         category="Audit & Qualité",
         color="#ef4444",
     ),
@@ -99,6 +99,13 @@ TOOLS_CATALOG: list[ToolSpec] = [
         key="get_deck_stats",
         label="Statistiques SRS du Paquet",
         description="Statistiques détaillées : total de cartes, cartes à réviser, difficultés et taux d'oubli.",
+        category="SRS & Collection",
+        color="#10b981",
+    ),
+    ToolSpec(
+        key="create_deck",
+        label="Création de Paquet",
+        description=("Crée le paquet directement par défaut; dans un bundle building, il est staged. require_staging=true impose le Garde-Fou hors bundle. Un paquet existant reste inchangé."),
         category="SRS & Collection",
         color="#10b981",
     ),

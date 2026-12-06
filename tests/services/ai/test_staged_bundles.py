@@ -128,6 +128,28 @@ def test_abort_bundle_cleans_up(test_setup):
     assert patch.status == "aborted"
 
 
+def test_bundle_lookup_reports_terminal_and_patch_statuses_separately(test_setup):
+    """La consultation par identifiant conserve les métadonnées après annulation."""
+
+    async def _run() -> None:
+        bundle_id = StagedPatchRegistry.begin_bundle("Bundle terminé")
+        patch = StagedPatchRegistry.create_patch(
+            patch_type="deck_create",
+            diff_payload={"deck_name": "Paquet annulé"},
+        )
+        assert StagedPatchRegistry.abort_bundle(bundle_id, reason="Interruption client")
+
+        result = await mcp.call_tool("get_staged_pending_operations", {"bundle_id": bundle_id})
+        data = json.loads(_extract_text(result))
+        assert data["bundle"]["status"] == "aborted"
+        assert len(data["steps"]) == 1
+        assert data["steps"][0]["patch_id"] == patch.patch_id
+        assert data["steps"][0]["step_order"] == 1
+        assert data["steps"][0]["status"] == "aborted"
+
+    asyncio.run(_run())
+
+
 def test_fail_fast_reject_cascade(test_setup):
     """Vérifie la règle d'arrêt en cascade (Fail-Fast Reject) sur refus d'une étape."""
     bundle_id = StagedPatchRegistry.begin_bundle(title="Bundle Multi-Étapes")
@@ -269,6 +291,17 @@ def test_mcp_fastmcp_bundle_endpoints(test_setup):
         assert data_deck["status"] == "staged"
         assert data_deck["deck_name"] == "Physique::Optique"
         assert data_deck["step_order"] == 1
+        assert data_deck["outcome"] == "staged"
+        assert data_deck["bundle_id"] == bundle_id
+        assert data_deck["bundle_status"] == "building"
+
+        # Le client reprend après interruption en relisant l'étape enregistrée.
+        res_interrupted = await mcp.call_tool("get_staged_pending_operations", {"bundle_id": bundle_id})
+        data_interrupted = json.loads(_extract_text(res_interrupted))
+        assert data_interrupted["bundle"]["status"] == "building"
+        assert len(data_interrupted["steps"]) == 1
+        assert data_interrupted["steps"][0]["patch_id"] == data_deck["patch_id"]
+        assert data_interrupted["steps"][0]["step_order"] == 1
 
         # 3. create_note ciblant ce deck virtuel (contrôle d'hallucination satisfait par l'overlay)
         res_note = await mcp.call_tool(
@@ -282,18 +315,29 @@ def test_mcp_fastmcp_bundle_endpoints(test_setup):
         data_note = json.loads(_extract_text(res_note))
         assert data_note["status"] == "staged"
         assert data_note["deck"] == "Physique::Optique"
+        assert data_note["outcome"] == "staged"
+        assert data_note["bundle_id"] == bundle_id
+        assert data_note["step_order"] == 2
+        assert data_note["bundle_status"] == "building"
 
         # 4. get_staged_pending_operations
         res_ops = await mcp.call_tool("get_staged_pending_operations", {"bundle_id": bundle_id})
         data_ops = json.loads(_extract_text(res_ops))
         assert data_ops["status"] == "success"
         assert len(data_ops["steps"]) == 2
+        assert [step["patch_id"] for step in data_ops["steps"]] == [data_deck["patch_id"], data_note["patch_id"]]
+        assert [step["step_order"] for step in data_ops["steps"]] == [1, 2]
 
         # 5. commit_staged_bundle
         res_commit = await mcp.call_tool("commit_staged_bundle", {"bundle_id": bundle_id})
         data_commit = json.loads(_extract_text(res_commit))
         assert data_commit["status"] == "staged"
         assert data_commit["total_steps"] == 2
+
+        resumed = await mcp.call_tool("get_staged_pending_operations", {"bundle_id": bundle_id})
+        data_resumed = json.loads(_extract_text(resumed))
+        assert data_resumed["bundle"]["status"] == "pending"
+        assert len(data_resumed["steps"]) == 2
 
     asyncio.run(_run())
 
