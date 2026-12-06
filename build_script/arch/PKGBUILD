@@ -6,6 +6,7 @@ pkgdesc='AI-assisted flashcard creation IDE for Anki'
 arch=('x86_64')
 url='https://ankidraft.app/'
 license=('GPL-3.0-or-later')
+options=('!strip' '!debug')
 # Dépendances runtime ELF vérifiées sur le bundle Nuitka Linux (Qt6, QtWebEngine, X11/XCB, Wayland, audio).
 depends=(
     'glibc'

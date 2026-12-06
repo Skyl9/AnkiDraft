@@ -201,6 +201,7 @@ class TestBuildConfiguration:
         assert pkgbuild_path.exists(), f"PKGBUILD introuvable : {pkgbuild_path}"
 
         content = pkgbuild_path.read_text(encoding="utf-8")
+        assert "options=('!strip' '!debug')" in content, "PKGBUILD doit désactiver strip et -debug pour un bundle Nuitka précompilé"
         required_packages = (
             "glibc",
             "gcc-libs",
