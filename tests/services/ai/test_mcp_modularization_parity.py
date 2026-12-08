@@ -40,6 +40,18 @@ def test_mcp_events_and_common_import_without_server() -> None:
     assert completed.returncode == 0, completed.stderr
 
 
+def test_registry_inherits_card_domain_mixins() -> None:
+    from ankidraft.services.ai.mcp_tools.cards_audit import CardsAuditMixin
+    from ankidraft.services.ai.mcp_tools.cards_creation import CardsCreationMixin
+    from ankidraft.services.ai.mcp_tools.cards_proposals import CardsProposalsMixin
+    from ankidraft.services.ai.mcp_tools.cards_query import CardsQueryMixin
+
+    assert issubclass(MCPToolRegistry, CardsAuditMixin)
+    assert issubclass(MCPToolRegistry, CardsQueryMixin)
+    assert issubclass(MCPToolRegistry, CardsProposalsMixin)
+    assert issubclass(MCPToolRegistry, CardsCreationMixin)
+
+
 def test_register_all_endpoints_is_idempotent_for_each_server() -> None:
     server = MCPServer("MCP parity probe")
 
@@ -56,3 +68,45 @@ def test_register_all_endpoints_is_idempotent_for_each_server() -> None:
     assert [resource.uri for resource in server._resource_manager.list_resources()] == [resource.uri for resource in mcp._resource_manager.list_resources()]
     assert [template.uri_template for template in server._resource_manager.list_templates()] == [template.uri_template for template in mcp._resource_manager.list_templates()]
     assert [prompt.name for prompt in server._prompt_manager.list_prompts()] == [prompt.name for prompt in mcp._prompt_manager.list_prompts()]
+
+
+def test_cards_endpoint_module_declares_and_registers_its_24_tools() -> None:
+    from ankidraft.services.ai.mcp_endpoints.cards_endpoints import (
+        CARD_ENDPOINTS,
+        register_cards_endpoints,
+    )
+
+    server = MCPServer("MCP cards endpoints probe")
+    register_cards_endpoints(server)
+    register_cards_endpoints(server)
+
+    tools = server._tool_manager.list_tools()
+    expected_names = {
+        "audit_deck_wozniak",
+        "audit_card_wozniak",
+        "find_duplicate_cards",
+        "check_card_exists",
+        "find_cards_by_content",
+        "propose_card_refactor",
+        "propose_cards_batch_refactor",
+        "propose_card_split",
+        "propose_card_deletion",
+        "propose_batch_card_deletion",
+        "get_deck_stats",
+        "get_collection_panorama_360",
+        "inspect_deck_deep_scan",
+        "diagnose_deck_weaknesses",
+        "refactor_cards_by_criteria",
+        "get_note_full_profile_360",
+        "get_cards_by_deck_or_tag",
+        "get_notes_by_model",
+        "create_note",
+        "create_notes_batch",
+        "set_card_flag",
+        "get_flagged_cards",
+        "suspend_card",
+        "unsuspend_card",
+    }
+    assert len(CARD_ENDPOINTS) == len(tools) == 24
+    assert set(CARD_ENDPOINTS) == {tool.name for tool in tools} == expected_names
+    assert all(tool.fn.__module__.endswith("mcp_endpoints.cards_endpoints") for tool in tools)

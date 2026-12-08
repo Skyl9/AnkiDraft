@@ -3,17 +3,42 @@
 import hashlib
 import json
 import logging
-from collections import namedtuple
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 
 from jinja2 import FileSystemLoader
 from jinja2.sandbox import SandboxedEnvironment
 from mcp.server.mcpserver import MCPServer
-from pydantic import Field
 
-from ankidraft.database.models import LLMConfigModel, NoteModel, NoteTypeModel, NoteVersionModel, db
+from ankidraft.database.models import LLMConfigModel, db
+from ankidraft.services.ai.mcp_endpoints import cards_endpoints as _cards_endpoints
 from ankidraft.services.ai.mcp_endpoints import register_all_endpoints, register_endpoint_group
+from ankidraft.services.ai.mcp_endpoints.cards_endpoints import (
+    audit_card_wozniak,
+    audit_deck_wozniak,
+    check_card_exists,
+    create_note,
+    create_notes_batch,
+    diagnose_deck_weaknesses,
+    find_cards_by_content,
+    find_duplicate_cards,
+    get_cards_by_deck_or_tag,
+    get_collection_panorama_360,
+    get_deck_stats,
+    get_flagged_cards,
+    get_note_full_profile_360,
+    get_notes_by_model,
+    inspect_deck_deep_scan,
+    propose_batch_card_deletion,
+    propose_card_deletion,
+    propose_card_refactor,
+    propose_card_split,
+    propose_cards_batch_refactor,
+    refactor_cards_by_criteria,
+    set_card_flag,
+    suspend_card,
+    unsuspend_card,
+)
 from ankidraft.services.ai.mcp_events import (
     _MUTATION_DOMAIN_BY_TYPE,  # noqa: F401
     DEFAULT_MCP_MUTATION_DOMAIN,
@@ -31,29 +56,55 @@ from ankidraft.services.ai.mcp_events import (
     unregister_staged_patch_listener,
 )
 from ankidraft.services.ai.mcp_tool_registry import MCPToolRegistry
+from ankidraft.services.ai.mcp_tools.cards_creation import (
+    VirtualDeck,  # noqa: F401
+    _check_first_field_duplicate,  # noqa: F401
+    _validate_note_creation_data,  # noqa: F401
+)
 from ankidraft.services.ai.mcp_tracker import get_mcp_activity_tracker
 from ankidraft.services.ai.rag_service import RAGService
-from ankidraft.services.cards.note_manager import NoteManager
 from ankidraft.utils.jinja_sandbox import create_prompt_environment
-from ankidraft.utils.tags import split_tag_tokens
 
 __all__ = [
     "DEFAULT_MCP_MUTATION_DOMAIN",
     "MCP_MUTATION_DOMAINS",
+    "audit_card_wozniak",
+    "audit_deck_wozniak",
+    "check_card_exists",
+    "create_note",
+    "create_notes_batch",
+    "diagnose_deck_weaknesses",
+    "find_cards_by_content",
+    "find_duplicate_cards",
+    "get_cards_by_deck_or_tag",
+    "get_collection_panorama_360",
+    "get_deck_stats",
+    "get_flagged_cards",
+    "get_note_full_profile_360",
+    "get_notes_by_model",
+    "inspect_deck_deep_scan",
     "mcp",
     "normalize_mutation_type",
+    "propose_batch_card_deletion",
+    "propose_card_deletion",
+    "propose_card_refactor",
+    "propose_card_split",
+    "propose_cards_batch_refactor",
+    "refactor_cards_by_criteria",
     "register_mutation_listener",
     "register_staged_bundle_listener",
     "register_staged_patch_listener",
     "resolve_mcp_mutation_domain",
     "run_server",
+    "set_card_flag",
+    "suspend_card",
     "unregister_mutation_listener",
     "unregister_staged_bundle_listener",
     "unregister_staged_patch_listener",
+    "unsuspend_card",
 ]
 
 logger = logging.getLogger(__name__)
-VirtualDeck = namedtuple("VirtualDeck", ["id", "name"])
 
 # Environnement Jinja2 sandboxé (partagé) pour l'interpolation des prompts.
 _PROMPT_ENV = create_prompt_environment()
@@ -90,70 +141,6 @@ _GUIDE_VERSION_HASH: str = _compute_guide_version_hash()
 
 mcp = MCPServer("AnkiDraft")
 get_mcp_activity_tracker().attach_to_server(mcp)
-
-
-@mcp.tool()
-def audit_deck_wozniak(deck_name: str, recursive: bool = True) -> str:
-    """Effectue un audit de qualité Wozniak complet sur un paquet (20 règles de formulation, atomicité, redondance)."""
-    return MCPToolRegistry.audit_deck_wozniak(deck_name, recursive=recursive)
-
-
-@mcp.tool()
-def audit_card_wozniak(note_id: int) -> str:
-    """Analyse chirurgicale d'une carte spécifique au regard des 20 règles de Piotr Wozniak."""
-    return MCPToolRegistry.audit_card_wozniak(note_id)
-
-
-@mcp.tool()
-def find_duplicate_cards(deck_name: str = "", threshold: float = 0.75, recursive: bool = True) -> str:
-    """Recherche les doublons et les ambiguïtés dans le périmètre et indique le nombre de notes examinées."""
-    return MCPToolRegistry.find_duplicate_cards(deck_name, threshold, recursive=recursive)
-
-
-@mcp.tool()
-def check_card_exists(query: str, deck_name: str = "", threshold: float = 0.8) -> str:
-    """Vérifie avant création si une note active a un recto similaire et renvoie un verdict JSON.
-
-    Args:
-        query: Question ou texte principal de la carte candidate.
-        deck_name: Nom exact du paquet. Vide pour chercher dans toute la collection.
-        threshold: Seuil de similarité requis, borné entre 0.1 et 1.0.
-    """
-    return MCPToolRegistry.check_card_exists(query, deck_name, threshold)
-
-
-@mcp.tool()
-def propose_card_refactor(note_id: int, new_fields_json: str, explanation: str = "") -> str:
-    """Propose une modification de carte avec Diff pour validation humaine (Garde-Fou)."""
-    return MCPToolRegistry.propose_card_refactor(note_id, new_fields_json, explanation)
-
-
-@mcp.tool()
-def propose_cards_batch_refactor(refactors_json: str, title: str = "", reason: str = "") -> str:
-    """Garde-fou : Propose la refactorisation atomique d'un lot de cartes sous forme de Staged Bundle multi-étapes.
-
-    Plafond dur de sécurité : maximum 100 cartes et 32 000 caractères par appel (bornes cumulatives).
-    Recommandation : fractionner en sous-lots de 5 à 8 cartes (≈ 8 000 caractères) sur un Staged Bundle ouvert.
-    """
-    return MCPToolRegistry.propose_cards_batch_refactor(refactors_json=refactors_json, title=title, reason=reason)
-
-
-@mcp.tool()
-def propose_card_split(note_id: int, new_cards_json: str, explanation: str = "") -> str:
-    """Propose de scinder une carte dense en N cartes atomiques avec Diff comparatif pour validation humaine."""
-    return MCPToolRegistry.propose_card_split(note_id, new_cards_json, explanation)
-
-
-@mcp.tool()
-def propose_card_deletion(note_id: int, reason: str = "") -> str:
-    """Garde-fou : Propose la suppression définitive d'une note et de ses cartes filles sous Two-Phase Commit."""
-    return MCPToolRegistry.propose_card_deletion(note_id=note_id, reason=reason)
-
-
-@mcp.tool()
-def propose_batch_card_deletion(note_ids_json: str, reason: str = "") -> str:
-    """Garde-fou : Propose la suppression groupée d'un lot de notes sous Two-Phase Commit (format JSON)."""
-    return MCPToolRegistry.propose_batch_card_deletion(note_ids_json=note_ids_json, reason=reason)
 
 
 @mcp.tool()
@@ -321,33 +308,9 @@ def propose_css_tune(
 
 
 @mcp.tool()
-def get_collection_panorama_360() -> str:
-    """Fournit une vision panoramique 360° de la collection (paquets, cartes, sangsues, santé globale)."""
-    return MCPToolRegistry.get_collection_panorama_360()
-
-
-@mcp.tool()
-def inspect_deck_deep_scan(deck_name: str, recursive: bool = True, leech_limit: Annotated[int, Field(ge=0)] = 5) -> str:
-    """Effectue une analyse approfondie d'un paquet spécifique (distribution des intervalles, top cartes sangsues)."""
-    return MCPToolRegistry.inspect_deck_deep_scan(deck_name, recursive=recursive, leech_limit=leech_limit)
-
-
-@mcp.tool()
-def diagnose_deck_weaknesses(deck_name: str, recursive: bool = True) -> str:
-    """Effectue un diagnostic chirurgical approfondi d'un paquet (sangsues, surcharge de texte, clozes excessives, Wozniak)."""
-    return MCPToolRegistry.diagnose_deck_weaknesses(deck_name, recursive=recursive)
-
-
-@mcp.tool()
 def list_card_models_manifest() -> str:
     """Dresse la cartographie complète des modèles de notes (champs requis, templates HTML Recto/Verso, CSS effectif, volumétrie)."""
     return MCPToolRegistry.list_card_models_manifest()
-
-
-@mcp.tool()
-def refactor_cards_by_criteria(query: str, instruction: str = "") -> str:
-    """Extrait un échantillon condensé de cartes selon un critère ('deck:Nom', 'tag:Nom', 'sangsues', 'verbeux') pour émettre des StagedPatches."""
-    return MCPToolRegistry.refactor_cards_by_criteria(query, instruction)
 
 
 @mcp.tool()
@@ -357,563 +320,27 @@ def search_knowledge_context(query: str, max_chunks: int = 5) -> str:
 
 
 @mcp.tool()
-def get_note_full_profile_360(note_id: int) -> str:
-    """Génère le profil complet 360° d'une note (cartes, historique Time Machine, stats SRS, tags)."""
-    return MCPToolRegistry.get_note_full_profile_360(note_id)
-
-
-@mcp.tool()
 def query_peewee(sql_query: str, limit: int = 50, offset: int = 0) -> str:
     """Exécute une requête SQL en lecture seule sur la base de données SQLite avec pagination."""
     return MCPToolRegistry.query_peewee(sql_query, limit=limit, offset=offset)
 
 
 @mcp.tool()
-def get_deck_stats(deck_name: str, recursive: bool = True) -> str:
-    """Récupère les statistiques détaillées d'un paquet Anki (nombre total de cartes, révisions et difficultés)."""
-    return MCPToolRegistry.get_deck_stats(deck_name, recursive=recursive)
-
-
-@mcp.tool()
-def get_cards_by_deck_or_tag(
-    deck_name: str = "",
-    tag: str = "",
-    limit: int = 20,
-    offset: int = 0,
-    note_type_name: str = "",
-    recursive: bool = True,
-    include_subdecks: bool | None = None,
-) -> str:
-    """Récupère une liste de cartes filtrée par nom de paquet (avec sous-paquets optionnels), tag ou type de note avec pagination.
-
-    Args:
-        recursive: Inclure les sous-paquets (nom canonique, défaut True). Alias déprécié: include_subdecks.
-        include_subdecks: [Déprécié] Utilisez `recursive` à la place.
-    """
-    effective_recursive = recursive if include_subdecks is None else include_subdecks
-    return MCPToolRegistry.get_cards_by_deck_or_tag(
-        deck_name=deck_name,
-        tag=tag,
-        limit=limit,
-        offset=offset,
-        note_type_name=note_type_name,
-        include_subdecks=effective_recursive,
-    )
-
-
-@mcp.tool()
-def get_notes_by_model(
-    note_type_name: str,
-    recursive: bool = True,
-    deck_name: str = "",
-    limit: int = 20,
-    offset: int = 0,
-    include_subdecks: bool | None = None,
-) -> str:
-    """Liste les notes rattachées à un type de note spécifique, avec descente optionnelle dans les sous-paquets et pagination.
-
-    Args:
-        recursive: Inclure les sous-paquets (nom canonique, défaut True). Alias déprécié: include_subdecks.
-        include_subdecks: [Déprécié] Utilisez `recursive` à la place.
-    """
-    effective_recursive = recursive if include_subdecks is None else include_subdecks
-    return MCPToolRegistry.get_cards_by_deck_or_tag(
-        deck_name=deck_name,
-        limit=limit,
-        offset=offset,
-        note_type_name=note_type_name,
-        include_subdecks=effective_recursive,
-    )
-
-
-@mcp.tool()
 def list_decks(filter: str = "") -> str:
-    """Liste tous les paquets et sous-paquets hiérarchiques disponibles dans la collection avec filtrage optionnel."""
-    try:
-        from ankidraft.database.models import DeckModel
-
-        query = DeckModel.select().order_by(DeckModel.name.asc())
-        decks = list(query)
-        if filter.strip():
-            f_lower = filter.strip().lower()
-            decks = [d for d in decks if f_lower in d.name.lower()]
-
-        res = {
-            "status": "success",
-            "count": len(decks),
-            "decks": [{"id": d.id, "name": d.name, "description": d.description or ""} for d in decks],
-        }
-        return json.dumps(res, ensure_ascii=False, indent=2)
-    except Exception as e:
-        logger.error("Erreur list_decks : %s", e)
-        return json.dumps({"status": "error", "message": f"Erreur lors du listage des paquets : {e}"}, ensure_ascii=False)
+    """Liste tous les paquets et sous-paquets hiérarchiques disponibles avec filtrage optionnel."""
+    return MCPToolRegistry.list_decks(filter=filter)
 
 
 @mcp.tool()
 def create_deck(deck_name: str, description: str = "", require_staging: bool = False) -> str:
-    """Crée un paquet hiérarchique directement par défaut, ou le soumet au Garde-Fou avec require_staging.
-
-    Dans un bundle building, tout nouveau paquet est ajouté comme étape. Hors bundle,
-    require_staging=True crée un patch autonome. Un paquet existant reste inchangé.
-    """
-    try:
-        from ankidraft.database.models import DeckModel
-        from ankidraft.repositories.deck_repository import DeckRepository
-
-        dk_clean = deck_name.strip()
-        if not dk_clean:
-            return json.dumps({"status": "error", "message": "Le nom du paquet ne peut pas être vide."}, ensure_ascii=False)
-
-        from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
-
-        existing = DeckModel.get_or_none(DeckModel.name == dk_clean)
-        is_new = existing is None
-
-        if existing is not None:
-            return json.dumps(
-                {
-                    "status": "success",
-                    "outcome": "already_exists",
-                    "patch_id": None,
-                    "bundle_id": None,
-                    "step_order": None,
-                    "bundle_status": None,
-                    "deck_id": existing.id,
-                    "deck_name": existing.name,
-                    "is_new": False,
-                    "message": f"Paquet '{existing.name}' existant récupéré sans modification.",
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
-
-        # Si un bundle est actif et que le paquet est nouveau, enregistrer l'étape staged dans le bundle
-        bundle_id = StagedPatchRegistry.get_active_bundle_id()
-        if bundle_id or require_staging:
-            patch = StagedPatchRegistry.create_patch(
-                patch_type="deck_create",
-                diff_payload={
-                    "deck_name": dk_clean,
-                    "description": description.strip(),
-                    "title": f"Création du paquet '{dk_clean}'",
-                    "explanation": f"Proposition de création du paquet hiérarchique '{dk_clean}' (étape de bundle).",
-                },
-                bundle_id=bundle_id,
-            )
-            result = {
-                "status": "staged",
-                "deck_name": dk_clean,
-                "message": (
-                    f"Création du paquet '{dk_clean}' enregistrée comme étape {patch.step_order} du bundle {patch.bundle.bundle_id}."
-                    if patch.bundle
-                    else f"Création du paquet '{dk_clean}' soumise au Garde-Fou."
-                ),
-            }
-            result.update(StagedPatchRegistry.staged_result_metadata(patch))
-            return json.dumps(result, ensure_ascii=False, indent=2)
-
-        repo = DeckRepository()
-        deck = repo.get_or_create_deck_hierarchical(dk_clean, description=description.strip())
-
-        if is_new:
-            _notify_mcp_mutation(
-                {
-                    "type": "create_deck",
-                    "domain": "decks",
-                    "target_id": deck.id,
-                    "target_name": deck.name,
-                    "deck_id": deck.id,
-                    "deck_name": deck.name,
-                }
-            )
-
-        return json.dumps(
-            {
-                "status": "success",
-                "outcome": "created",
-                "patch_id": None,
-                "bundle_id": None,
-                "step_order": None,
-                "bundle_status": None,
-                "deck_id": deck.id,
-                "deck_name": deck.name,
-                "is_new": is_new,
-                "message": f"Paquet '{deck.name}' {'créé avec succès' if is_new else 'existant récupéré'}.",
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-    except Exception as e:
-        logger.error("Erreur create_deck : %s", e)
-        return json.dumps({"status": "error", "message": f"Erreur lors de la création du paquet : {e}"}, ensure_ascii=False)
-
-
-def _check_first_field_duplicate(deck_id: int, note_type_id: int, first_field_value: str) -> int | None:
-    """Vérifie si une note active dans le deck cible partage déjà le même premier champ."""
-    val_clean = first_field_value.strip().lower()
-    if not val_clean:
-        return None
-    from ankidraft.database.models import CardModel, NoteModel, NoteVersionModel
-
-    candidates = (
-        NoteModel.select(NoteModel.id)
-        .join(CardModel, on=(CardModel.note_id == NoteModel.id))
-        .where((CardModel.deck_id == deck_id) & (NoteModel.note_type_id == note_type_id) & (NoteModel.status != "archived"))
-        .distinct()
-        .limit(300)
-    )
-    for c_note in candidates:
-        n_obj = NoteModel.get_or_none(NoteModel.id == c_note.id)
-        if not n_obj:
-            continue
-        v = n_obj.versions.where(NoteVersionModel.is_active == True).first()  # noqa: E712
-        if v:
-            try:
-                cnt = json.loads(v.content) if isinstance(v.content, str) else v.content
-                if isinstance(cnt, dict):
-                    first_val = next(iter(cnt.values()), "")
-                    if str(first_val).strip().lower() == val_clean:
-                        return n_obj.id
-            except Exception:
-                pass
-    return None
-
-
-def _validate_note_creation_data(
-    note_type_name: str,
-    deck_name: str,
-    fields_input: str | dict[str, Any],
-    bundle_id: str | None = None,
-) -> tuple[NoteTypeModel, Any, dict[str, str], list[str]]:
-    """Valide les paramètres d'une note. Lève ValueError si invalide.
-
-    Retourne (NoteTypeModel, DeckModel, sanitized_fields, warnings).
-    """
-
-    from ankidraft.database.models import DeckModel, NoteTypeModel
-    from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
-
-    # 1. Contrôle du deck (anti-hallucination avec support Staged Overlay)
-    dk_clean = deck_name.strip()
-    if not dk_clean:
-        raise ValueError("Le nom du paquet cible ne peut pas être vide.")
-
-    db_deck = DeckModel.get_or_none(DeckModel.name == dk_clean)
-    overlay = StagedPatchRegistry.get_active_overlay(bundle_id)
-    is_in_overlay = overlay is not None and overlay.is_deck_available(dk_clean)
-
-    if not db_deck and not is_in_overlay:
-        avail = [d.name for d in DeckModel.select().limit(5)]
-        avail_str = f" Exemples de paquets existants : {avail}." if avail else ""
-        raise ValueError(
-            f"Paquet '{dk_clean}' introuvable en base.{avail_str} Pour éviter toute création de paquet fantôme par hallucination, "
-            f"veuillez utiliser un paquet existant ou le créer préalablement via 'create_deck'."
-        )
-
-    deck: Any = db_deck if db_deck is not None else VirtualDeck(id=0, name=dk_clean)
-
-    # 2. Contrôle du type de note
-    nt_clean = note_type_name.strip()
-    if not nt_clean:
-        raise ValueError("Le nom du type de note ne peut pas être vide.")
-
-    nt = NoteTypeModel.get_or_none(NoteTypeModel.name == nt_clean)
-    if not nt:
-        raise ValueError(f"Type de note '{nt_clean}' introuvable en base.")
-
-    # 3. Contrôle des champs
-    if isinstance(fields_input, str):
-        try:
-            fields_dict = json.loads(fields_input)
-        except Exception as e:
-            raise ValueError(f"Format JSON invalide pour fields_json : {e}") from e
-    elif isinstance(fields_input, dict):
-        fields_dict = fields_input
-    else:
-        raise ValueError("fields_json doit être un dictionnaire ou une chaîne JSON.")
-
-    schema = json.loads(str(nt.fields_schema)) if nt.fields_schema else []
-    if not isinstance(schema, list) or not schema:
-        raise ValueError(f"Le type de note '{nt.name}' ne possède aucun champ dans son schéma.")
-
-    unknown = set(fields_dict.keys()) - set(schema)
-    if unknown:
-        raise ValueError(f"Champs inconnus pour le type de note '{nt.name}' : {sorted(list(unknown))}. Champs valides attendus : {schema}.")
-
-    sanitized: dict[str, str] = {k: str(fields_dict.get(k, "")).strip() for k in schema}
-
-    if not any(v for v in sanitized.values()):
-        raise ValueError(f"Tous les champs de la note pour le type '{nt.name}' sont vides.")
-
-    # 4. Warnings (doublons sur premier champ physique et virtuel)
-    warnings: list[str] = []
-    first_field_name = schema[0] if schema else None
-    if first_field_name and sanitized.get(first_field_name):
-        val_first = sanitized[first_field_name]
-        deck_id = int(getattr(deck, "id", 0))
-        deck_name_str = str(getattr(deck, "name", dk_clean))
-        if deck_id > 0:
-            dup_id = _check_first_field_duplicate(deck_id, nt.id, val_first)
-            if dup_id:
-                warnings.append(f"Doublon potentiel : la note #{dup_id} dans le paquet '{deck_name_str}' possède déjà la valeur '{val_first[:50]}' pour le champ '{first_field_name}'.")
-        if overlay and overlay.has_duplicate_first_field(deck_name_str, val_first):
-            warnings.append(
-                f"Doublon potentiel intra-bundle : une note créée plus tôt dans ce bundle dans le paquet '{deck_name_str}' "
-                f"possède déjà la valeur '{val_first[:50]}' pour le champ '{first_field_name}'."
-            )
-
-    return nt, deck, sanitized, warnings
+    """Crée un paquet hiérarchique, ou le soumet au Garde-Fou si demandé."""
+    return MCPToolRegistry.create_deck(deck_name=deck_name, description=description, require_staging=require_staging)
 
 
 @mcp.tool()
-def create_note(
-    note_type_name: str,
-    fields_json: str,
-    deck_name: str,
-    tags: str = "",
-) -> str:
-    """Propose une note au Garde-Fou et retourne outcome, patch_id et métadonnées éventuelles du bundle."""
-    try:
-        from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
-
-        nt, deck, sanitized_fields, warnings = _validate_note_creation_data(
-            note_type_name=note_type_name,
-            deck_name=deck_name,
-            fields_input=fields_json,
-        )
-
-        tags_list = split_tag_tokens(tags)
-
-        first_field_name = next(iter(sanitized_fields.keys()), "Front")
-        first_val = sanitized_fields.get(first_field_name, "")
-
-        diff_payload = {
-            "type": "note_create",
-            "note_type_name": nt.name,
-            "note_type_id": nt.id,
-            "deck_name": deck.name,
-            "deck_id": deck.id,
-            "fields": sanitized_fields,
-            "tags": tags_list,
-            "warnings": warnings,
-            "modified": {
-                "Front": first_val,
-                "fields": sanitized_fields,
-                "deck": deck.name,
-                "note_type": nt.name,
-                "tags": tags_list,
-                "warnings": warnings,
-            },
-            "title": f"Création de Note dans '{deck.name}' ({nt.name})",
-            "explanation": f"Proposition de création d'une note dans le paquet '{deck.name}' avec le type de note '{nt.name}'.",
-        }
-
-        patch = StagedPatchRegistry.create_patch(
-            patch_type="note_create",
-            diff_payload=diff_payload,
-        )
-
-        return json.dumps(
-            {
-                "status": "staged",
-                **StagedPatchRegistry.staged_result_metadata(patch),
-                "note_type": nt.name,
-                "deck": deck.name,
-                "fields": sanitized_fields,
-                "warnings": warnings,
-                "message": f"Proposition de création de note enregistrée sous le patch {patch.patch_id}. En attente de validation humaine.",
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-    except Exception as e:
-        logger.error("Erreur create_note : %s", e)
-        return json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False)
-
-
-@mcp.tool()
-def create_notes_batch(
-    notes_json: str,
-    default_deck: str = "",
-    default_note_type: str = "",
-    default_tags: str = "",
-) -> str:
-    """Propose la création d'un lot de notes via un StagedPatch groupé atomique (Two-Phase Commit, validation Tout-ou-Rien).
-
-    Plafond dur de sécurité : maximum 100 notes et 32 000 caractères par appel (bornes cumulatives).
-    Recommandation : fractionner en sous-lots de 5 à 8 notes (≈ 8 000 caractères) sur un Staged Bundle ouvert.
-    """
-    try:
-        from ankidraft.services.ai.mcp_batch_safeguard import MCPBatchSafeguard
-        from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
-
-        notes_raw, err_json = MCPBatchSafeguard.validate_batch_payload("create_notes_batch", notes_json)
-        if err_json is not None or notes_raw is None:
-            return err_json or json.dumps({"status": "error", "message": "Échec de validation du lot."}, ensure_ascii=False)
-
-        if not notes_raw:
-            return json.dumps(
-                {"status": "error", "message": "notes_json doit être une liste JSON non vide de notes."},
-                ensure_ascii=False,
-            )
-
-        def_tags_list = split_tag_tokens(default_tags)
-
-        validated_notes: list[dict[str, Any]] = []
-        all_warnings: list[str] = []
-
-        # Validation Tout-ou-Rien
-        for idx, item in enumerate(notes_raw, 1):
-            if not isinstance(item, dict):
-                return json.dumps({"status": "error", "message": f"Note #{idx} invalide : chaque élément doit être un objet JSON."}, ensure_ascii=False)
-
-            nt_name = str(item.get("note_type") or item.get("note_type_name") or default_note_type).strip()
-            dk_name = str(item.get("deck") or item.get("deck_name") or default_deck).strip()
-            fields_val = item.get("fields") or item.get("content_dict") or {}
-
-            try:
-                nt_obj, dk_obj, sanitized_fields, warnings = _validate_note_creation_data(
-                    note_type_name=nt_name,
-                    deck_name=dk_name,
-                    fields_input=fields_val,
-                )
-            except ValueError as err:
-                return json.dumps({"status": "error", "message": f"Note #{idx} invalide : {err}"}, ensure_ascii=False)
-
-            item_tags = item.get("tags")
-            combined_tags = list(def_tags_list) if item_tags is None else list(dict.fromkeys(def_tags_list + split_tag_tokens(item_tags)))
-
-            validated_notes.append(
-                {
-                    "note_type": nt_obj.name,
-                    "deck": dk_obj.name,
-                    "fields": sanitized_fields,
-                    "tags": combined_tags,
-                    "warnings": warnings,
-                }
-            )
-            if warnings:
-                all_warnings.extend([f"Note #{idx} : {w}" for w in warnings])
-
-        diff_payload = {
-            "type": "batch_note_create",
-            "notes": validated_notes,
-            "count": len(validated_notes),
-            "default_deck": default_deck,
-            "default_note_type": default_note_type,
-            "default_tags": def_tags_list,
-            "warnings": all_warnings,
-            "modified": {
-                "notes": validated_notes,
-                "count": len(validated_notes),
-                "warnings": all_warnings,
-            },
-            "title": f"Création par lot de {len(validated_notes)} note(s)",
-            "explanation": f"Proposition de création groupée de {len(validated_notes)} notes via Two-Phase Commit atomique.",
-        }
-
-        patch = StagedPatchRegistry.create_patch(
-            patch_type="batch_note_create",
-            diff_payload=diff_payload,
-        )
-
-        return json.dumps(
-            {
-                "status": "staged",
-                "patch_id": patch.patch_id,
-                "count": len(validated_notes),
-                "warnings": all_warnings,
-                "message": f"Proposition de création de {len(validated_notes)} note(s) enregistrée sous le patch {patch.patch_id}. En attente de validation humaine.",
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-
-    except Exception as e:
-        logger.error("Erreur create_notes_batch : %s", e)
-        return json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False)
-
-
-@mcp.tool()
-def create_note_type(
-    name: str,
-    fields_json: str,
-    templates_json: str,
-    css: str = "",
-    description: str = "",
-    on_conflict: str = "error",
-) -> str:
+def create_note_type(name: str, fields_json: str, templates_json: str, css: str = "", description: str = "", on_conflict: str = "error") -> str:
     """Propose la création d'un type de note complet via un StagedPatch (Two-Phase Commit). Rien n'est écrit directement en BDD."""
-    try:
-        from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
-        from ankidraft.services.cards.note_type_service import NoteTypeService
-
-        name_clean = name.strip()
-        if not name_clean:
-            return json.dumps({"status": "error", "message": "Le nom du type de note ne peut pas être vide."}, ensure_ascii=False)
-
-        try:
-            fields = json.loads(fields_json) if isinstance(fields_json, str) else fields_json
-            if not isinstance(fields, list):
-                return json.dumps({"status": "error", "message": "fields_json doit être une liste JSON de noms de champs."}, ensure_ascii=False)
-        except Exception as e:
-            return json.dumps({"status": "error", "message": f"fields_json invalide : {e}"}, ensure_ascii=False)
-
-        try:
-            templates = json.loads(templates_json) if isinstance(templates_json, str) else templates_json
-            if not isinstance(templates, list):
-                return json.dumps({"status": "error", "message": "templates_json doit être une liste JSON de gabarits."}, ensure_ascii=False)
-        except Exception as e:
-            return json.dumps({"status": "error", "message": f"templates_json invalide : {e}"}, ensure_ascii=False)
-
-        model_dict = {
-            "name": name_clean,
-            "fields_schema": fields,
-            "templates": templates,
-            "css_style": css,
-            "description": description,
-            "on_conflict": on_conflict,
-        }
-
-        is_valid, errors = NoteTypeService.validate_structure(model_dict)
-        if not is_valid:
-            return json.dumps({"status": "error", "message": f"Validation échouée : {'; '.join(errors)}", "errors": errors}, ensure_ascii=False)
-
-        if on_conflict == "error" and NoteTypeModel.get_or_none(NoteTypeModel.name == name_clean):
-            return json.dumps({"status": "error", "message": f"Un type de note portant le nom '{name_clean}' existe déjà."}, ensure_ascii=False)
-
-        patch = StagedPatchRegistry.create_patch(
-            patch_type="note_type_create",
-            diff_payload={
-                "type": "note_type_create",
-                "name": name_clean,
-                "fields_schema": fields,
-                "templates": templates,
-                "css_style": css,
-                "description": description,
-                "on_conflict": on_conflict,
-                "title": f"Proposition de Création de Type de Note — '{name_clean}'",
-                "explanation": f"Création du type de note '{name_clean}' avec {len(fields)} champs et {len(templates)} gabarits.",
-            },
-        )
-
-        return json.dumps(
-            {
-                "status": "staged_diff",
-                "patch_id": patch.patch_id,
-                "type": "note_type_create",
-                "name": name_clean,
-                "fields_schema": fields,
-                "templates_count": len(templates),
-                "message": f"Proposition de création du type de note '{name_clean}' enregistrée sous le patch {patch.patch_id}. En attente de validation humaine.",
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-
-    except Exception as e:
-        logger.error("Erreur create_note_type : %s", e)
-        return json.dumps({"status": "error", "message": f"Erreur lors de la préparation de création du type de note : {e}"}, ensure_ascii=False)
+    return MCPToolRegistry.create_note_type(name, fields_json, templates_json, css, description, on_conflict)
 
 
 @mcp.tool()
@@ -927,204 +354,7 @@ def change_note_type(
     mapping_champs_json: str = "",
 ) -> str:
     """Propose la migration d'un lot de notes vers un autre type de note via un StagedPatch (Two-Phase Commit)."""
-    try:
-        from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
-        from ankidraft.services.cards.bulk_hygiene_service import parse_id_list
-        from ankidraft.services.cards.note_type_service import NoteTypeService
-
-        # 1. Résolution polymorphe des note_ids
-        raw_ids = note_ids if note_ids != "" else note_ids_json
-        parsed_ids = parse_id_list(raw_ids)
-
-        if not parsed_ids:
-            return json.dumps({"status": "error", "message": "Aucun identifiant de note valide fourni."}, ensure_ascii=False)
-
-        # 2. Résolution du modèle cible
-        if not target_model:
-            return json.dumps({"status": "error", "message": "Modèle cible non spécifié."}, ensure_ascii=False)
-
-        try:
-            target_nt = NoteTypeService.resolve_target_model(target_model)
-        except Exception as e:
-            return json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False)
-
-        # Extraction des champs cibles
-        target_fields: list[str] = ["Front", "Back"]
-        if target_nt.fields_schema:
-            try:
-                loaded_fields = json.loads(str(target_nt.fields_schema))
-                if isinstance(loaded_fields, list) and loaded_fields:
-                    target_fields = [str(f) for f in loaded_fields]
-            except Exception:
-                target_fields = ["Front", "Back"]
-
-        # Extraction des gabarits cibles
-        target_tmpls: list[dict[str, Any]] = []
-        if target_nt.templates:
-            try:
-                t_loaded = json.loads(str(target_nt.templates))
-                if isinstance(t_loaded, list):
-                    target_tmpls = [t for t in t_loaded if isinstance(t, dict)]
-            except Exception:
-                target_tmpls = []
-        target_tmpls_count = len(target_tmpls)
-
-        # 3. Résolution de mapping_champs
-        raw_mapping = mapping_champs if mapping_champs != "" else mapping_champs_json
-        parsed_mapping: dict[str, str] | None = None
-        if raw_mapping:
-            if isinstance(raw_mapping, dict):
-                parsed_mapping = {str(k): (str(v).strip() if v is not None else "") for k, v in raw_mapping.items()}
-            elif isinstance(raw_mapping, str) and raw_mapping.strip():
-                try:
-                    loaded_m = json.loads(raw_mapping)
-                    if isinstance(loaded_m, dict):
-                        parsed_mapping = {str(k): (str(v).strip() if v is not None else "") for k, v in loaded_m.items()}
-                    else:
-                        return json.dumps({"status": "error", "message": "mapping_champs doit être un dictionnaire de correspondances."}, ensure_ascii=False)
-                except Exception as e:
-                    return json.dumps({"status": "error", "message": f"mapping_champs invalide : {e}"}, ensure_ascii=False)
-
-        # 4. Résolution de template_mapping
-        parsed_tmpl_mapping: dict[str, Any] | None = None
-        if template_mapping:
-            if isinstance(template_mapping, dict):
-                parsed_tmpl_mapping = template_mapping
-            elif isinstance(template_mapping, str) and template_mapping.strip():
-                try:
-                    loaded_tm = json.loads(template_mapping)
-                    if isinstance(loaded_tm, dict):
-                        parsed_tmpl_mapping = loaded_tm
-                    else:
-                        return json.dumps({"status": "error", "message": "template_mapping doit être un dictionnaire de correspondances."}, ensure_ascii=False)
-                except Exception as e:
-                    return json.dumps({"status": "error", "message": f"template_mapping invalide : {e}"}, ensure_ascii=False)
-
-        # 5. Chargement et contrôle des notes
-        notes: list[NoteModel] = []
-        source_fields: list[str] = []
-        warnings: list[str] = []
-        warned_sources: set[int] = set()
-
-        for nid in parsed_ids:
-            n = NoteModel.get_or_none(NoteModel.id == nid)
-            if not n:
-                return json.dumps({"status": "error", "message": f"Note #{nid} introuvable en base."}, ensure_ascii=False)
-            notes.append(n)
-            if n.note_type and n.note_type.id not in warned_sources:
-                warned_sources.add(n.note_type.id)
-                s_tmpls_count = 0
-                if n.note_type.templates:
-                    try:
-                        tmpls_list = json.loads(str(n.note_type.templates))
-                        if isinstance(tmpls_list, list):
-                            s_tmpls_count = len(tmpls_list)
-                    except Exception:
-                        pass
-                if s_tmpls_count != target_tmpls_count:
-                    warnings.append(f"Le modèle source '{n.note_type.name}' possède {s_tmpls_count} gabarit(s) vs {target_tmpls_count} pour '{target_nt.name}'.")
-            if n.note_type and n.note_type.fields_schema:
-                try:
-                    f_list = json.loads(str(n.note_type.fields_schema))
-                    if isinstance(f_list, list):
-                        for f in f_list:
-                            f_str = str(f)
-                            if f_str not in source_fields:
-                                source_fields.append(f_str)
-                except Exception:
-                    pass
-
-        # 6. Validation pré-vol fail-fast guidée
-        is_valid, err_msg, suggested_mapping = NoteTypeService.validate_field_mapping(
-            source_fields=source_fields,
-            target_fields=target_fields,
-            mapping_champs=parsed_mapping,
-            sample_notes=notes,
-        )
-        if not is_valid:
-            return json.dumps(
-                {
-                    "status": "error",
-                    "error_code": "FIELD_MAPPING_REQUIRED",
-                    "message": err_msg,
-                    "available_target_fields": target_fields,
-                    "active_source_fields": source_fields,
-                    "suggested_mapping": suggested_mapping,
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
-
-        # 7. Échantillonnage d'une note témoin pour le diff
-        effective_mapping = dict(suggested_mapping)
-        if parsed_mapping is not None:
-            effective_mapping.update(parsed_mapping)
-        sample_note = notes[0]
-        active_v = sample_note.versions.where(NoteVersionModel.is_active == True).first()  # noqa: E712
-        sample_before: dict[str, Any] = {}
-        if active_v and active_v.content:
-            try:
-                parsed_c = json.loads(active_v.content)
-                if isinstance(parsed_c, dict):
-                    sample_before = parsed_c
-            except Exception:
-                sample_before = {"Front": active_v.content}
-        sample_after = NoteTypeService.remap_fields(sample_before, target_fields, mapping_champs=effective_mapping)
-        if clean_cloze and not NoteTypeService.is_cloze_model(target_nt) and sample_note.note_type and NoteTypeService.is_cloze_model(sample_note.note_type):
-            sample_after = {k: NoteTypeService.clean_cloze_markers(str(v)) if isinstance(v, str) else v for k, v in sample_after.items()}
-        sample_diff = {
-            "note_id": sample_note.id,
-            "before": sample_before,
-            "after": sample_after,
-        }
-
-        # 8. Calcul prévisionnel des cartes physiques
-        cards_preserved = sum(min(len(n.cards), target_tmpls_count) for n in notes)
-        cards_created = sum(max(0, target_tmpls_count - len(n.cards)) for n in notes)
-        cards_deleted = sum(max(0, len(n.cards) - target_tmpls_count) for n in notes)
-        card_metrics = {
-            "preserved": cards_preserved,
-            "created": cards_created,
-            "deleted": cards_deleted,
-        }
-
-        patch = StagedPatchRegistry.create_patch(
-            patch_type="note_type_change",
-            diff_payload={
-                "type": "note_type_change",
-                "note_ids": parsed_ids,
-                "target_model": target_nt.name,
-                "target_model_id": target_nt.id,
-                "mapping_champs": effective_mapping,
-                "template_mapping": parsed_tmpl_mapping,
-                "clean_cloze": clean_cloze,
-                "sample_diff": sample_diff,
-                "card_metrics": card_metrics,
-                "warnings": warnings,
-                "title": f"Proposition de Migration de {len(parsed_ids)} note(s) vers '{target_nt.name}'",
-                "explanation": f"Migration atomique de {len(parsed_ids)} note(s) vers le type de note '{target_nt.name}'.",
-            },
-        )
-
-        return json.dumps(
-            {
-                "status": "staged_diff",
-                "patch_id": patch.patch_id,
-                "type": "note_type_change",
-                "count": len(parsed_ids),
-                "target_model": target_nt.name,
-                "sample_diff": sample_diff,
-                "card_metrics": card_metrics,
-                "warnings": warnings,
-                "message": f"Proposition de migration de {len(parsed_ids)} note(s) vers '{target_nt.name}' enregistrée sous le patch {patch.patch_id}. En attente de validation humaine.",
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-
-    except Exception as e:
-        logger.error("Erreur change_note_type : %s", e)
-        return json.dumps({"status": "error", "message": f"Erreur lors de la préparation de migration : {e}"}, ensure_ascii=False)
+    return MCPToolRegistry.change_note_type(note_ids, target_model, mapping_champs, template_mapping, clean_cloze, note_ids_json, mapping_champs_json)
 
 
 @mcp.tool()
@@ -1171,12 +401,6 @@ def preview_card_render(
     except Exception as e:
         logger.error("Erreur preview_card_render : %s", e)
         return json.dumps({"status": "error", "message": f"Erreur lors du rendu de la carte : {e}"}, ensure_ascii=False)
-
-
-@mcp.tool()
-def find_cards_by_content(query: str, deck_name: str = "", limit: int = 10, offset: int = 0) -> str:
-    """Recherche des cartes par mot-clé dans leur question/réponse pour retrouver facilement leur note_id avec pagination."""
-    return MCPToolRegistry.find_cards_by_content(query, deck_name, limit=limit, offset=offset)
 
 
 @mcp.tool()
@@ -1853,51 +1077,6 @@ def export_deck_apkg(
 
 
 @mcp.tool()
-def set_card_flag(
-    note_id: int,
-    flag: str,
-) -> str:
-    """Assigne un drapeau de couleur Anki (red, orange, green, blue, pink, turquoise, purple, none) à toutes les cartes d'une note."""
-    return MCPToolRegistry.set_card_flag(note_id=note_id, flag=flag)
-
-
-@mcp.tool()
-def get_flagged_cards(
-    deck_name: str | None = None,
-    flag: int | str | None = None,
-    limit: int = 50,
-) -> str:
-    """Récupère les cartes de la collection portant un drapeau Anki.
-
-    Les sous-paquets du paquet cible sont inclus de façon récursive. Quand
-    ``flag`` est omis, toutes les cartes pourvues d'un drapeau sont renvoyées.
-
-    Args:
-        deck_name: Filtrer par paquet (sous-paquets inclus via ``nom::%``).
-        flag: Numéro du drapeau (0 à 7) ou libellé/nom de couleur
-            ('rouge', 'red', …). Omis pour toutes les cartes drapeautées.
-        limit: Nombre maximal de cartes à renvoyer (défaut: 50).
-
-    Returns:
-        JSON listant pour chaque carte : card_id, note_id, deck_name,
-        flag_number, flag_label, flag_color, model_name, fields et tags.
-    """
-    return NoteManager.get_flagged_cards(deck_name=deck_name, flag=flag, limit=limit)
-
-
-@mcp.tool()
-def suspend_card(card_id: int) -> str:
-    """Suspend une carte physique dans l'ordonnanceur SRS (queue == -1 dans Anki)."""
-    return MCPToolRegistry.suspend_card(card_id=card_id)
-
-
-@mcp.tool()
-def unsuspend_card(card_id: int) -> str:
-    """Réactive une carte suspendue dans l'ordonnanceur SRS pour reprendre les révisions."""
-    return MCPToolRegistry.unsuspend_card(card_id=card_id)
-
-
-@mcp.tool()
 def correct_plate_ocr(
     plate_id: int,
     corrected_text: str,
@@ -1948,49 +1127,41 @@ def trigger_manual_backup(reason: str = "") -> str:
     return MCPToolRegistry.trigger_manual_backup(reason=reason)
 
 
-@mcp.tool()
-def check_guide_version(
-    workspace_path: str = "",
-    file_path: str = "",
-    guide_path: str = "",
-    path: str = "",
-    agent_type: str = "generic",
-) -> str:
-    """Compare le hash de version d'un guide sur disque avec la version courante du serveur."""
-    import re
-
-    normalised = _normalise_agent_type(agent_type)
-    filename = _GUIDE_AGENT_FILENAMES[normalised]
-
-    candidate = ""
-    for raw in (file_path, guide_path, path):
-        if raw and raw.strip():
-            candidate = raw.strip()
-            break
-
+def _resolve_guide_target(workspace_path: str, file_path: str, guide_path: str, path: str, filename: str) -> tuple[Path | None, Path | None]:
+    candidate = next((raw.strip() for raw in (file_path, guide_path, path) if raw and raw.strip()), "")
     workspace_root: Path | None = None
     if candidate:
         target = Path(candidate).expanduser()
         if target.is_dir():
             workspace_root = target
             target = workspace_root / filename
-    elif workspace_path and workspace_path.strip():
+        return workspace_root, target
+    if workspace_path and workspace_path.strip():
         workspace_root = Path(workspace_path.strip()).expanduser()
-        target = workspace_root / filename
-    else:
-        return json.dumps(
-            {"current_hash": _GUIDE_VERSION_HASH, "stale": False, "file_path": None},
-            ensure_ascii=False,
-        )
+        return workspace_root, workspace_root / filename
+    return None, None
+
+
+def _workspace_has_sync_state(workspace_root: Path) -> bool:
+    agents_dir = workspace_root / ".agents"
+    return (agents_dir / ".ankidraft-sync.json").is_file() or (agents_dir / "active-profile.md").is_file()
+
+
+def _guide_workspace_is_stale(workspace_root: Path) -> bool:
+    from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
+
+    report = WorkspaceSyncService().audit_workspace(workspace_root)
+    return not report.is_initialized or report.drift_count > 0
+
+
+def _read_guide_version(target: Path, workspace_root: Path | None) -> tuple[bool, str | None, Path]:
+    import re
 
     stale = True
     found_hash: str | None = None
     try:
-        if workspace_root is not None and ((workspace_root / ".agents" / ".ankidraft-sync.json").is_file() or (workspace_root / ".agents" / "active-profile.md").is_file()):
-            from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
-
-            report = WorkspaceSyncService().audit_workspace(workspace_root)
-            stale = not report.is_initialized or report.drift_count > 0
+        if workspace_root is not None and _workspace_has_sync_state(workspace_root):
+            stale = _guide_workspace_is_stale(workspace_root)
             target = workspace_root / "AGENT.md"
         elif target.exists():
             text = target.read_text(encoding="utf-8")
@@ -2000,7 +1171,27 @@ def check_guide_version(
                 stale = found_hash != _GUIDE_VERSION_HASH
     except (OSError, ValueError):
         stale = True
+    return stale, found_hash, target
 
+
+@mcp.tool()
+def check_guide_version(
+    workspace_path: str = "",
+    file_path: str = "",
+    guide_path: str = "",
+    path: str = "",
+    agent_type: str = "generic",
+) -> str:
+    """Compare le hash de version d'un guide sur disque avec la version courante du serveur."""
+    normalised = _normalise_agent_type(agent_type)
+    filename = _GUIDE_AGENT_FILENAMES[normalised]
+    workspace_root, target = _resolve_guide_target(workspace_path, file_path, guide_path, path, filename)
+    if target is None:
+        return json.dumps(
+            {"current_hash": _GUIDE_VERSION_HASH, "stale": False, "file_path": None},
+            ensure_ascii=False,
+        )
+    stale, found_hash, target = _read_guide_version(target, workspace_root)
     payload = {
         "current_hash": _GUIDE_VERSION_HASH,
         "stale": stale,
@@ -2206,7 +1397,20 @@ def _register_legacy_endpoints(server: MCPServer) -> None:
     if server is mcp:
         return
 
+    _copy_legacy_tools(server)
+    _copy_legacy_resources(server)
+    _copy_legacy_resource_templates(server)
+    _copy_legacy_prompts(server)
+
+
+def _copy_legacy_tools(server: MCPServer) -> None:
+    """Copie les outils historiques en substituant les wrappers cartes modulaires."""
+    from ankidraft.services.ai.mcp_endpoints.cards_endpoints import CARD_ENDPOINTS, CARD_TOOL_NAMES
+
     for tool in mcp._tool_manager.list_tools():
+        if tool.name in CARD_TOOL_NAMES:
+            server.add_tool(CARD_ENDPOINTS[tool.name])
+            continue
         server.add_tool(
             tool.fn,
             name=tool.name,
@@ -2217,9 +1421,15 @@ def _register_legacy_endpoints(server: MCPServer) -> None:
             meta=tool.meta,
         )
 
+
+def _copy_legacy_resources(server: MCPServer) -> None:
+    """Copie les ressources historiques du serveur."""
     for resource in mcp._resource_manager.list_resources():
         server.add_resource(resource)
 
+
+def _copy_legacy_resource_templates(server: MCPServer) -> None:
+    """Copie les templates de ressources historiques du serveur."""
     for template in mcp._resource_manager.list_templates():
         server.resource(
             template.uri_template,
@@ -2233,11 +1443,15 @@ def _register_legacy_endpoints(server: MCPServer) -> None:
             security=template.security,
         )(template.fn)
 
+
+def _copy_legacy_prompts(server: MCPServer) -> None:
+    """Copie les prompts historiques du serveur."""
     for prompt in mcp._prompt_manager.list_prompts():
         server.add_prompt(prompt)
 
 
 register_endpoint_group(_register_legacy_endpoints)
+register_endpoint_group(_cards_endpoints.register_cards_endpoints)
 register_all_endpoints(mcp)
 
 
