@@ -11,10 +11,70 @@ from ankidraft.utils.anki_renderer import (
     _process_front_side,
     _process_latex_blocks,
     _sanitize_fields,
+    project_audit_text,
     render_anki_card,
+    render_card_text,
 )
 
 pytestmark = pytest.mark.unit
+
+
+def test_project_audit_text_ignores_markup_media_names_and_math_source() -> None:
+    rendered = (
+        "<div>Énergie&nbsp;: $\\sum_{i=1}^{1000} " + "x_i + " * 80 + "x_i$</div><img src='dossier/nom-de-fichier-extremement-long.png'>"
+        "<script>mot invisible " + "encore " * 80 + "</script><style>.invisible { color: red; }</style>"
+    )
+
+    projected = project_audit_text(rendered)
+
+    assert projected.startswith("Énergie :")
+    assert "nom-de-fichier" not in projected
+    assert "invisible" not in projected
+    assert len(projected) < 30
+    assert len(projected.split()) == 4
+
+
+def test_project_audit_text_counts_each_supported_formula_as_one_atom() -> None:
+    formulas = [
+        r"$" + "x + " * 80 + r"x$",
+        r"$$" + "x + " * 80 + r"x$$",
+        r"\(" + "x + " * 80 + r"x\)",
+        r"\[" + "x + " * 80 + r"x\]",
+        r"[latex]" + "x + " * 80 + "x[/latex]",
+        r"[$]" + "x + " * 80 + "x[/$]",
+        r"[$$]" + "x + " * 80 + "x[/$$]",
+        r"[math]" + "x + " * 80 + "x[/math]",
+    ]
+
+    for formula in formulas:
+        projected = project_audit_text("Avant " + formula + " après")
+        assert len(projected) == len("Avant  après") + 1
+        assert len(projected.split()) == 3
+
+
+def test_render_card_text_excludes_script_and_style_contents() -> None:
+    result = render_card_text(
+        "<div>Visible</div><script>hiddenWords()</script><style>.hidden{}</style>",
+        {},
+    )
+
+    assert result == "Visible"
+
+
+@pytest.mark.parametrize(
+    "media_html",
+    [
+        '<img src="images/very-long-name.png">',
+        "[sound:audio/very-long-name.mp3]",
+        '<audio controls><source src="audio/very-long-name.mp3"></audio>',
+        '<video controls src="video/very-long-name.mp4"></video>',
+        "<svg><path d='very-long-vector-data'/></svg>",
+    ],
+)
+def test_project_audit_text_counts_media_as_one_atom(media_html: str) -> None:
+    projected = project_audit_text(render_card_text(media_html, {}))
+
+    assert projected == "x"
 
 
 def test_is_empty():

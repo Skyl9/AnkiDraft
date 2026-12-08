@@ -78,6 +78,63 @@ def test_recursive_content_audits_deduplicate_notes() -> None:
         assert "Erreur lors de l'audit Wozniak" in MCPToolRegistry.audit_deck_wozniak(parent.name)
 
 
+def test_weakness_verbosity_uses_rendered_faces_and_penalizes_each_note_once() -> None:
+    deck = DeckModel.create(name="Verbosité rendue")
+    note_type = NoteTypeModel.create(
+        name="Faces rendues",
+        templates=json.dumps(
+            [
+                {"name": "Principale", "qfmt": "<div>{{Front}}</div>", "afmt": "<section>{{Back}}</section>"},
+                {"name": "Bis", "qfmt": "{{Front}}", "afmt": "{{Back}}"},
+            ]
+        ),
+    )
+    visible_long_text = " ".join(["motvisible"] * 31)
+    verbose_note = NoteModel.create(note_type=note_type)
+    NoteVersionModel.create(
+        note=verbose_note,
+        content=json.dumps({"Front": visible_long_text, "Back": "x" * 201}),
+        is_active=True,
+    )
+    CardModel.create(deck=deck, note=verbose_note, template_index=0)
+    CardModel.create(deck=deck, note=verbose_note, template_index=1)
+
+    clean_type = NoteTypeModel.create(
+        name="HTML et formules",
+        templates=json.dumps([{"name": "Maths", "qfmt": "{{Front}}", "afmt": "{{Back}}"}]),
+    )
+    clean_note = NoteModel.create(note_type=clean_type)
+    long_formula = " ".join([r"x_{i}" + " + " * 8] * 8)
+    NoteVersionModel.create(
+        note=clean_note,
+        content=json.dumps(
+            {
+                "Front": "<div><b>Énergie</b>&nbsp;: <span>$" + long_formula + "$</span></div>",
+                "Back": '<img src="' + ("dossier/nom-de-fichier-extremement-long/" * 15) + 'schema.png">',
+            }
+        ),
+        is_active=True,
+    )
+    CardModel.create(deck=deck, note=clean_note, template_index=0)
+
+    boundary_note = NoteModel.create(note_type=clean_type)
+    NoteVersionModel.create(
+        note=boundary_note,
+        content=json.dumps({"Front": " ".join(["mot"] * 30), "Back": "x" * 200}),
+        is_active=True,
+    )
+    CardModel.create(deck=deck, note=boundary_note, template_index=0)
+
+    report = MCPToolRegistry.diagnose_deck_weaknesses(deck.name)
+
+    assert "Surcharge textuelle / Verbosité (>200 car. ou >30 mots) : 1" in report
+    assert f"Note #{verbose_note.id}" in report
+    assert "Recto" in report
+    assert "Verso" in report
+    assert f"Note #{clean_note.id}" not in report
+    assert f"Note #{boundary_note.id}" not in report
+
+
 def test_recursive_duplicates_beyond_legacy_limit() -> None:
     parent = DeckModel.create(name="Doublons")
     child = DeckModel.create(name="Doublons::Premier")

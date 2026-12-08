@@ -32,6 +32,7 @@ from ankidraft.services.ai.mcp_tools._dependencies import (
     robust_json_loads,
     unicodedata,
 )
+from ankidraft.utils.anki_renderer import project_audit_text, render_card_text
 
 logger = logging.getLogger(__name__)
 
@@ -204,7 +205,11 @@ def _classify_card_schedule(cards: list[CardModel]) -> tuple[int, int, int, int,
     return learning, young, mature, suspended, leeches
 
 
-def _analyze_note_weaknesses(note_id: int, note: NoteModel) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+def _analyze_note_weaknesses(
+    note_id: int,
+    note: NoteModel,
+    cards: list[CardModel],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     active_version = note.versions.where(NoteVersionModel.is_active == True).first()  # noqa: E712
     if not active_version or not active_version.content:
         return [], [], []
@@ -216,13 +221,63 @@ def _analyze_note_weaknesses(note_id: int, note: NoteModel) -> tuple[list[dict[s
     if not isinstance(content, dict):
         content = {"Front": str(content)}
 
+    try:
+        templates_raw = note.note_type.templates
+        templates = robust_json_loads(templates_raw) if templates_raw else []
+    except Exception:
+        templates = []
+
+    verbose_faces: list[dict[str, Any]] = []
+    if isinstance(templates, list):
+        for card in cards:
+            template_index = card.template_index
+            if not 0 <= template_index < len(templates):
+                continue
+            template = templates[template_index]
+            if not isinstance(template, dict):
+                continue
+            qfmt = str(template.get("qfmt") or "")
+            afmt = str(template.get("afmt") or "")
+            template_name = str(template.get("name") or f"Gabarit {template_index + 1}")
+            for face_name, template_html, is_recto in (
+                ("Recto", qfmt, True),
+                ("Verso", afmt, False),
+            ):
+                if not template_html:
+                    continue
+                rendered = render_card_text(
+                    template_html,
+                    content,
+                    template_index=template_index,
+                    is_recto=is_recto,
+                    front_raw_html=qfmt if not is_recto else "",
+                )
+                projected = project_audit_text(rendered)
+                character_count = len(projected)
+                word_count = len(projected.split())
+                if character_count > 200 or word_count > 30:
+                    verbose_faces.append(
+                        {
+                            "face": face_name,
+                            "template": template_name,
+                            "chars": character_count,
+                            "words": word_count,
+                        }
+                    )
+
     verbose: list[dict[str, Any]] = []
-    for field_name, field_value in content.items():
-        value = str(field_value).strip()
-        word_count = len(value.split())
-        if len(value) > 200 or word_count > 30:
-            verbose.append({"note_id": note_id, "field": field_name, "chars": len(value), "words": word_count, "snippet": (value[:75] + "...") if len(value) > 75 else value})
-            break
+    if verbose_faces:
+        unique_faces = {(face["face"], face["template"]): face for face in verbose_faces}
+        faces = list(unique_faces.values())
+        verbose.append(
+            {
+                "note_id": note_id,
+                "faces": faces,
+                "field": "faces rendues",
+                "chars": max(face["chars"] for face in faces),
+                "words": max(face["words"] for face in faces),
+            }
+        )
 
     content_text = json.dumps(content, ensure_ascii=False)
     cloze_count = len(re.findall(r"\{\{c\d+::", content_text))
@@ -284,7 +339,8 @@ def _weakness_actions(leeches: list[CardModel], verbose: list[dict[str, Any]], c
         actions.append(f"  • [URGENT - Sangsue] Note #{card.note_id} ({card.lapses} oublis) : simplifier la question ou ajouter un indice mnémotechnique via propose_card_refactor.")
     for item in verbose[:4]:
         if not any(f"Note #{item['note_id']}" in action for action in actions):
-            actions.append(f"  • [VERBOSITÉ] Note #{item['note_id']} (Champ '{item['field']}' : {item['words']} mots, {item['chars']} car.) : élaguer ou scinder via propose_card_split.")
+            face_names = ", ".join(f"{face['face']} — {face['template']}" for face in item["faces"])
+            actions.append(f"  • [VERBOSITÉ] Note #{item['note_id']} ({face_names} : {item['words']} mots max., {item['chars']} car. max.) : élaguer ou scinder via propose_card_split.")
     for item in cloze[:3]:
         if not any(f"Note #{item['note_id']}" in action for action in actions):
             actions.append(f"  • [DENSITÉ CLOZE] Note #{item['note_id']} ({item['cloze_count']} occlusions) : décomposer en plusieurs notes à 1-2 trous.")
@@ -308,6 +364,13 @@ def _format_weakness_report(
 ) -> str:
     learning, young, mature, suspended, leeches = schedule
     action_text = "\n".join(actions) if actions else "  ✅ Aucune faiblesse majeure détectée. Le paquet est en excellente santé !"
+    verbosity_details = "\n".join(
+        "  - Note #{} : {}".format(
+            item["note_id"],
+            "; ".join(f"{face['face']} ({face['template']}, {face['chars']} car., {face['words']} mots)" for face in item["faces"]),
+        )
+        for item in verbose
+    )
     return (
         f"🩺 Diagnostic Chirurgical du Paquet '{deck_name}' :\n"
         f"- Score de Santé Global : {health}/100 ({status})\n"
@@ -316,6 +379,7 @@ def _format_weakness_report(
         f"- Faiblesses détectées :\n"
         f"  • Sangsues critiques (lapses ≥ 4) : {len(leeches)}\n"
         f"  • Surcharge textuelle / Verbosité (>200 car. ou >30 mots) : {len(verbose)}\n"
+        f"  • Faces trop longues :\n{verbosity_details or '  (Aucune face au-delà des seuils)'}\n"
         f"  • Densité excessive d'occlusions (>5 clozes) : {len(cloze)}\n"
         f"  • Non-conformités ergonomiques Wozniak : {len(wozniak)}\n"
         f"- Actions chirurgicales recommandées :\n{action_text}"
@@ -589,12 +653,15 @@ class CardsAuditMixin:
             note_ids = cards_query.select(CardModel.note_id)
             notes = list(NoteModel.select().where(NoteModel.id.in_(note_ids)))
             note_map = {note.id: note for note in notes}
+            cards_by_note: dict[int, list[CardModel]] = {}
+            for card in cards:
+                cards_by_note.setdefault(int(card.note_id), []).append(card)
             schedule = _classify_card_schedule(cards)
             verbose: list[dict[str, Any]] = []
             cloze: list[dict[str, Any]] = []
             wozniak: list[dict[str, Any]] = []
             for note_id, note in note_map.items():
-                note_verbose, note_cloze, note_wozniak = _analyze_note_weaknesses(note_id, note)
+                note_verbose, note_cloze, note_wozniak = _analyze_note_weaknesses(note_id, note, cards_by_note.get(note_id, []))
                 verbose.extend(note_verbose)
                 cloze.extend(note_cloze)
                 wozniak.extend(note_wozniak)

@@ -7,6 +7,7 @@ import re
 from collections.abc import Mapping
 from html import escape as html_escape
 from html.entities import html5
+from html.parser import HTMLParser
 from typing import TYPE_CHECKING, Any
 
 from ankidraft.services.cards.latex_compiler_service import LatexCompilerService
@@ -22,6 +23,66 @@ _SORT_HTML_TAG_RE = re.compile(r"<[^>]+>")
 _SORT_BLOCK_TAG_RE = re.compile(r"<(?:br|/p|/div|/li|tr|/tr)[^>]*>", re.IGNORECASE)
 _SORT_IMG_RE = re.compile(r'<img[^>]+src=["\']?([^"\'>\s]+)["\']?[^>]*>', re.IGNORECASE)
 _SORT_SOUND_RE = re.compile(r"\[sound:([^\]]+)\]", re.IGNORECASE)
+
+
+class _AuditVisibleTextParser(HTMLParser):
+    """Extrait le texte visible d'un fragment HTML sans exécuter script ou style."""
+
+    _BLOCK_TAGS = frozenset({"br", "div", "li", "p", "section", "tr"})
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.hidden_tags: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        del attrs
+        if tag in {"script", "style"}:
+            self.hidden_tags.append(tag)
+        elif tag in self._BLOCK_TAGS:
+            self.parts.append(" ")
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.handle_starttag(tag, attrs)
+        self.handle_endtag(tag)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.hidden_tags:
+            self.hidden_tags.remove(tag)
+        elif tag in self._BLOCK_TAGS:
+            self.parts.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        if not self.hidden_tags:
+            self.parts.append(data)
+
+
+_AUDIT_MATH_PATTERNS = (
+    re.compile(r"\[(latex|math)\].*?\[/\1\]", re.DOTALL | re.IGNORECASE),
+    re.compile(r"\[\$\$\].*?\[/\$\$\]|\[\$\].*?\[/\$\]", re.DOTALL),
+    re.compile(r"\\\[.*?\\\]|\\\(.*?\\\)|\$\$.*?\$\$", re.DOTALL),
+    re.compile(r"(?<!\$)\$(?!\$).*?(?<!\$)\$(?!\$)", re.DOTALL),
+)
+
+
+def project_audit_text(rendered_text: str) -> str:
+    """Projette une face rendue en texte visible où chaque formule et média vaut un caractère."""
+    text = rendered_text
+    for pattern in _AUDIT_MATH_PATTERNS:
+        text = pattern.sub("x", text)
+
+    text = re.sub(r"<svg\b[^>]*>.*?</svg\s*>", "x", text, flags=re.DOTALL | re.IGNORECASE)
+    text = re.sub(r"<img\b[^>]*?/?>", "x", text, flags=re.IGNORECASE)
+    text = re.sub(r"<(audio|video|object|embed)\b[^>]*>.*?</\1\s*>", "x", text, flags=re.DOTALL | re.IGNORECASE)
+    text = re.sub(r"<(audio|video|object|embed)\b[^>]*/?>", "x", text, flags=re.IGNORECASE)
+    text = re.sub(r"<source\b[^>]*?/?>", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"\[sound:[^\]]+\]", "x", text, flags=re.IGNORECASE)
+    text = re.sub(r"(?:🖼️|🔊|🔲)\s*\[[^\]]*\]", "x", text)
+
+    parser = _AuditVisibleTextParser()
+    parser.feed(text)
+    parser.close()
+    return " ".join("".join(parser.parts).split())
 
 
 def strip_html_for_sort(text: Any) -> str:
@@ -634,6 +695,9 @@ def render_card_text(
     html = re.sub(r'<img[^>]*src=["\']?([^"\'>\s]+)["\']?[^>]*>', r"🖼️ [\1]", html, flags=re.IGNORECASE)
     html = re.sub(r"<svg[^>]*>.*?</svg>", r"🔲 [Masque d'occlusion]", html, flags=re.DOTALL | re.IGNORECASE)
     html = re.sub(r"\[sound:([^\]]+)\]", r"🔊 [\1]", html, flags=re.IGNORECASE)
+    html = re.sub(r"<(audio|video|object|embed)\b[^>]*>.*?</\1\s*>", r"🔊 [Média]", html, flags=re.DOTALL | re.IGNORECASE)
+    html = re.sub(r"<(audio|video|object|embed)\b[^>]*/?>", r"🔊 [Média]", html, flags=re.IGNORECASE)
+    html = re.sub(r"<(script|style)\b[^>]*>.*?</\1\s*>", "", html, flags=re.DOTALL | re.IGNORECASE)
 
     clean = re.sub(r"<[^>]+>", "", html)
     return clean.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").strip()
