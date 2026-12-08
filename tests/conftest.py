@@ -215,8 +215,11 @@ def minimal_valid_mp3_path(tmp_path: os.PathLike) -> Callable[[str], str]:
 def _application_test_environment(request: pytest.FixtureRequest) -> None:
     """Conserve l'isolation historique sauf pour les tests explicitement vérifiés purs."""
     if request.node.get_closest_marker("pure") is None:
-        request.getfixturevalue("cleanup_qt_widgets")
         request.getfixturevalue("mock_db")
+        # Le nettoyage doit être le dernier fixture initialisé : pytest le démontera
+        # avant mock_db, donc les widgets et workers Qt ne peuvent plus utiliser SQLite
+        # quand la fixture commence à supprimer ses tables.
+        request.getfixturevalue("cleanup_qt_widgets")
 
 
 @pytest.fixture
