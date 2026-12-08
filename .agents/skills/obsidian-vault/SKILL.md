@@ -17,7 +17,7 @@ Ce skill maintient `ankiforge_obsidian/` comme suivi des idées et tickets. Les 
 
 ## Procédure
 
-1. Lire le Kanban, la note concernée et ses prérequis. Contrôler `git status` et le diff du vault; préserver les changements préexistants.
+1. **Vérifier la racine du sous-dépôt** depuis AnkiForge avec `git -C ankiforge_obsidian rev-parse --show-toplevel`. Lire le Kanban, la note concernée et ses prérequis; contrôler `git -C ankiforge_obsidian status --short` et son diff. Préserver les changements préexistants. Si le chemin exact échoue, vérifier les instructions du projet avant de conclure que le vault est absent; ne pas essayer de noms supposés comme `ankidraft_obsidian/`.
 2. Choisir le statut selon la mission restante, les questions ouvertes et les prérequis. Pour plusieurs changements explicitement demandés, préparer un script ciblé avec une prévisualisation.
 3. Modifier uniquement les lignes et notes visées. Préserver le bloc `kanban:settings`, l'ordre des autres cartes et les changements concurrents.
 4. Après écriture, lancer `python3 .agents/skills/obsidian-vault/scripts/valider_vault.py`. Corriger les incohérences créées, puis restituer les contrôles et les exceptions historiques.

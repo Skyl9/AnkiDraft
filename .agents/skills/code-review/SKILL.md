@@ -59,6 +59,8 @@ Détecter les chemins sensibles modifiés pour aiguiller un éventuel sous-agent
 - `services/ai/` ou `services/mcp/` $\rightarrow$ Spécialiste Pipeline DAG & Sécurité MCP.
 - `ui/` $\rightarrow$ Spécialiste UI PySide6 / Design Tokens / Offscreen.
 
+**Refactorisation des endpoints MCP** : vérifier la parité en enregistrant les groupes sur un `MCPServer` neuf, sans copier les gestionnaires du singleton global. Pour chaque resource dépendant de l'instance, vérifier que sa closure lit le manager de l'instance cible. Si la façade utilise `__getattr__` et `__all__`, tester les imports historiques directs et `from ... import *`; distinguer les noms de fonctions Python des noms protocole MCP.
+
 ### Phase 3 — Génération Parallèle Isolée (Couche 2)
 Lancer les sous-agents spécialisés en parallèle (prompts issus de `references/subagent-prompts.md`) :
 - **Sous-Agent Standards** : Contrôle la conformité aux standards via `references/review-checklist-ankiforge.md`.
@@ -69,6 +71,7 @@ Lancer les sous-agents spécialisés en parallèle (prompts issus de `references
 Court-circuitée si zéro anomalie bloquante ou majeure en Phase 3. Sinon, soumettre le pool brut au sous-agent Critic :
 - Réfuter chaque anomalie (recherche d'atténuations amont/aval via `grep`/`read_file`, validation textuelle).
 - Rejeter les faux positifs et requalifier les simples suggestions de style en non-bloquantes.
+- Après toute correction, demander au Critic de vérifier les remédiations et relancer l'axe concerné sur le diff final; un verdict antérieur aux corrections ne vaut pas approbation finale.
 
 ### Phase 5 — Consolidation & Verdict
 Restituer le rapport au format `references/conventional-comments-guide.md` :

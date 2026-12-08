@@ -9,14 +9,16 @@ disable-model-invocation: true
 
 # Implement — Implémentation Pilotée par les Tests et Suivi Obsidian
 
-Prend en charge la réalisation d'une tâche, d'une spécification ou d'un ticket Obsidian (`ankidraft_obsidian/Tickets/<Type> - <Titre>.md`).
+Prend en charge la réalisation d'une tâche, d'une spécification ou d'un ticket Obsidian (`ankiforge_obsidian/Tickets/<Type> - <Titre>.md`).
 
 ## 1. Démarrage et Cycle de Vie Obsidian
 
 1. **Prise en charge du ticket** :
-   - Lire la note du ticket ciblée dans `ankidraft_obsidian/Tickets/`.
+   - **Compétence sur disque comme référence** : lorsque le skill est invoqué par un lien ou accompagné d'un texte collé, lire le `SKILL.md` au chemin exact avant de commencer. Comparer les consignes physiques au texte inline, qui peut être périmé, et appliquer la version sur disque sauf instruction utilisateur explicite contraire.
+   - **Résoudre le vault réel avant de conclure qu'il est absent** : depuis la racine du dépôt, vérifier `git -C ankiforge_obsidian rev-parse --show-toplevel`, puis lire son `git status --short`. Employer le nom exact `ankiforge_obsidian/`; ne pas substituer `ankidraft_obsidian/` ni inférer l'absence du vault après l'échec d'un chemin non vérifié. Si ce chemin exact échoue, localiser le dépôt à partir des instructions du projet ou demander le chemin avant toute clôture.
+   - Lire la note du ticket ciblée dans `ankiforge_obsidian/Tickets/`.
    - **Vérification préalable de l'état réel** : exécuter `git status` et `git log --oneline -5` sur le dépôt principal pour déterminer si l'implémentation existe déjà (code et tests déjà présents). Si c'est le cas, ne pas réimplémenter — passer directement à la vérification canonique (`script/verify.py`) puis à la clôture du ticket.
-   - Dans le tableau Kanban `ankidraft_obsidian/Avancement du projet.md`, déplacer la carte correspondante vers la colonne `## 🏃 En cours`.
+   - Dans le tableau Kanban `ankiforge_obsidian/Avancement du projet.md`, déplacer la carte correspondante vers la colonne `## 🏃 En cours`.
    - **Règle anti-boucle** : appliquer la modification en une seule passe atomique (One-shot pass) sans relecture circulaire.
 2. **Clarifier la couture (Seam)** :
    - Vérifier les critères d'acceptation et identifier le point d'entrée modulaire (modèle, service, ou widget Qt).
@@ -63,7 +65,7 @@ Prend en charge la réalisation d'une tâche, d'une spécification ou d'un ticke
   - Rollback de migration complet avec double suppression d'index (`T-31`) : dans tout `rollback()` Peewee-migrate, détruire systématiquement les deux variantes de nom d'index (`idx_<table_name>_<column_name>` et `<table_name>_<column_name>`), et valider l'aller-retour complet (`migrate` + `rollback`) dans le test de la migration.
   - Initialisation de table virtuelle en test (`T-33`) : dans tout test PySide6 impliquant une vue tabulaire à modèle paginé virtuel (`EditionView`, etc.), appeler impérativement `view.refresh_data()` avant de simuler des clics de souris, des ouvertures de menus contextuels ou des résolutions géométriques de cellules (`visualRect()`), les données n'étant pas peuplées de manière synchrone dans `__init__`.
   - Validation matérielle des icônes de ticket (`T-34`) : ne jamais implémenter aveuglément un nom d'icône suggéré dans un ticket sans vérifier au préalable son existence dans `src/ressources/icons_manifest.txt` (ex: `funnel` retenu à la place de `sort-ascending` inexistant). En cas d'écart, adopter l'icône canonique la plus proche et rectifier le critère d'acceptation du ticket.
-  - Caractères réservés dans les titres de tickets (`T-35`) : ne jamais inclure de barre oblique (`/`), d'anti-slash (`\`) ou de deux-points (`:`) dans le nom d'un fichier de ticket sous `ankidraft_obsidian/Tickets/` afin de prévenir la création accidentelle de sous-dossiers Unix parasites.
+  - Caractères réservés dans les titres de tickets (`T-35`) : ne jamais inclure de barre oblique (`/`), d'anti-slash (`\`) ou de deux-points (`:`) dans le nom d'un fichier de ticket sous `ankiforge_obsidian/Tickets/` afin de prévenir la création accidentelle de sous-dossiers Unix parasites.
   - Faux positifs de fuite sur requêtes SQL Peewee (`T-36`) : dans tout test d'audit de fuite de données vérifiant l'absence d'une sentinelle secrète dans les logs (`caplog`), filtrer impérativement sur les enregistrements du logger applicatif concerné (`[r for r in caplog.records if r.name.startswith("ankidraft.<service>")]`) pour éviter la capture des requêtes SQL brutes émises par Peewee au niveau `DEBUG`.
   - Adaptation des libellés d'interface et anti-crop (`T-37`) : tout libellé d'onglet, bouton ou libellé d'interface susceptible d'être tronqué sur la largeur doit être raccourci pour tenir dans son conteneur, et le nom complet doit être porté par un `toolTip` et/ou un `accessibleName` en français. Ne jamais laisser un libellé texte se faire couper visuellement sans repli accessible.
   - Cohérence des propriétés publiques exposées après changement de type (`T-38`) : lorsqu'un attribut ou composant change de classe (ex: `QTabBar` → `SegmentedTabBar`), inspecter impérativement toutes les propriétés et méthodes du projet qui l'exposent (`@property`, signatures, appels externes) et mettre à jour leurs annotations de typage pour préserver la cohérence sous `mypy strict`, puis exécuter `script/verify.py` pour confirmer.
@@ -79,13 +81,13 @@ Prend en charge la réalisation d'une tâche, d'une spécification ou d'un ticke
 ## 3. Clôture, Vérification Canonique & Revue
 
 1. **Pré-nettoyage Linter, Formatage & i18n (`ADR 0013`) — Ordre séquentiel strict (`T-32`)** :
-   - **Étape 1a (Formatage ciblé uniquement sur les fichiers modifiés)** : Exécuter la passe de formatage et de nettoyage des imports **uniquement sur les fichiers modifiés par la tâche en cours**, jamais sur la racine `.`. Identifier d'abord les fichiers cibles via `git diff --name-only HEAD` (et `git -C ankidraft_obsidian diff --name-only HEAD` pour le sous-dépôt), puis :
+   - **Étape 1a (Formatage ciblé uniquement sur les fichiers modifiés)** : Exécuter la passe de formatage et de nettoyage des imports **uniquement sur les fichiers modifiés par la tâche en cours**, jamais sur la racine `.`. Identifier d'abord les fichiers cibles via `git diff --name-only HEAD` (et `git -C ankiforge_obsidian diff --name-only HEAD` pour le sous-dépôt), puis :
      ```bash
      uv run ruff check --fix <fichier1> <fichier2> ... && uv run ruff format <fichier1> <fichier2> ...
      ```
    - ⛔ **Garde-fou bloquant** : Il est formellement INTERDIT d'exécuter `uv run ruff check --fix .` ou `uv run ruff format .` (ou toute commande de linteur/formatteur sur la racine `.`), car elle retouche des fichiers hors périmètre et crée des impacts collatéraux sur l'ensemble du dépôt.
    - ⛔ **Garde-fou bloquant** : Il est formellement INTERDIT d'exécuter `git checkout --` ou `git restore` sur des fichiers qui n'ont pas été modifiés par soi-même dans le cadre de la tâche en cours. Ne jamais annuler des modifications extérieures à sa propre portée.
-   - **Vérification de scope obligatoire** : exécuter `git status --short` (et `git -C ankidraft_obsidian status --short`) **avant** et **après** chaque commande de linteur/formatteur. Confirmer que seul les fichiers cibles du ticket figurent dans le diff. Tout fichier étranger détecté doit être laissé en l'état et signalé à l'utilisateur, jamais reverté arbitrairement.
+   - **Vérification de scope obligatoire** : exécuter `git status --short` (et `git -C ankiforge_obsidian status --short`) **avant** et **après** chaque commande de linteur/formatteur. Confirmer que seuls les fichiers cibles du ticket figurent dans le diff. Tout fichier étranger détecté doit être laissé en l'état et signalé à l'utilisateur, jamais reverté arbitrairement.
    - **Étape 1b (Extraction post-formatage)** : Si des chaînes utilisateur ont été ajoutées, modifiées ou retirées avec `tr()` dans l'UI :
      ```bash
      uv run python script/extract_translations.py
@@ -100,7 +102,7 @@ Prend en charge la réalisation d'une tâche, d'une spécification ou d'un ticke
 3. **Revue de code à deux axes (Obligatoire)** :
    - Déclencher systématiquement **`/code-review`** (revue hybride en 3 couches : Standards, Spécification et filtre critique adversarial anti-faux-positifs) pour confronter le diff aux exigences et obtenir le verdict (`APPROVE`).
    > [!IMPORTANT]
-   > ⛔ **Garde-fou bloquant** : Il est formellement INTERDIT de clore le ticket, de modifier son statut en `✅ Terminé`, de toucher au Kanban ou de formuler une proposition de commit avant d'avoir formellement restitué le rapport de code-review avec son verdict et inséré le bloc de synthèse dans le ticket Obsidian.
+   > ⛔ **Garde-fou bloquant** : Il est formellement INTERDIT de clore le ticket, de modifier son statut en `✅ Terminé`, de toucher au Kanban ou de formuler une proposition de commit avant d'avoir formellement restitué le rapport de code-review avec son verdict et inséré le bloc de synthèse dans le ticket Obsidian. La présence ou l'absence du vault doit être confirmée par le chemin Git exact de l'étape 1; un échec dû à un chemin mal orthographié ne lève pas ce garde-fou.
    - **Boucle de remédiation immédiate** : si la revue de code formule des constats ou demandes d'ajustements (standards, typage, design system, i18n) :
      1. Appliquer les corrections requises dans le code ou les tests.
      2. Si des chaînes traduisibles ont été modifiées, ré-exécuter `uv run python script/extract_translations.py`.
@@ -108,11 +110,11 @@ Prend en charge la réalisation d'une tâche, d'une spécification ou d'un ticke
      4. Ne passer à l'étape 4 qu'une fois la porte canonique 100% au vert post-remédiation.
 4. **Mise à jour du statut Obsidian & Archivage Physique (Post-Revue)** :
    - Mettre à jour l'en-tête du ticket : `**Statut :** ✅ Terminé` et cocher les critères d'acceptation.
-   - **Déplacement physique obligatoire** : déplacer la note du ticket de `ankidraft_obsidian/Tickets/ticket-actif/` vers `ankidraft_obsidian/Tickets/Archives/` (ainsi que les spécifications associées). La racine `Tickets/` ne doit jamais comporter de fichier à plat.
-   - Déplacer la carte dans `ankidraft_obsidian/Avancement du projet.md` vers `## ✅ Terminé (done)` en ajustant le lien vers `[[Tickets/Archives/<Nom>|<Titre>]]`.
+   - **Déplacement physique obligatoire** : déplacer la note du ticket de `ankiforge_obsidian/Tickets/ticket-actif/` vers `ankiforge_obsidian/Tickets/Archives/` (ainsi que les spécifications associées). La racine `Tickets/` ne doit jamais comporter de fichier à plat.
+   - Déplacer la carte dans `ankiforge_obsidian/Avancement du projet.md` vers `## ✅ Terminé (done)` en ajustant le lien vers `[[Tickets/Archives/<Nom>|<Titre>]]`.
    - Vérifier l'absence de fichiers fantômes résiduels de 0 octet à la racine de `Tickets/`.
    - Si la colonne `Terminé` dépasse 15 items, archiver les plus anciens dans `Archives - Tickets Terminés.md`.
-   - **Sous-Dépôt Git Autonome** : `ankidraft_obsidian/` dispose de son propre dépôt Git ignoré par la racine. Ne jamais l'inclure dans un `git add` du projet principal ; proposer un commit dédié via `git -C ankidraft_obsidian`.
+   - **Sous-Dépôt Git Autonome** : `ankiforge_obsidian/` dispose de son propre dépôt Git ignoré par la racine. Ne jamais l'inclure dans un `git add` du projet principal ; proposer un commit dédié via `git -C ankiforge_obsidian`.
    - **Arrêt immédiat** (One-shot pass).
 
 ## When NOT to use this skill

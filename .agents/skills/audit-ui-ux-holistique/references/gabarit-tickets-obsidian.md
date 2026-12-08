@@ -16,7 +16,7 @@ Pour que les tickets soient directement actionnables par un agent ou le dévelop
 
 ---
 
-## 2. Structure Stricte d'une Note Ticket (`ankidraft_obsidian/Tickets/<Nom>.md`)
+## 2. Structure Stricte d'une Note Ticket (`ankiforge_obsidian/Tickets/<Nom>.md`)
 
 Respecter **exactement** l'ordre des 7 champs d'en-tête ci-dessous :
 
@@ -59,13 +59,13 @@ En tant qu'utilisateur d'AnkiForge, je veux <bénéfice ergonomique concret : ex
 
 ---
 
-## 3. Format d'Insertion dans le Tableau Kanban (`ankidraft_obsidian/Avancement du projet.md`)
+## 3. Format d'Insertion dans le Tableau Kanban (`ankiforge_obsidian/Avancement du projet.md`)
 
-À la fin de chaque revue, fournir un bloc récapitulatif prêt à être copié ou inséré dans `ankidraft_obsidian/Avancement du projet.md` sous la colonne correspondant au statut (généralement `## 🚀 Features · Prêtes pour Agent` ou `## 🐞 Bugs · Prêts pour Agent`, ou `## 🎯 Prêt pour Spécification · ready-for-spec` si une décision d'architecture majeure reste ouverte) :
+À la fin de chaque revue, fournir un bloc récapitulatif prêt à être copié ou inséré dans `ankiforge_obsidian/Avancement du projet.md` sous la colonne correspondant au statut (généralement `## 🚀 Features · Prêtes pour Agent` ou `## 🐞 Bugs · Prêts pour Agent`, ou `## 🎯 Prêt pour Spécification · ready-for-spec` si une décision d'architecture majeure reste ouverte) :
 
 ```markdown
 - [ ] [[Tickets/<Nom_Du_Fichier_Sans_Extension>|🎨 UI/UX - <Titre Court>]] #ui-ux #<module> ⚡<P0|P1|P2|P3>
 ```
 
 > **Rappel Règle d'or One-Shot Action & Stop (`docs/agents/issue-tracker.md`)** :
-> Lors d'une exécution par un agent local ayant accès au système de fichiers, écrire chaque fichier `ankidraft_obsidian/Tickets/<Nom>.md`, ajouter la ligne dans `ankidraft_obsidian/Avancement du projet.md` sans altérer `%% kanban:settings`, et **s'arrêter immédiatement sans relire le Kanban**.
+> Lors d'une exécution par un agent local ayant accès au système de fichiers, écrire chaque fichier `ankiforge_obsidian/Tickets/<Nom>.md`, ajouter la ligne dans `ankiforge_obsidian/Avancement du projet.md` sans altérer `%% kanban:settings`, et **s'arrêter immédiatement sans relire le Kanban**.

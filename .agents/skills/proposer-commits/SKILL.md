@@ -11,13 +11,15 @@ Ce skill encadre la fin de toute intervention modifiant l'arbre Git. Il interdit
 
 - **Interdiction formelle de committer ou pusher en douce :** L'agent ne doit JAMAIS exécuter `git commit` ou `git push` de sa propre initiative.
 - **Délégation et validation :** L'agent inspecte `git status` et `git diff`, formule une ou plusieurs propositions claires avec leurs fichiers cibles, et attend la confirmation explicite de l'utilisateur avant d'exécuter la moindre commande d'enregistrement dans l'historique Git.
+- **Autorisation déjà donnée :** une demande explicite de commit dans la conversation vaut pour les changements du périmètre alors convenu; ne redemande pas la même autorisation. Avant d'agir, vérifie `git log -1` et l'état de l'index : si ce travail est déjà committé, donne le hash existant. Une nouvelle consigne « commit » ne signifie pas automatiquement « inclure tous les changements préexistants ».
 
 ## 📋 Découpage Atomique & Responsabilités
 
 Ne regroupez pas des modifications disparates dans un commit fourre-tout. Découpez les changements par unité logique :
 1. **Un commit par préoccupation :** Isoler un refactoring (`refactor:`), un ajout de tests (`test:`), une correction de bug (`fix:`), une mise à jour de documentation (`docs:`) ou une nouvelle fonctionnalité (`feat:`).
 2. **Ciblage strict des fichiers :** Chaque commit proposé doit spécifier la liste exacte des fichiers à indexer via `git add <fichiers>`, sans utiliser aveuglément `git add .` ou `git add -A`.
-3. **Topologie Multi-Dépôts (`ankiforge_obsidian/`) :** Le dossier `ankiforge_obsidian/` est un sous-dépôt Git autonome avec son propre `.git/`, ignoré par le `.gitignore` racine. Il est formellement INTERDIT d'indexer `ankiforge_obsidian/...` depuis la racine AnkiForge. Si des tickets ou le Kanban ont été modifiés, formuler systématiquement une proposition de commit distincte dédiée au sous-dépôt via `git -C ankiforge_obsidian add ...` et `git -C ankiforge_obsidian commit ...`.
+3. **Contrôle des modes de fichiers :** avant le commit, inspecter `git diff --summary` et `git diff --cached --summary`; tout changement de mode (`100644`/`100755`) doit être justifié. Après un remplacement de fichier, préserver son mode antérieur.
+4. **Topologie Multi-Dépôts (`ankiforge_obsidian/`) :** le dossier `ankiforge_obsidian/` est un sous-dépôt Git autonome avec son propre `.git/`, ignoré par le `.gitignore` racine. Vérifier ce chemin exact avec `git -C ankiforge_obsidian rev-parse --show-toplevel`; ne jamais inférer son absence à partir d'un autre nom. Il est formellement INTERDIT d'indexer `ankiforge_obsidian/...` depuis la racine AnkiForge. Si des tickets ou le Kanban ont été modifiés, formuler systématiquement une proposition de commit distincte dédiée au sous-dépôt via `git -C ankiforge_obsidian add ...` et `git -C ankiforge_obsidian commit ...`.
 
 ## ✍️ Règles Conventional Commits v1.0.0 (Français)
 
