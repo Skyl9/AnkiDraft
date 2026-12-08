@@ -39,6 +39,7 @@ from ankidraft.database.models import (
     NoteChunkLinkModel,
 )
 from ankidraft.repositories.document_repository import DocumentRepository
+from ankidraft.repositories.setting_repository import SettingRepository
 from ankidraft.services.ai.rag_service import RAGService
 from ankidraft.services.markdown import FormatOptions, MarkdownFormatter, MarkdownStructurer
 from ankidraft.services.parsing.chunking_service import ChunkingService
@@ -85,6 +86,7 @@ from ankidraft.ui.views.documents_view.widgets import (
     AlbumViewerWidget,
     DocumentTreeWidget,
     FiguresGalleryWidget,
+    RootDropZone,
 )
 from ankidraft.ui.widgets.document_outline import DocumentOutlineWidget
 from ankidraft.ui.widgets.katex_editor import KaTeXEditor
@@ -147,6 +149,10 @@ class DocumentsView(FileDropMixin, QWidget):
         if shortcut_manager is None:
             self._shortcut_manager.set_active_view(self)
         self.doc_repo = doc_repo or DocumentRepository()
+        self._settings_repo = SettingRepository()
+        collapsed_folder_ids = self._settings_repo.get_setting("documents/collapsed_folder_ids", [])
+        self._collapsed_folder_ids: set[int] = {folder_id for folder_id in collapsed_folder_ids if isinstance(folder_id, int)} if isinstance(collapsed_folder_ids, list) else set()
+        self._is_restoring_tree_state = False
         self.view_model = DocumentsViewModel(doc_repo=self.doc_repo, bus=event_bus, parent=self)
         self._current_doc_id: int | None = None
         self._dirty = False
@@ -175,6 +181,10 @@ class DocumentsView(FileDropMixin, QWidget):
         self._coverage_refresh_timer.setInterval(250)
         self._coverage_refresh_timer.timeout.connect(self._on_coverage_refresh_trigger)
         self._coverage_fingerprint: tuple[int, int] | None = None
+        self._pending_tree_scroll_value = 0
+        self._tree_scroll_restore_timer = QTimer(self)
+        self._tree_scroll_restore_timer.setSingleShot(True)
+        self._tree_scroll_restore_timer.timeout.connect(self._restore_tree_scroll)
 
         self._setup_ui()
         self._connect_signals()
@@ -350,6 +360,11 @@ class DocumentsView(FileDropMixin, QWidget):
 
         # Tree Widget
         self.tree_explorer = DocumentTreeWidget()
+        self.root_drop_zone = RootDropZone()
+        self.root_drop_zone.setText(self.tr("Déposer à la racine"))
+        self.root_drop_zone.dropRequested.connect(self._move_current_item_to_root)
+        self.tree_explorer.internalDragStarted.connect(lambda: self.root_drop_zone.setVisible(True))
+        self.tree_explorer.internalDragEnded.connect(lambda: self.root_drop_zone.setVisible(False))
         self.tree_explorer.setHeaderHidden(True)
         self.tree_explorer.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree_explorer.setStyleSheet(f"""
@@ -372,6 +387,7 @@ class DocumentsView(FileDropMixin, QWidget):
                 color: {DesignTokens.TEXT_PRIMARY};
             }}
         """)
+        explorer_layout.addWidget(self.root_drop_zone)
         explorer_layout.addWidget(self.tree_explorer, 1)
 
         self.explorer_panel.add_tab("Documents", explorer_content, "ph.files", closable=False)
@@ -860,6 +876,8 @@ class DocumentsView(FileDropMixin, QWidget):
         self.tree_explorer.itemMoved.connect(self._on_item_moved)
         self.tree_explorer.filesDropped.connect(self._start_batch_import)
         self.tree_explorer.customContextMenuRequested.connect(self._on_tree_context_menu)
+        self.tree_explorer.itemCollapsed.connect(self._on_tree_item_collapsed)
+        self.tree_explorer.itemExpanded.connect(self._on_tree_item_expanded)
         self.editor_stack.currentChanged.connect(self._on_editor_page_changed)
         self.text_editor.content_changed.connect(self._on_document_text_changed)
         self.outline_widget.heading_selected.connect(self._on_outline_heading_selected)
@@ -1017,6 +1035,90 @@ class DocumentsView(FileDropMixin, QWidget):
     def _on_search_filter_changed(self, text: str) -> None:
         self.tree_explorer.filter_text(text)
 
+    def _on_tree_item_collapsed(self, item: QTreeWidgetItem) -> None:
+        data = item.data(0, Qt.ItemDataRole.UserRole)
+        if self._is_restoring_tree_state or self.doc_search_input.text().strip() or self.tree_explorer.is_transient_expansion or self.tree_explorer.is_filtering:
+            return
+        if data and data.get("type") == "folder":
+            self._collapsed_folder_ids.add(int(data["id"]))
+            self._persist_collapsed_folder_ids()
+
+    def _on_tree_item_expanded(self, item: QTreeWidgetItem) -> None:
+        data = item.data(0, Qt.ItemDataRole.UserRole)
+        if self._is_restoring_tree_state or self.doc_search_input.text().strip() or self.tree_explorer.is_transient_expansion or self.tree_explorer.is_filtering:
+            return
+        if data and data.get("type") == "folder":
+            self._collapsed_folder_ids.discard(int(data["id"]))
+            self._persist_collapsed_folder_ids()
+
+    def _persist_collapsed_folder_ids(self) -> None:
+        self._settings_repo.set_setting(
+            "documents/collapsed_folder_ids",
+            sorted(self._collapsed_folder_ids),
+            category="documents",
+        )
+
+    def _restore_tree_scroll(self) -> None:
+        """Restaure le défilement après que Qt a recalculé la géométrie de l'arbre."""
+        if isValid(self.tree_explorer):
+            self.tree_explorer.verticalScrollBar().setValue(self._pending_tree_scroll_value)
+
+    def _expand_folder_chain(self, folder_id: int | None) -> None:
+        """Déplie et mémorise le dossier cible et tous ses ancêtres."""
+        if folder_id is None:
+            return
+        folder = FolderModel.get_or_none(FolderModel.id == folder_id)
+        if folder is None:
+            return
+        parts = split_hierarchy(folder.name)
+        paths = {join_hierarchy(parts[:index]) for index in range(1, len(parts) + 1)}
+        changed = False
+        for path in paths:
+            ancestor = FolderModel.get_or_none(FolderModel.name == path)
+            if ancestor is not None and ancestor.id in self._collapsed_folder_ids:
+                self._collapsed_folder_ids.remove(ancestor.id)
+                changed = True
+        if changed:
+            self._persist_collapsed_folder_ids()
+
+    def _move_current_item_to_root(self) -> None:
+        item = self.tree_explorer.currentItem()
+        data = item.data(0, Qt.ItemDataRole.UserRole) if item else None
+        if data:
+            self._on_item_moved(data, None)
+
+    def _on_move_to_folder(self, source_data: dict[str, Any]) -> None:
+        """Propose les dossiers valides et déplace l'élément vers la cible choisie."""
+        source_id = source_data.get("id")
+        source_type = source_data.get("type")
+        source_folder = FolderModel.get_or_none(FolderModel.id == source_id) if source_type == "folder" else None
+        candidates = [folder for folder in FolderModel.select().order_by(FolderModel.name) if not (source_folder and (folder.id == source_folder.id or descends_from(folder.name, source_folder.name)))]
+        root_label = self.tr("Racine (aucun dossier)")
+        labels = [root_label, *(folder.name for folder in candidates)]
+        selected, accepted = QInputDialog.getItem(
+            self,
+            self.tr("Déplacer vers"),
+            self.tr("Choisir le dossier de destination :"),
+            labels,
+            0,
+            False,
+        )
+        if not accepted:
+            return
+        target_data = None
+        if selected != root_label:
+            target = next((folder for folder in candidates if folder.name == selected), None)
+            if target is None:
+                return
+            target_data = {"type": "folder", "id": target.id}
+        self._on_item_moved(source_data, target_data)
+
+    def _on_move_to_folder_requested(self) -> None:
+        item = self.tree_explorer.currentItem()
+        data = item.data(0, Qt.ItemDataRole.UserRole) if item else None
+        if data:
+            self._on_move_to_folder(data)
+
     def _on_item_moved(self, source_data: dict, target_data: dict | None) -> None:
         if not source_data:
             return
@@ -1038,125 +1140,53 @@ class DocumentsView(FileDropMixin, QWidget):
                     return
                 doc.folder = target_id
                 doc.save()
+                self._expand_folder_chain(target_id)
                 self.refresh_data()
-
         elif source_type == "folder":
-            folder = FolderModel.get_or_none(FolderModel.id == source_id)
-            if not folder:
-                return
+            self._move_folder_to_target(source_id, target_id)
 
-            target_folder = FolderModel.get_or_none(FolderModel.id == target_id) if target_id else None
-            old_name = folder.name
-            base_name = leaf_name(old_name)
-            new_name = join_hierarchy((target_folder.name, base_name)) if target_folder else base_name
+    def _move_folder_to_target(self, source_id: int, target_id: int | None) -> None:
+        folder = FolderModel.get_or_none(FolderModel.id == source_id)
+        if folder is None:
+            return
+        target_folder = FolderModel.get_or_none(FolderModel.id == target_id) if target_id else None
+        old_name = folder.name
+        base_name = leaf_name(old_name)
+        new_name = join_hierarchy((target_folder.name, base_name)) if target_folder else base_name
+        if new_name == old_name:
+            return
+        if target_folder and descends_from(target_folder.name, old_name):
+            show_toast(self, self.tr("Vous ne pouvez pas déplacer un dossier dans lui-même."), is_error=True)
+            return
 
-            if new_name == old_name:
-                return
-
-            if target_folder and descends_from(target_folder.name, old_name):
-                show_toast(self, self.tr("Vous ne pouvez pas déplacer un dossier dans lui-même."), is_error=True)
-                return
-
-            try:
-                with FolderModel._meta.database.atomic():
-                    folders_to_update = FolderModel.select().where((FolderModel.name == old_name) | (FolderModel.name.startswith(descendants_prefix(old_name))))
-                    for f in folders_to_update:
-                        if f.name == old_name:
-                            f.name = new_name
-                        else:
-                            suffix = f.name[len(old_name) :]
-                            f.name = new_name + suffix
-                        f.save()
-                self.refresh_data()
-            except Exception as e:
-                logger.error("Erreur déplacement dossier : %s", e)
-                show_toast(self, self.tr("Un dossier avec ce nom existe déjà à cet emplacement."), is_error=True)
+        try:
+            with FolderModel._meta.database.atomic():
+                folders_to_update = FolderModel.select().where((FolderModel.name == old_name) | (FolderModel.name.startswith(descendants_prefix(old_name))))
+                for descendant in folders_to_update:
+                    suffix = descendant.name[len(old_name) :]
+                    descendant.name = new_name + suffix
+                    descendant.save()
+            self._expand_folder_chain(target_folder.id if target_folder else None)
+            self.refresh_data()
+        except Exception as error:
+            logger.error("Erreur déplacement dossier : %s", error)
+            show_toast(self, self.tr("Un dossier avec ce nom existe déjà à cet emplacement."), is_error=True)
 
     def refresh_data(self) -> None:
+        scroll_value = self.tree_explorer.verticalScrollBar().value()
+        selected_items = self.tree_explorer.selectedItems()
+        selected_data = selected_items[0].data(0, Qt.ItemDataRole.UserRole) if selected_items else None
+        if not selected_data and self._current_doc_id is not None:
+            selected_data = {"type": "doc", "id": self._current_doc_id}
+        search_query = self.doc_search_input.text()
+        self._is_restoring_tree_state = True
         self.tree_explorer.blockSignals(True)
         try:
             self.tree_explorer.clear()
-
-            DocumentRepository().heal_folder_hierarchies()
-
-            folder_items: dict[int, QTreeWidgetItem] = {}
-            path_items: dict[str, QTreeWidgetItem] = {}
-            folders = list(FolderModel.select())
-            sorted_folders = sorted(folders, key=lambda f: f.name)
-
-            for folder in sorted_folders:
-                parts = split_hierarchy(folder.name)
-                parent_item = None
-                for i in range(1, len(parts)):
-                    parent_path = join_hierarchy(parts[:i])
-                    if parent_path in path_items:
-                        parent_item = path_items[parent_path]
-                    else:
-                        new_item = QTreeWidgetItem(parent_item or self.tree_explorer, [parts[i - 1]])
-                        new_item.setIcon(0, load_phosphor_icon("ph.folder", weight="fill", color=DesignTokens.COLOR_BLUE))
-                        p_model = FolderModel.get_or_none(FolderModel.name == parent_path)
-                        if p_model:
-                            new_item.setData(0, Qt.ItemDataRole.UserRole, {"type": "folder", "id": p_model.id})
-                            folder_items[p_model.id] = new_item
-                        path_items[parent_path] = new_item
-                        parent_item = new_item
-
-                node_name = parts[-1]
-                item = QTreeWidgetItem(parent_item or self.tree_explorer, [node_name])
-                item.setIcon(0, load_phosphor_icon("ph.folder", weight="fill", color=DesignTokens.COLOR_BLUE))
-                item.setData(0, Qt.ItemDataRole.UserRole, {"type": "folder", "id": folder.id})
-                folder_items[folder.id] = item
-                path_items[folder.name] = item
-
-            documents = list(DocumentModel.select())
-            for doc in documents:
-                parent_item = folder_items[doc.folder_id] if hasattr(doc, "folder_id") and doc.folder_id and doc.folder_id in folder_items else self.tree_explorer
-                title_to_display = doc.original_media.original_name if doc.original_media else doc.title
-                item = QTreeWidgetItem(parent_item, [title_to_display])
-                item.setData(0, Qt.ItemDataRole.UserRole, {"type": "doc", "id": doc.id})
-
-                title_lower = doc.title.lower()
-                is_album = getattr(doc, "file_type", "") == "album"
-                is_pdf = getattr(doc, "file_type", "") == "pdf"
-                has_content = bool(doc.content and doc.content.strip())
-
-                if is_album:
-                    item.setIcon(0, load_phosphor_icon("ph.images", color=DesignTokens.COLOR_PURPLE))
-                    p_count = getattr(doc, "total_pages", 0) or 0
-                    item.setText(0, tr("%1 (%2p)", title_to_display, p_count))
-                elif is_pdf:
-                    if has_content:
-                        item.setIcon(0, load_phosphor_icon("ph.file-pdf", color=DesignTokens.COLOR_RED))
-                    elif hasattr(self, "_batch_pending_doc_ids") and doc.id in self._batch_pending_doc_ids.values():
-                        item.setIcon(0, load_phosphor_icon("ph.file-pdf", color=DesignTokens.TEXT_MUTED))
-                        item.setText(0, tr("%1 (analyse en cours)", title_to_display))
-                        item.setForeground(0, QColor(DesignTokens.TEXT_MUTED))
-                    else:
-                        item.setIcon(0, load_phosphor_icon("ph.file-pdf", color=DesignTokens.TEXT_MUTED))
-                        item.setText(0, tr("%1 (Non extrait)", title_to_display))
-                        item.setForeground(0, QColor(DesignTokens.TEXT_MUTED))
-                elif getattr(doc, "file_type", "") == "txt" or title_lower.endswith(".txt"):
-                    item.setIcon(0, load_phosphor_icon("ph.file-text", color=DesignTokens.COLOR_BLUE))
-                elif getattr(doc, "file_type", "") == "epub" or title_lower.endswith(".epub"):
-                    item.setIcon(0, load_phosphor_icon("ph.book-open", color=DesignTokens.COLOR_PURPLE))
-                elif getattr(doc, "file_type", "") == "pptx" or title_lower.endswith(".pptx"):
-                    item.setIcon(0, load_phosphor_icon("ph.presentation", color=DesignTokens.COLOR_YELLOW))
-                elif getattr(doc, "file_type", "") in ("audio", "mp3", "m4a", "wav", "ogg", "flac", "aac") or title_lower.endswith((".mp3", ".m4a", ".wav", ".ogg", ".flac", ".aac")):
-                    item.setIcon(0, load_phosphor_icon("ph.waveform", color=DesignTokens.COLOR_GREEN))
-                elif getattr(doc, "file_type", "") == "md" or title_lower.endswith(".md"):
-                    item.setIcon(0, load_phosphor_icon("ph.file-code", color=DesignTokens.COLOR_YELLOW))
-                elif getattr(doc, "file_type", "") == "ipynb" or title_lower.endswith(".ipynb"):
-                    item.setIcon(0, load_phosphor_icon("ph.notebook", color=DesignTokens.COLOR_PURPLE))
-                elif getattr(doc, "file_type", "") == "py" or title_lower.endswith(".py"):
-                    item.setIcon(0, load_phosphor_icon("ph.file-py", color=DesignTokens.COLOR_BLUE))
-                elif getattr(doc, "file_type", "") == "web":
-                    item.setIcon(0, load_phosphor_icon("ph.globe", color=DesignTokens.ACCENT_PRIMARY))
-                elif getattr(doc, "file_type", "") == "youtube":
-                    item.setIcon(0, load_phosphor_icon("ph.youtube-logo", color=DesignTokens.COLOR_RED))
-                else:
-                    item.setIcon(0, load_phosphor_icon("ph.file-text", color=DesignTokens.COLOR_BLUE))
-
-            self.tree_explorer.expandAll()
+            folder_items = self._rebuild_folder_items()
+            self._populate_document_items(folder_items)
+            self._append_root_drop_spacer()
+            self._restore_tree_view_state(search_query, selected_data, scroll_value)
 
             if not self._current_doc_id:
                 self.editor_stack.setCurrentIndex(0)
@@ -1165,6 +1195,163 @@ class DocumentsView(FileDropMixin, QWidget):
             logger.warning("Erreur refresh_data documents_view: %s", e)
         finally:
             self.tree_explorer.blockSignals(False)
+            self._is_restoring_tree_state = False
+
+    def _rebuild_folder_items(self) -> dict[int, QTreeWidgetItem]:
+        """Reconstruit les dossiers et applique leurs préférences d'expansion."""
+        self.doc_repo.heal_folder_hierarchies()
+        folder_items: dict[int, QTreeWidgetItem] = {}
+        path_items: dict[str, QTreeWidgetItem] = {}
+        folders = sorted(FolderModel.select(), key=lambda folder: folder.name)
+        folders_by_name = {folder.name: folder for folder in folders}
+
+        for folder in folders:
+            parts = split_hierarchy(folder.name)
+            parent_item: QTreeWidgetItem | None = None
+            for index in range(1, len(parts)):
+                parent_path = join_hierarchy(parts[:index])
+                existing_parent = path_items.get(parent_path)
+                if existing_parent is not None:
+                    parent_item = existing_parent
+                else:
+                    parent_item = self._create_folder_tree_item(parts[index - 1], parent_item)
+                    parent_model = folders_by_name.get(parent_path)
+                    if parent_model is not None:
+                        parent_item.setData(0, Qt.ItemDataRole.UserRole, {"type": "folder", "id": parent_model.id})
+                        folder_items[parent_model.id] = parent_item
+                    path_items[parent_path] = parent_item
+
+            item = self._create_folder_tree_item(parts[-1], parent_item)
+            item.setData(0, Qt.ItemDataRole.UserRole, {"type": "folder", "id": folder.id})
+            folder_items[folder.id] = item
+            path_items[folder.name] = item
+
+        self._restore_folder_expansion(folders, folder_items)
+        return folder_items
+
+    def _create_folder_tree_item(self, name: str, parent: QTreeWidgetItem | None) -> QTreeWidgetItem:
+        parent_item = parent if parent is not None else self.tree_explorer
+        item = QTreeWidgetItem(parent_item, [name])
+        item.setIcon(0, load_phosphor_icon("ph.folder", weight="fill", color=DesignTokens.COLOR_BLUE))
+        return item
+
+    def _restore_folder_expansion(
+        self,
+        folders: Sequence[FolderModel],
+        folder_items: dict[int, QTreeWidgetItem],
+    ) -> None:
+        existing_folder_ids = {folder.id for folder in folders}
+        valid_collapsed_ids = self._collapsed_folder_ids & existing_folder_ids
+        if valid_collapsed_ids != self._collapsed_folder_ids:
+            self._collapsed_folder_ids = valid_collapsed_ids
+            self._persist_collapsed_folder_ids()
+        for folder in folders:
+            item = folder_items.get(folder.id)
+            if item is not None:
+                item.setExpanded(folder.id not in self._collapsed_folder_ids)
+
+    def _populate_document_items(self, folder_items: dict[int, QTreeWidgetItem]) -> None:
+        for doc in DocumentModel.select():
+            parent_item = folder_items.get(doc.folder_id) if doc.folder_id is not None else None
+            tree_parent = parent_item if parent_item is not None else self.tree_explorer
+            title = doc.original_media.original_name if doc.original_media else doc.title
+            item = QTreeWidgetItem(tree_parent, [title])
+            item.setData(0, Qt.ItemDataRole.UserRole, {"type": "doc", "id": doc.id})
+            self._configure_document_tree_item(item, doc, title)
+
+    def _append_root_drop_spacer(self) -> None:
+        pending = [self.tree_explorer.topLevelItem(index) for index in range(self.tree_explorer.topLevelItemCount())]
+        item_count = 0
+        while pending:
+            item = pending.pop()
+            if item is not None:
+                item_count += 1
+                pending.extend(item.child(index) for index in range(item.childCount()))
+        if item_count < 8:
+            return
+        spacer = QTreeWidgetItem(self.tree_explorer)
+        spacer.setData(0, Qt.ItemDataRole.UserRole, {"type": "root_drop_spacer"})
+        spacer.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsDropEnabled)
+        spacer.setSizeHint(0, QSize(0, 28))
+
+    def _configure_document_tree_item(self, item: QTreeWidgetItem, doc: DocumentModel, title: str) -> None:
+        """Applique l'icône et le libellé propre au type de document."""
+        file_type = getattr(doc, "file_type", "")
+        title_lower = doc.title.lower()
+        has_content = bool(doc.content and doc.content.strip())
+        if file_type == "album":
+            item.setIcon(0, load_phosphor_icon("ph.images", color=DesignTokens.COLOR_PURPLE))
+            item.setText(0, tr("%1 (%2p)", title, getattr(doc, "total_pages", 0) or 0))
+        elif file_type == "pdf":
+            self._configure_pdf_tree_item(item, doc, title, has_content)
+        else:
+            self._configure_regular_document_tree_item(item, file_type, title_lower)
+
+    def _configure_pdf_tree_item(self, item: QTreeWidgetItem, doc: DocumentModel, title: str, has_content: bool) -> None:
+        if has_content:
+            item.setIcon(0, load_phosphor_icon("ph.file-pdf", color=DesignTokens.COLOR_RED))
+        elif doc.id in self._batch_pending_doc_ids.values():
+            item.setIcon(0, load_phosphor_icon("ph.file-pdf", color=DesignTokens.TEXT_MUTED))
+            item.setText(0, tr("%1 (analyse en cours)", title))
+            item.setForeground(0, QColor(DesignTokens.TEXT_MUTED))
+        else:
+            item.setIcon(0, load_phosphor_icon("ph.file-pdf", color=DesignTokens.TEXT_MUTED))
+            item.setText(0, tr("%1 (Non extrait)", title))
+            item.setForeground(0, QColor(DesignTokens.TEXT_MUTED))
+
+    def _configure_regular_document_tree_item(
+        self,
+        item: QTreeWidgetItem,
+        file_type: str,
+        title_lower: str,
+    ) -> None:
+        document_icons: tuple[tuple[str, tuple[str, ...], str], ...] = (
+            ("file-text", ("txt",), DesignTokens.COLOR_BLUE),
+            ("book-open", ("epub",), DesignTokens.COLOR_PURPLE),
+            ("presentation", ("pptx",), DesignTokens.COLOR_YELLOW),
+            ("waveform", ("audio", "mp3", "m4a", "wav", "ogg", "flac", "aac"), DesignTokens.COLOR_GREEN),
+            ("file-code", ("md",), DesignTokens.COLOR_YELLOW),
+            ("notebook", ("ipynb",), DesignTokens.COLOR_PURPLE),
+            ("file-py", ("py",), DesignTokens.COLOR_BLUE),
+        )
+        for icon, types, color in document_icons:
+            if file_type in types or any(title_lower.endswith(f".{extension}") for extension in types):
+                item.setIcon(0, load_phosphor_icon(f"ph.{icon}", color=color))
+                return
+        if file_type == "web":
+            item.setIcon(0, load_phosphor_icon("ph.globe", color=DesignTokens.ACCENT_PRIMARY))
+        elif file_type == "youtube":
+            item.setIcon(0, load_phosphor_icon("ph.youtube-logo", color=DesignTokens.COLOR_RED))
+        else:
+            item.setIcon(0, load_phosphor_icon("ph.file-text", color=DesignTokens.COLOR_BLUE))
+
+    def _restore_tree_view_state(
+        self,
+        search_query: str,
+        selected_data: dict[str, Any] | None,
+        scroll_value: int,
+    ) -> None:
+        if search_query.strip():
+            self.tree_explorer.filter_text(search_query)
+        if selected_data:
+            selected_item = self._find_tree_item(selected_data)
+            if selected_item is not None:
+                self.tree_explorer.setCurrentItem(selected_item)
+        self._pending_tree_scroll_value = scroll_value
+        self._tree_scroll_restore_timer.start(0)
+
+    def _find_tree_item(self, item_data: dict[str, Any]) -> QTreeWidgetItem | None:
+        """Retrouve un item par son type et son identifiant métier."""
+        pending = [self.tree_explorer.topLevelItem(index) for index in range(self.tree_explorer.topLevelItemCount())]
+        while pending:
+            item = pending.pop()
+            if item is None:
+                continue
+            data = item.data(0, Qt.ItemDataRole.UserRole)
+            if data and data.get("type") == item_data.get("type") and data.get("id") == item_data.get("id"):
+                return item
+            pending.extend(item.child(index) for index in range(item.childCount()))
+        return None
 
     def apply_mcp_mutation(self, mutation: dict[str, Any]) -> None:
         """Actualise le hub documentaire après une mutation MCP sans perdre la sélection.
@@ -2033,6 +2220,9 @@ class DocumentsView(FileDropMixin, QWidget):
 
     def shutdown(self) -> None:
         """Annule les workers possédés et rend le parcours réutilisable."""
+        self.tree_explorer.stop_drag_timers()
+        self.root_drop_zone.setVisible(False)
+        self._tree_scroll_restore_timer.stop()
         if self.worker is not None and self.worker.isRunning():
             self.worker.cancel()
         batch_worker = self.batch_worker
@@ -2070,6 +2260,7 @@ class DocumentsView(FileDropMixin, QWidget):
         dlg = FolderCreateDialog(parent_folder_id=parent_folder_id, parent=self)
         if dlg.exec() == QDialog.DialogCode.Accepted:
             created = dlg.get_created_folder()
+            self._expand_folder_chain(parent_folder_id)
             self.refresh_data()
             if created:
                 self._select_folder_id_in_tree(created.id)
@@ -2149,6 +2340,12 @@ class DocumentsView(FileDropMixin, QWidget):
 
                     menu.addSeparator()
 
+                    act_move = menu.addAction(
+                        load_phosphor_icon("ph.folder-open", color=DesignTokens.COLOR_BLUE),
+                        self.tr("Déplacer vers..."),
+                    )
+                    act_move.triggered.connect(self._on_move_to_folder_requested)
+
                     act_del = menu.addAction(load_phosphor_icon("ph.trash", color=DesignTokens.COLOR_RED), self.tr("Supprimer le dossier"))
                     act_del.triggered.connect(self._on_delete_item)
             elif data.get("type") == "doc":
@@ -2157,6 +2354,14 @@ class DocumentsView(FileDropMixin, QWidget):
 
                 act_rename = menu.addAction(load_phosphor_icon("ph.pencil", color=DesignTokens.COLOR_YELLOW), self.tr("Renommer..."))
                 act_rename.triggered.connect(self._on_rename_current_document)
+
+                menu.addSeparator()
+
+                act_move = menu.addAction(
+                    load_phosphor_icon("ph.folder-open", color=DesignTokens.COLOR_BLUE),
+                    self.tr("Déplacer vers..."),
+                )
+                act_move.triggered.connect(self._on_move_to_folder_requested)
 
                 menu.addSeparator()
 
@@ -2937,6 +3142,8 @@ class DocumentsView(FileDropMixin, QWidget):
             self.rag_sandbox_results.addItem(QListWidgetItem(f"Erreur recherche RAG : {e}"))
 
     def refresh_theme(self, profile: Any) -> None:
+        if hasattr(self, "root_drop_zone"):
+            self.root_drop_zone.apply_theme()
         if hasattr(self, "tree_explorer"):
             self.tree_explorer.setStyleSheet(f"""
                 QTreeWidget {{

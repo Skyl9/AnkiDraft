@@ -1499,7 +1499,7 @@ Nombre de planches : %2</source>
         <location line="+26"/>
         <location filename="../../ui/views/batch_view/widgets/batch_staging_panel.py" line="+476"/>
         <location filename="../../ui/views/creation_view/view.py" line="+211"/>
-        <location filename="../../ui/views/documents_view/view.py" line="+1695"/>
+        <location filename="../../ui/views/documents_view/view.py" line="+1882"/>
         <location filename="../../ui/views/documents_view/widgets/audio_player.py" line="+234"/>
         <location line="+11"/>
         <location line="+29"/>
@@ -3195,7 +3195,7 @@ Insère : %2</source>
     <message>
         <location line="-76"/>
         <location line="+78"/>
-        <location filename="../../ui/views/documents_view/view.py" line="+729"/>
+        <location filename="../../ui/views/documents_view/view.py" line="+747"/>
         <source>%1
 Hors périmètre : cette section ne compte plus dans la couverture du document.</source>
         <translation type="unfinished"></translation>
@@ -5229,7 +5229,7 @@ Voulez-vous y déployer l&apos;arborescence du workspace agentique (AGENT.md, .a
     </message>
     <message>
         <location line="+6"/>
-        <location filename="../../ui/views/documents_view/view.py" line="-1288"/>
+        <location filename="../../ui/views/documents_view/view.py" line="-1330"/>
         <source>%1 (Non extrait)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5641,7 +5641,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/documents_view/view.py" line="-892"/>
+        <location filename="../../ui/views/documents_view/view.py" line="-1045"/>
         <source>Importer un document (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5651,7 +5651,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+210"/>
+        <location line="+216"/>
         <source>Markdown</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5686,22 +5686,22 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+215"/>
+        <location line="+217"/>
         <source>Document renommé en « %1 »</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+130"/>
+        <location line="+270"/>
         <source>%1 (%2p)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+11"/>
         <source>%1 (analyse en cours)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+206"/>
+        <location line="+230"/>
         <source>RAG Prêt (%1 chunks)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5777,7 +5777,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+106"/>
+        <location line="+110"/>
         <source>Dossier &apos;%1&apos; créé.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5787,7 +5787,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+80"/>
         <source>Voulez-vous vraiment supprimer le document &apos;%1&apos; ?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15281,7 +15281,7 @@ exact → section → page → lexical</source>
 <context>
     <name>DocumentsView</name>
     <message>
-        <location filename="../../ui/views/documents_view/view.py" line="-2648"/>
+        <location filename="../../ui/views/documents_view/view.py" line="-2843"/>
         <source>Importer depuis le Web / YouTube</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15292,12 +15292,12 @@ exact → section → page → lexical</source>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+1898"/>
+        <location line="+2093"/>
         <source>Supprimer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1894"/>
+        <location line="-2089"/>
         <source>Importer des documents depuis un autre profil</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15322,7 +15322,12 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+29"/>
+        <source>Déposer à la racine</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+46"/>
         <source>Aucun document sélectionné</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15423,25 +15428,25 @@ exact → section → page → lexical</source>
     </message>
     <message>
         <location line="+100"/>
-        <location line="+1668"/>
+        <location line="+1857"/>
         <location line="+21"/>
         <source>Couverture : 0%</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1685"/>
+        <location line="-1874"/>
         <source>Ouvrir le diagnostic complet du document dans Analyse &amp; Audit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+25"/>
-        <location line="+1642"/>
+        <location line="+1831"/>
         <location line="+21"/>
         <source>0 sections analysées • 0 cartes liées</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1657"/>
+        <location line="-1846"/>
         <source>Associer les fiches portant les tags de traçabilité (source:/section:/page:) aux sections de ce document</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15481,7 +15486,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+149"/>
+        <location line="+151"/>
         <source>Renommer le document...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15511,17 +15516,32 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+63"/>
+        <source>Racine (aucun dossier)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Déplacer vers</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Choisir le dossier de destination :</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+58"/>
         <source>Vous ne pouvez pas déplacer un dossier dans lui-même.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+14"/>
         <source>Un dossier avec ce nom existe déjà à cet emplacement.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+162"/>
+        <location line="+249"/>
         <source>Album</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15637,7 +15657,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+211"/>
+        <location line="+215"/>
         <source>Nouveau dossier racine...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15648,12 +15668,18 @@ exact → section → page → lexical</source>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+11"/>
+        <location line="+17"/>
         <source>Renommer...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-6"/>
+        <location line="-10"/>
+        <location line="+17"/>
+        <source>Déplacer vers...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-13"/>
         <source>Supprimer le dossier</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15663,7 +15689,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+40"/>
         <location line="+14"/>
         <source>Confirmer la suppression</source>
         <translation type="unfinished"></translation>

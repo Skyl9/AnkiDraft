@@ -9,6 +9,7 @@ from ankidraft.ui.views.documents_view.widgets.figures_gallery import (
 )
 from ankidraft.ui.views.documents_view.widgets.tree_widget import (
     DocumentTreeWidget,
+    RootDropZone,
 )
 
 __all__ = [
@@ -18,4 +19,5 @@ __all__ = [
     "FigureCard",
     "FiguresGalleryWidget",
     "PageInspectorWidget",
+    "RootDropZone",
 ]
