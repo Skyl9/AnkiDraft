@@ -1185,24 +1185,37 @@ class TTSService:
         rate: str | None = None,
         pitch: str | None = None,
         strip_cloze: bool = True,
+        target_lang: str | None = None,
     ) -> tuple[str, Path]:
-        """Synthétise un texte en fichier audio et l'intègre au dossier média AnkiForge.
+        """Synthétise un texte et conserve le retour historique (balise, chemin)."""
+        audio_tag, audio_path, _, _, _ = self.synthesize_detailed(
+            text,
+            engine=engine,
+            voice=voice,
+            rate=rate,
+            pitch=pitch,
+            strip_cloze=strip_cloze,
+            target_lang=target_lang,
+        )
+        return audio_tag, audio_path
 
-        Implémente une stratégie de repli transparente : si le moteur demandé échoue
-        lors de la synthèse (ex: 403 Forbidden sur Edge-TTS), essaie automatiquement
-        les moteurs de repli dans l'ordre : edge-tts -> piper -> system.
-
-        Returns:
-            tuple[str, Path]:
-                - str : La balise Anki [sound:nom_fichier.mp3]
-                - Path : Le chemin d'accès absolu vers le fichier audio généré
-        """
+    def synthesize_detailed(
+        self,
+        text: str,
+        engine: str | None = None,
+        voice: str | None = None,
+        rate: str | None = None,
+        pitch: str | None = None,
+        strip_cloze: bool = True,
+        target_lang: str | None = None,
+    ) -> tuple[str, Path, str, str, bool]:
+        """Synthétise un texte et retourne le moteur, la voix et le statut de repli."""
         clean_text = self.normalizer.clean_for_tts(text, strip_cloze=strip_cloze)
         if not clean_text:
             raise ValueError("Le texte à synthétiser est vide après normalisation.")
 
         actual_engine = engine or SettingsService.get("tts.engine", "edge-tts")
-        actual_voice = voice or SettingsService.get("tts.voice", "fr-FR-VivienneMultilingualNeural")
+        preferred_voice = voice or SettingsService.get("tts.voice", "fr-FR-VivienneMultilingualNeural")
         actual_rate = rate or SettingsService.get("tts.rate", "+0%")
         actual_pitch = pitch or SettingsService.get("tts.pitch", "+0Hz")
 
@@ -1215,6 +1228,7 @@ class TTSService:
         engines_to_try = [actual_engine] + [e for e in fallback_order if e != actual_engine]
 
         last_error: Exception | None = None
+        found_compatible_local_voice = False
 
         for engine_id in engines_to_try:
             if engine_id in tried_engines:
@@ -1225,6 +1239,26 @@ class TTSService:
             if not provider or not provider.is_available():
                 logger.debug("Moteur TTS '%s' non disponible, tentative du suivant", engine_id)
                 continue
+
+            actual_voice = preferred_voice
+            if target_lang and provider.id in {"piper", "system"}:
+                try:
+                    compatible_voices = [candidate for candidate in provider.get_voices(target_lang=target_lang) if candidate.get("id") and match_tts_lang(candidate.get("lang", ""), target_lang)]
+                except Exception as err:
+                    last_error = err
+                    logger.warning("Impossible de lister les voix de '%s' : %s", provider.id, err)
+                    continue
+
+                compatible_voices.sort(key=lambda candidate: candidate["id"])
+                selected_voice = next(
+                    (candidate["id"] for candidate in compatible_voices if candidate["id"] == preferred_voice),
+                    compatible_voices[0]["id"] if compatible_voices else None,
+                )
+                if selected_voice is None:
+                    last_error = RuntimeError(f"Aucune voix locale compatible avec la langue '{target_lang}' pour '{provider.id}'.")
+                    continue
+                actual_voice = selected_voice
+                found_compatible_local_voice = True
 
             cache_key = f"{provider.id}:{actual_voice}:{actual_rate}:{actual_pitch}:{clean_text}"
             audio_hash = hashlib.md5(cache_key.encode("utf-8"), usedforsecurity=False).hexdigest()
@@ -1237,12 +1271,12 @@ class TTSService:
             candidate_path = self.media_manager.media_dir / target_filename
             if candidate_path.exists() and candidate_path.stat().st_size > 0:
                 logger.debug("Audio déjà présent dans le cache média : %s", target_filename)
-                return f"[sound:{target_filename}]", candidate_path
+                return f"[sound:{target_filename}]", candidate_path, provider.id, actual_voice, provider.id != actual_engine
 
             existing_path = resolve_media_path(target_filename)
             if existing_path.exists() and existing_path.stat().st_size > 0:
                 logger.debug("Audio déjà présent dans le cache média : %s", target_filename)
-                return f"[sound:{target_filename}]", existing_path
+                return f"[sound:{target_filename}]", existing_path, provider.id, actual_voice, provider.id != actual_engine
 
             logger.info(
                 "Synthèse vocale en cours [%s / %s] : '%s' (%d caractères)",
@@ -1253,7 +1287,7 @@ class TTSService:
             )
             try:
                 raw_bytes = provider.synthesize(clean_text, voice=actual_voice, rate=actual_rate, pitch=actual_pitch)
-            except RuntimeError as e:
+            except Exception as e:
                 last_error = e
                 logger.warning("Échec de la synthèse avec '%s' : %s. Tentative du moteur de repli...", provider.id, e)
                 continue
@@ -1276,9 +1310,11 @@ class TTSService:
                 logger.debug("Remarque sur l'enregistrement MediaModel : %s", err)
 
             logger.info("Audio TTS généré avec succès via '%s' : %s", provider.id, target_filename)
-            return f"[sound:{target_filename}]", dest_path
+            return f"[sound:{target_filename}]", dest_path, provider.id, actual_voice, provider.id != actual_engine
 
         # Tous les moteurs ont échoué
+        if target_lang and actual_engine == "edge-tts" and not found_compatible_local_voice:
+            raise RuntimeError(f"Aucune voix locale compatible avec la langue '{target_lang}' n'est disponible. Dernière erreur : {last_error}") from last_error
         raise RuntimeError(f"Tous les moteurs TTS ont échoué. Dernière erreur : {last_error}") from last_error
 
     def get_cached_audio_path(

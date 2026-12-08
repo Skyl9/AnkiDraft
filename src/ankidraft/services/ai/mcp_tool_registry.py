@@ -5090,6 +5090,7 @@ class MCPToolRegistry:
         note_ids: list[int],
         source_field: str = "Japonais",
         target_field: str = "Audio",
+        target_lang: str | None = None,
     ) -> str:
         """Génère l'audio pour un lot de notes et met à jour le champ cible de chaque note.
 
@@ -5181,7 +5182,7 @@ class MCPToolRegistry:
                         total_failed += 1
                         continue
 
-                    audio_tag, audio_path = tts.synthesize(clean_text)
+                    audio_tag, audio_path, used_engine, used_voice, fallback_used = tts.synthesize_detailed(clean_text, target_lang=target_lang)
 
                     # TTSService a déjà écrit le fichier sur disque et créé l'entrée MediaModel.
                     media = MediaModel.get_or_none(MediaModel.filename == audio_path.name)
@@ -5209,6 +5210,9 @@ class MCPToolRegistry:
                             "audio_tag": audio_tag,
                             "audio_file": audio_path.name,
                             "media_id": media.id,
+                            "engine": used_engine,
+                            "voice": used_voice,
+                            "fallback_used": fallback_used,
                         }
                     )
                     total_success += 1
@@ -5234,6 +5238,7 @@ class MCPToolRegistry:
                     total_failed += 1
 
             overall_status = "success" if total_failed == 0 else "partial"
+            note_ids_without_audio = [result["note_id"] for result in results if result["status"] != "success"]
             return json.dumps(
                 {
                     "status": overall_status,
@@ -5241,6 +5246,7 @@ class MCPToolRegistry:
                     "total_success": total_success,
                     "total_failed": total_failed,
                     "results": results,
+                    "note_ids_without_audio": note_ids_without_audio,
                     "message": (f"Lot traité : {total_success}/{len(note_ids)} note(s) avec succès, {total_failed} échec(s)."),
                 },
                 ensure_ascii=False,
@@ -6808,13 +6814,14 @@ DEFAULT_CONSULTANT_TOOLS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "generate_cards_batch_audio",
-            "description": "Génère l'audio pour un lot de notes et met à jour le champ cible de chaque note avec un rapport détaillé.",
+            "description": "Génère l'audio dans la langue cible facultative et rapporte le moteur, la voix et les notes restées sans audio.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "note_ids": {"type": "array", "items": {"type": "integer"}, "description": "Liste des IDs de notes à traiter"},
                     "source_field": {"type": "string", "description": "Nom du champ contenant le texte à synthétiser (défaut: Japonais)"},
                     "target_field": {"type": "string", "description": "Nom du champ destinataire de la balise [sound:...] (défaut: Audio)"},
+                    "target_lang": {"type": "string", "description": "Langue cible des voix TTS (ex. ja-JP, optionnel)"},
                 },
                 "required": ["note_ids"],
             },

@@ -1423,6 +1423,8 @@ class PipelineOrchestrator(QRunnable):
         insertion_mode = str(cfg.get("insertion_mode", "append"))  # "append" | "replace_field"
         engine = str(cfg.get("engine", "edge-tts"))
         voice = cfg.get("voice")
+        target_lang_value = cfg.get("target_lang")
+        target_lang = str(target_lang_value) if target_lang_value else None
         rate = str(cfg.get("rate", "+0%"))
         pitch = str(cfg.get("pitch", "+0Hz"))
         strip_cloze = bool(cfg.get("strip_cloze", True))
@@ -1437,12 +1439,15 @@ class PipelineOrchestrator(QRunnable):
         tts_svc = get_tts_service()
         total = len(cards)
         processed_count = 0
+        audio_report: list[dict[str, Any]] = []
 
         for idx, card in enumerate(cards):
             if self._is_cancelled:
+                audio_report.extend({"index": remaining_idx + 1, "status": "cancelled", "error": "Pipeline annulé."} for remaining_idx in range(idx, total))
                 break
 
             if not isinstance(card, dict):
+                audio_report.append({"index": idx + 1, "status": "error", "error": "Carte invalide."})
                 continue
 
             # Extraire le texte du champ source (au niveau racine ou dans card["fields"])
@@ -1458,16 +1463,18 @@ class PipelineOrchestrator(QRunnable):
                     break
 
             if not text_to_speak.strip():
+                audio_report.append({"index": idx + 1, "status": "error", "error": "Aucun texte source à synthétiser."})
                 continue
 
             try:
-                sound_tag, _ = tts_svc.synthesize(
+                sound_tag, _, used_engine, used_voice, fallback_used = tts_svc.synthesize_detailed(
                     text=text_to_speak,
                     engine=engine,
                     voice=voice,
                     rate=rate,
                     pitch=pitch,
                     strip_cloze=strip_cloze,
+                    target_lang=target_lang,
                 )
 
                 # Injection dans le champ cible
@@ -1485,12 +1492,23 @@ class PipelineOrchestrator(QRunnable):
                 card[target_field] = new_target_val
 
                 processed_count += 1
+                audio_report.append(
+                    {
+                        "index": idx + 1,
+                        "status": "success",
+                        "engine": used_engine,
+                        "voice": used_voice,
+                        "fallback_used": fallback_used,
+                    }
+                )
                 self.signals.step_progress.emit(idx + 1, total, f"Audio généré ({idx + 1}/{total}) : {sound_tag}")
 
             except Exception as err:
                 logger.warning("[AUDIO_TTS] Échec de synthèse pour la carte %d : %s", idx + 1, err)
+                audio_report.append({"index": idx + 1, "status": "error", "error": str(err)})
 
         self.state.set_variable("generated_cards", cards)
+        self.state.set_variable("audio_tts_report", audio_report)
         logger.info("[AUDIO_TTS] Synthèse audio terminée : %d/%d cartes enrichies.", processed_count, total)
 
     # ==========================================

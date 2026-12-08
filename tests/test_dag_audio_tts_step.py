@@ -29,6 +29,17 @@ class MockTTSSvc:
         h = f"{len(text)}_{text[:4]}"
         return f"[sound:tts_{h}.mp3]", Path(f"/fake/path/tts_{h}.mp3")
 
+    def synthesize_detailed(
+        self,
+        text: str,
+        engine: str = "edge-tts",
+        voice: str | None = None,
+        target_lang: str | None = None,
+        **kwargs: object,
+    ) -> tuple[str, Path, str, str, bool]:
+        tag, path = self.synthesize(text, engine=engine, voice=voice)
+        return tag, path, engine, voice or "fr-FR-VivienneMultilingualNeural", False
+
 
 def test_orchestrator_audio_tts_append_mode() -> None:
     """Vérifie l'étape AUDIO_TTS avec le mode 'append' (concaténation au champ source)."""
@@ -130,10 +141,10 @@ def test_orchestrator_audio_tts_resilience_to_failures() -> None:
     state.set_variable("generated_cards", cards)
 
     class FlakyTTSSvc:
-        def synthesize(self, text: str, **kwargs: object) -> tuple[str, Path]:
+        def synthesize_detailed(self, text: str, **kwargs: object) -> tuple[str, Path, str, str, bool]:
             if "Error" in text:
                 raise RuntimeError("Erreur réseau simulée")
-            return f"[sound:{text}.mp3]", Path(f"/fake/{text}.mp3")
+            return f"[sound:{text}.mp3]", Path(f"/fake/{text}.mp3"), "piper", "fr_FR-siwis-low", True
 
     step = PipelineStepModel(
         step_order=1,
@@ -150,3 +161,39 @@ def test_orchestrator_audio_tts_resilience_to_failures() -> None:
     assert "[sound:Card 1.mp3]" in updated[0]["Front"]
     assert "[sound:" not in updated[1]["Front"]  # Échec ignoré gracieusement
     assert "[sound:Card 3.mp3]" in updated[2]["Front"]
+
+    report = state.get_variable("audio_tts_report")
+    assert [entry["status"] for entry in report] == ["success", "error", "success"]
+    assert report[0] == {
+        "index": 1,
+        "status": "success",
+        "engine": "piper",
+        "voice": "fr_FR-siwis-low",
+        "fallback_used": True,
+    }
+    assert "Erreur réseau simulée" in report[1]["error"]
+
+
+def test_orchestrator_audio_tts_forwards_target_lang() -> None:
+    """La langue cible est transmise au service et apparaît dans le bilan détaillé."""
+    state = PipelineRunState()
+    state.set_variable("generated_cards", [{"Front": "こんにちは", "Audio": ""}])
+    received_langs: list[str | None] = []
+
+    class LangAwareTTSSvc:
+        def synthesize_detailed(self, text: str, **kwargs: object) -> tuple[str, Path, str, str, bool]:
+            received_langs.append(str(kwargs.get("target_lang")) if kwargs.get("target_lang") else None)
+            return "[sound:japanese.wav]", Path("/fake/japanese.wav"), "piper", "ja_JP-voice", True
+
+    step = PipelineStepModel(
+        step_order=1,
+        step_type="AUDIO_TTS",
+        config_data=json.dumps({"source_field": "Front", "target_field": "Audio", "target_lang": "ja-JP"}),
+    )
+    orchestrator = PipelineOrchestrator(steps=[step], initial_state=state)
+
+    with patch("ankidraft.services.cards.tts_service.get_tts_service", return_value=LangAwareTTSSvc()):
+        orchestrator._execute_audio_tts(step)
+
+    assert received_langs == ["ja-JP"]
+    assert state.get_variable("audio_tts_report") == [{"index": 1, "status": "success", "engine": "piper", "voice": "ja_JP-voice", "fallback_used": True}]

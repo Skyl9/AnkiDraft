@@ -416,7 +416,8 @@ TOOL_SAFEGUARDS_MAP: dict[str, list[str] | Callable[[], list[str]]] = {
         "Écriture directe sur le champ cible de la version active (pas de StagedPatch pour l'outil unitaire).",
     ],
     "generate_cards_batch_audio": [
-        "Génération audio par lot sur plusieurs notes avec rapport détaillé succès/échec.",
+        "Génération audio par lot avec langue cible optionnelle et rapport du moteur et de la voix utilisés.",
+        "Le bilan liste aussi les identifiants des notes qui restent sans audio.",
         "Chaque note est traitée indépendamment ; un échec sur une note n'interrompt pas les autres.",
         "Plafond recommandé : traiter par sous-lots raisonnables pour éviter les timeouts TTS.",
     ],

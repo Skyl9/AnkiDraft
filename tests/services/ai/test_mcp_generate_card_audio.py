@@ -125,6 +125,7 @@ def test_generate_cards_batch_audio_schema():
     assert "note_ids" in props
     assert "source_field" in props
     assert "target_field" in props
+    assert "target_lang" in props
     assert tool["parameters"]["required"] == ["note_ids"]
 
 
@@ -398,6 +399,45 @@ def test_generate_cards_batch_audio_partial_failure(audio_note_dataset, monkeypa
     # Le résultat de l'échec doit contenir une erreur
     failed = [r for r in data["results"] if r.get("status") == "error"]
     assert len(failed) == 1
+    assert data["note_ids_without_audio"] == [999999]
+    successful = [r for r in data["results"] if r.get("status") == "success"]
+    assert successful[0]["engine"] == "edge-tts"
+    assert successful[0]["voice"]
+    assert successful[0]["fallback_used"] is False
+
+
+def test_generate_cards_batch_audio_forwards_language_and_reports_fallback(audio_note_dataset, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Le lot transmet la langue demandée et expose le moteur réel du repli."""
+    from ankidraft.services.cards.tts_service import TTSService
+
+    received_langs: list[str | None] = []
+    audio_path = tmp_path / "japanese.wav"
+    audio_path.write_bytes(b"LOCAL_AUDIO")
+
+    def fake_synthesize_detailed(
+        self: TTSService,
+        text: str,
+        engine: str | None = None,
+        voice: str | None = None,
+        rate: str | None = None,
+        pitch: str | None = None,
+        strip_cloze: bool = True,
+        target_lang: str | None = None,
+    ) -> tuple[str, Path, str, str, bool]:
+        received_langs.append(target_lang)
+        return "[sound:japanese.wav]", audio_path, "piper", "ja_JP-voice", True
+
+    monkeypatch.setattr(TTSService, "synthesize_detailed", fake_synthesize_detailed)
+    note_id = audio_note_dataset["n1"].id
+    result = MCPToolRegistry.generate_cards_batch_audio(note_ids=[note_id], source_field="Japonais", target_field="Audio", target_lang="ja-JP")
+
+    data = _extract_json(result)
+    assert received_langs == ["ja-JP"]
+    assert data["status"] == "success"
+    assert data["note_ids_without_audio"] == []
+    assert data["results"][0]["engine"] == "piper"
+    assert data["results"][0]["voice"] == "ja_JP-voice"
+    assert data["results"][0]["fallback_used"] is True
 
 
 def test_generate_cards_batch_audio_empty_list():

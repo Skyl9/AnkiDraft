@@ -2268,15 +2268,17 @@ def generate_cards_batch_audio(
     note_ids: list[int],
     source_field: str = "Japonais",
     target_field: str = "Audio",
+    target_lang: str | None = None,
 ) -> str:
-    """Génère l'audio pour un lot de notes et met à jour le champ cible de chaque note.
+    """Génère l'audio du lot dans la langue demandée et expose le moteur réel par note.
 
-    Retourne un rapport détaillé avec succès et échecs par note.
+    Le rapport identifie aussi les notes restées sans audio.
     """
     return MCPToolRegistry.generate_cards_batch_audio(
         note_ids=note_ids,
         source_field=source_field,
         target_field=target_field,
+        target_lang=target_lang,
     )
 
 

@@ -513,6 +513,220 @@ def test_tts_service_fallback_on_edge_tts_failure(tmp_path: Path) -> None:
     assert path.read_bytes() == b"FALLBACK_AUDIO_DATA_FOR_Bonjour le monde fallback edge"
 
 
+def test_tts_service_detailed_fallback_uses_compatible_local_voice(tmp_path: Path) -> None:
+    """Le repli détaillé choisit une voix locale compatible sans réutiliser l'identifiant Edge."""
+    media_mgr = MediaManager()
+    media_mgr.media_dir = tmp_path
+    service = TTSService(media_manager=media_mgr)
+    edge_voice = "ja-JP-NanamiNeural"
+    selected_voices: list[str | None] = []
+
+    class FailingEdgeProvider(TTSProvider):
+        id = "edge-tts"
+        display_name = "Edge factice"
+
+        def is_available(self) -> bool:
+            return True
+
+        def get_voices(self, target_lang: str | None = None) -> list[dict[str, str]]:
+            return [{"id": edge_voice, "name": "Nanami", "lang": "ja-JP"}]
+
+        def synthesize(self, text: str, voice: str | None = None, rate: str = "+0%", pitch: str = "+0Hz") -> bytes:
+            raise RuntimeError("Edge indisponible")
+
+    class JapanesePiperProvider(TTSProvider):
+        id = "piper"
+        display_name = "Piper factice"
+
+        def is_available(self) -> bool:
+            return True
+
+        def get_voices(self, target_lang: str | None = None) -> list[dict[str, str]]:
+            return [
+                {"id": "ja_JP-zvoice-medium", "name": "Z", "lang": "ja_JP"},
+                {"id": "ja_JP-avoice-medium", "name": "A", "lang": "ja_JP"},
+            ]
+
+        def synthesize(self, text: str, voice: str | None = None, rate: str = "+0%", pitch: str = "+0Hz") -> bytes:
+            selected_voices.append(voice)
+            return b"LOCAL_AUDIO"
+
+    service._providers["edge-tts"] = FailingEdgeProvider()
+    service._providers["piper"] = JapanesePiperProvider()
+
+    text = f"こんにちは {tmp_path.name}"
+    audio_tag, path, engine_id, voice_id, fallback_used = service.synthesize_detailed(text, engine="edge-tts", voice=edge_voice, target_lang="ja-JP")
+
+    assert audio_tag.endswith(".wav]")
+    assert path.read_bytes() == b"LOCAL_AUDIO"
+    assert engine_id == "piper"
+    assert voice_id == "ja_JP-avoice-medium"
+    assert fallback_used is True
+    assert selected_voices == ["ja_JP-avoice-medium"]
+
+    cached_tag, cached_path, cached_engine, cached_voice, cached_fallback = service.synthesize_detailed(text, engine="edge-tts", voice=edge_voice, target_lang="ja-JP")
+    assert (cached_tag, cached_path, cached_engine, cached_voice, cached_fallback) == (
+        audio_tag,
+        path,
+        engine_id,
+        voice_id,
+        True,
+    )
+    assert selected_voices == ["ja_JP-avoice-medium"]
+
+    _, _, direct_engine, configured_voice, direct_fallback = service.synthesize_detailed(
+        f"こんにちは configured {tmp_path.name}",
+        engine="piper",
+        voice="ja_JP-zvoice-medium",
+        target_lang="ja",
+    )
+    assert direct_engine == "piper"
+    assert configured_voice == "ja_JP-zvoice-medium"
+    assert direct_fallback is False
+    assert selected_voices[-1] == "ja_JP-zvoice-medium"
+
+
+def test_tts_service_detailed_fallback_skips_incompatible_piper_voice(tmp_path: Path) -> None:
+    """Une voix Piper incompatible est ignorée au profit d'une voix système adaptée."""
+    media_mgr = MediaManager()
+    media_mgr.media_dir = tmp_path
+    service = TTSService(media_manager=media_mgr)
+    spoken_voices: list[str | None] = []
+
+    class UnavailableEdgeProvider(TTSProvider):
+        id = "edge-tts"
+        display_name = "Edge factice"
+
+        def is_available(self) -> bool:
+            return True
+
+        def get_voices(self, target_lang: str | None = None) -> list[dict[str, str]]:
+            return []
+
+        def synthesize(self, text: str, **kwargs: object) -> bytes:
+            raise RuntimeError("Edge indisponible")
+
+    class IncompatiblePiperProvider(TTSProvider):
+        id = "piper"
+        display_name = "Piper factice"
+
+        def is_available(self) -> bool:
+            return True
+
+        def get_voices(self, target_lang: str | None = None) -> list[dict[str, str]]:
+            return [{"id": "en_US-voice", "name": "English", "lang": "en_US"}]
+
+        def synthesize(self, text: str, **kwargs: object) -> bytes:
+            raise AssertionError("Une voix incompatible ne doit pas être synthétisée")
+
+    class JapaneseSystemProvider(TTSProvider):
+        id = "system"
+        display_name = "Système factice"
+
+        def is_available(self) -> bool:
+            return True
+
+        def get_voices(self, target_lang: str | None = None) -> list[dict[str, str]]:
+            return [{"id": "Japanese", "name": "Japanese", "lang": "ja_JP"}]
+
+        def synthesize(self, text: str, voice: str | None = None, **kwargs: object) -> bytes:
+            spoken_voices.append(voice)
+            return b"SYSTEM_AUDIO"
+
+    service._providers["edge-tts"] = UnavailableEdgeProvider()
+    service._providers["piper"] = IncompatiblePiperProvider()
+    service._providers["system"] = JapaneseSystemProvider()
+
+    _, audio_path, engine_id, voice_id, fallback_used = service.synthesize_detailed(f"日本語 {tmp_path.name}", engine="edge-tts", target_lang="ja")
+
+    assert engine_id == "system"
+    assert voice_id == "Japanese"
+    assert fallback_used is True
+    assert spoken_voices == ["Japanese"]
+    assert audio_path.read_bytes() == b"SYSTEM_AUDIO"
+
+
+def test_tts_service_detailed_fallback_continues_after_piper_synthesis_error(tmp_path: Path) -> None:
+    """Une voix Piper compatible qui échoue laisse sa place à une voix système compatible."""
+    media_mgr = MediaManager()
+    media_mgr.media_dir = tmp_path
+    service = TTSService(media_manager=media_mgr)
+    attempted_engines: list[str] = []
+
+    class FailingProvider(TTSProvider):
+        display_name = "Fournisseur factice"
+
+        def __init__(self, provider_id: str) -> None:
+            self.id = provider_id
+
+        def is_available(self) -> bool:
+            return True
+
+        def get_voices(self, target_lang: str | None = None) -> list[dict[str, str]]:
+            if self.id == "piper":
+                return [{"id": "ja_JP-piper", "name": "Piper japonais", "lang": "ja_JP"}]
+            return []
+
+        def synthesize(self, text: str, **kwargs: object) -> bytes:
+            attempted_engines.append(self.id)
+            raise RuntimeError("Edge indisponible")
+
+    class WorkingSystemProvider(TTSProvider):
+        id = "system"
+        display_name = "Système factice"
+
+        def is_available(self) -> bool:
+            return True
+
+        def get_voices(self, target_lang: str | None = None) -> list[dict[str, str]]:
+            return [{"id": "Japanese", "name": "Japanese", "lang": "ja_JP"}]
+
+        def synthesize(self, text: str, voice: str | None = None, **kwargs: object) -> bytes:
+            attempted_engines.append(self.id)
+            return b"SYSTEM_AUDIO"
+
+    service._providers["edge-tts"] = FailingProvider("edge-tts")
+    service._providers["piper"] = FailingProvider("piper")
+    service._providers["system"] = WorkingSystemProvider()
+
+    _, audio_path, engine_id, voice_id, fallback_used = service.synthesize_detailed(f"日本語再試行 {tmp_path.name}", engine="edge-tts", target_lang="ja")
+
+    assert attempted_engines == ["edge-tts", "piper", "system"]
+    assert engine_id == "system"
+    assert voice_id == "Japanese"
+    assert fallback_used is True
+    assert audio_path.read_bytes() == b"SYSTEM_AUDIO"
+
+
+def test_tts_service_detailed_fallback_rejects_unknown_voice_language(tmp_path: Path) -> None:
+    """Sans métadonnées compatibles, aucun moteur local ne doit synthétiser."""
+    media_mgr = MediaManager()
+    media_mgr.media_dir = tmp_path
+    service = TTSService(media_manager=media_mgr)
+
+    class FailingProvider(TTSProvider):
+        display_name = "Fournisseur factice"
+
+        def __init__(self, provider_id: str) -> None:
+            self.id = provider_id
+
+        def is_available(self) -> bool:
+            return True
+
+        def get_voices(self, target_lang: str | None = None) -> list[dict[str, str]]:
+            return [{"id": f"{self.id}-unknown", "name": "Unknown", "lang": ""}]
+
+        def synthesize(self, text: str, **kwargs: object) -> bytes:
+            raise AssertionError("Une voix sans langue vérifiée ne doit pas être utilisée")
+
+    service._providers["edge-tts"] = FailingProvider("edge-tts")
+    service._providers["piper"] = FailingProvider("piper")
+    service._providers["system"] = FailingProvider("system")
+
+    with pytest.raises(RuntimeError, match="Aucune voix locale compatible"):
+        service.synthesize_detailed(f"未対応 {tmp_path.name}", engine="edge-tts", target_lang="ja")
+
+
 def test_tts_service_fallback_chain_exhausted_raises(tmp_path: Path) -> None:
     """Vérifie qu'une erreur est levée quand tous les moteurs échouent."""
     media_mgr = MediaManager()

@@ -755,7 +755,7 @@ Voulez-vous vraiment continuer ?</source>
         <location line="+50"/>
         <location line="+5"/>
         <location filename="../../ui/views/agents_view/widgets/persona_item.py" line="+49"/>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_tool_catalog_widget.py" line="+726"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_tool_catalog_widget.py" line="+731"/>
         <location filename="../../ui/views/edition_view/view.py" line="-626"/>
         <location line="+211"/>
         <location line="+8"/>
@@ -4905,7 +4905,7 @@ Cette action est irréversible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_tool_catalog_widget.py" line="-502"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_tool_catalog_widget.py" line="-507"/>
         <source>Lecture seule des versions actives des notes du profil.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4915,7 +4915,7 @@ Cette action est irréversible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+250"/>
+        <location line="+255"/>
         <source>(Aucune description fournie)</source>
         <translation type="unfinished"></translation>
     </message>

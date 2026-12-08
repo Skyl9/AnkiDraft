@@ -178,9 +178,9 @@ def test_delegated_pipeline_end_to_end_with_tts_and_batch_note_create(test_env: 
     orch.state.set_variable("auto_stage_bundle", True)
 
     fake_tts = MagicMock()
-    fake_tts.synthesize.side_effect = [
-        ("[sound:neko.mp3]", 1200),
-        ("[sound:inu.mp3]", 1100),
+    fake_tts.synthesize_detailed.side_effect = [
+        ("[sound:neko.mp3]", 1200, "piper", "ja_JP-voice", True),
+        ("[sound:inu.mp3]", 1100, "piper", "ja_JP-voice", True),
     ]
 
     with patch("ankidraft.services.cards.tts_service.get_tts_service", return_value=fake_tts):
