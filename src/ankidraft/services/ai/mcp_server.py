@@ -4,7 +4,7 @@ import hashlib
 import json
 import logging
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 from jinja2 import FileSystemLoader
 from jinja2.sandbox import SandboxedEnvironment
@@ -39,12 +39,45 @@ from ankidraft.services.ai.mcp_endpoints.cards_endpoints import (
     suspend_card,
     unsuspend_card,
 )
+from ankidraft.services.ai.mcp_endpoints.decks_and_hygiene_endpoints import (
+    abort_staged_bundle,
+    abort_staged_patch,
+    apply_patch,
+    audit_tag_hygiene,
+    begin_staged_bundle,
+    commit_staged_bundle,
+    create_deck,
+    delete_empty_cards,
+    get_staged_pending_operations,
+    list_decks,
+    list_empty_cards,
+    merge_tag_clusters,
+    move_cards_to_deck,
+    preview_and_apply_patch,
+    propose_deck_deletion,
+    propose_deck_rename,
+    register_decks_and_hygiene_endpoints,
+    sanitize_fields_html,
+    set_tags_bulk,
+)
+from ankidraft.services.ai.mcp_endpoints.note_types_endpoints import (
+    audit_note_type_conformity,
+    change_note_type,
+    create_note_type,
+    delete_unused_note_type,
+    get_note_type_details,
+    list_card_models_manifest,
+    list_note_types,
+    preview_card_render,
+    propose_css_tune,
+    propose_note_type_refactor,
+    register_note_types_endpoints,
+)
 from ankidraft.services.ai.mcp_events import (
     _MUTATION_DOMAIN_BY_TYPE,  # noqa: F401
     DEFAULT_MCP_MUTATION_DOMAIN,
     MCP_MUTATION_DOMAINS,
     _notify_mcp_bundle_staged,  # noqa: F401
-    _notify_mcp_mutation,
     _notify_mcp_patch_staged,  # noqa: F401
     normalize_mutation_type,
     register_mutation_listener,
@@ -102,6 +135,34 @@ __all__ = [
     "unregister_staged_bundle_listener",
     "unregister_staged_patch_listener",
     "unsuspend_card",
+    "propose_deck_rename",
+    "propose_deck_deletion",
+    "apply_patch",
+    "preview_and_apply_patch",
+    "abort_staged_patch",
+    "begin_staged_bundle",
+    "commit_staged_bundle",
+    "abort_staged_bundle",
+    "get_staged_pending_operations",
+    "sanitize_fields_html",
+    "set_tags_bulk",
+    "audit_tag_hygiene",
+    "merge_tag_clusters",
+    "move_cards_to_deck",
+    "list_empty_cards",
+    "delete_empty_cards",
+    "list_decks",
+    "create_deck",
+    "propose_css_tune",
+    "list_card_models_manifest",
+    "create_note_type",
+    "change_note_type",
+    "audit_note_type_conformity",
+    "preview_card_render",
+    "list_note_types",
+    "get_note_type_details",
+    "propose_note_type_refactor",
+    "delete_unused_note_type",
 ]
 
 logger = logging.getLogger(__name__)
@@ -144,176 +205,6 @@ get_mcp_activity_tracker().attach_to_server(mcp)
 
 
 @mcp.tool()
-def propose_deck_rename(old_name: str, new_name: str, reason: str = "") -> str:
-    """Garde-fou : Propose le renommage d'un paquet sous Two-Phase Commit avant modification de l'arborescence."""
-    return MCPToolRegistry.propose_deck_rename(old_name=old_name, new_name=new_name, reason=reason)
-
-
-@mcp.tool()
-def propose_deck_deletion(deck_name: str, move_cards_to_deck: str = "", reason: str = "") -> str:
-    """Garde-fou : Propose la suppression d'un paquet sous Two-Phase Commit avec réassignation optionnelle des cartes."""
-    return MCPToolRegistry.propose_deck_deletion(deck_name=deck_name, move_cards_to_deck=move_cards_to_deck, reason=reason)
-
-
-@mcp.tool()
-def apply_patch(
-    patch_id: str = "",
-    patch_json: str = "",
-    patch_type: str = "",
-    target_id: int = 0,
-    target_name: str = "",
-    patch_data_json: str = "{}",
-    explanation: str = "",
-) -> str:
-    """Applique un patch validé sur une note, scission, modèle ou CSS en base SQLite avec rollback versionné."""
-    p_id = patch_id.strip() or (patch_json.strip() if patch_json.strip().startswith("patch_") else "")
-    if p_id:
-        result = MCPToolRegistry.preview_and_apply_patch(p_id)
-    else:
-        result = MCPToolRegistry.apply_patch(
-            patch_json=patch_json,
-            patch_type=patch_type,
-            target_id=target_id,
-            target_name=target_name,
-            patch_data_json=patch_data_json,
-            explanation=explanation,
-        )
-    try:
-        data = json.loads(result)
-        # Le chemin staged (`preview_and_apply_patch`) notifie déjà via
-        # `StagedPatchRegistry` avec un type canonique : ne pas doubler la mutation.
-        if isinstance(data, dict) and data.get("status") == "applied" and normalize_mutation_type(data):
-            _notify_mcp_mutation(data)
-    except Exception as e:
-        logger.debug("Erreur analyse résultat apply_patch : %s", e)
-    return result
-
-
-@mcp.tool()
-def preview_and_apply_patch(patch_id: str) -> str:
-    """Valide et applique un patch chirurgical en attente (Two-Phase Commit) avec vérification de version optimiste."""
-    return MCPToolRegistry.preview_and_apply_patch(patch_id)
-
-
-@mcp.tool()
-def abort_staged_patch(patch_id: str, reason: str = "") -> str:
-    """Annule un patch staged précis sans purger son bundle ni ses patches frères."""
-    try:
-        return MCPToolRegistry.abort_staged_patch(patch_id=patch_id, reason=reason)
-    except Exception as e:
-        logger.error("Erreur abort_staged_patch : %s", e)
-        return json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False)
-
-
-@mcp.tool()
-def begin_staged_bundle(title: str, explanation: str = "") -> str:
-    """Ouvre une session transactionnelle groupée (Staged Bundle) permettant d'enchaîner plusieurs mutations sans interruption.
-
-    Retourne l'identifiant du bundle ouvert ('bundle_id') et initialise le contexte virtuel (Staged Overlay).
-    """
-    try:
-        from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
-
-        bundle_id = StagedPatchRegistry.begin_bundle(title=title, explanation=explanation)
-        return json.dumps(
-            {
-                "status": "bundle_opened",
-                "bundle_id": bundle_id,
-                "title": title.strip() or "Nouveau Bundle",
-                "explanation": explanation.strip(),
-                "message": (
-                    f"Session de bundle '{bundle_id}' ouverte avec succès. Toutes les mutations subséquentes seront "
-                    f"enregistrées comme étapes de ce bundle avec résolution virtuelle intra-bloc (Staged Overlay) jusqu'à l'appel de 'commit_staged_bundle'."
-                ),
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-    except Exception as e:
-        logger.error("Erreur begin_staged_bundle : %s", e)
-        return json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False)
-
-
-@mcp.tool()
-def commit_staged_bundle(bundle_id: str) -> str:
-    """Scelle un Staged Bundle au statut 'pending' et le transmet au Garde-Fou pour validation humaine.
-
-    Vérifie que le bundle contient au moins une étape.
-    """
-    try:
-        from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
-
-        res = StagedPatchRegistry.commit_bundle(bundle_id=bundle_id)
-        return json.dumps(
-            {
-                "status": "staged",
-                "bundle_id": res["bundle_id"],
-                "title": res["title"],
-                "total_steps": res["total_steps"],
-                "message": (f"Bundle '{res['bundle_id']}' scellé avec succès avec {res['total_steps']} étape(s). Transmis au Garde-Fou pour validation humaine séquentielle ou tout-en-un."),
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-    except Exception as e:
-        logger.error("Erreur commit_staged_bundle : %s", e)
-        return json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False)
-
-
-@mcp.tool()
-def abort_staged_bundle(bundle_id: str) -> str:
-    """Annule et supprime un Staged Bundle en cours de construction ainsi que toutes ses étapes associées."""
-    try:
-        from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
-
-        ok = StagedPatchRegistry.abort_bundle(bundle_id=bundle_id)
-        if not ok:
-            return json.dumps({"status": "error", "message": f"Bundle '{bundle_id}' introuvable ou déjà supprimé."}, ensure_ascii=False)
-        return json.dumps(
-            {
-                "status": "aborted",
-                "bundle_id": bundle_id,
-                "message": f"Bundle '{bundle_id}' et toutes ses étapes associées ont été supprimés avec succès.",
-            },
-            ensure_ascii=False,
-            indent=2,
-        )
-    except Exception as e:
-        logger.error("Erreur abort_staged_bundle : %s", e)
-        return json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False)
-
-
-@mcp.tool()
-def get_staged_pending_operations(bundle_id: str = "") -> str:
-    """Consulte les bundles; par identifiant, retourne aussi les étapes et l'état terminal éventuel."""
-    try:
-        from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
-
-        res = StagedPatchRegistry.get_staged_pending_operations(bundle_id=bundle_id)
-        return json.dumps(res, ensure_ascii=False, indent=2)
-    except Exception as e:
-        logger.error("Erreur get_staged_pending_operations : %s", e)
-        return json.dumps({"status": "error", "message": str(e)}, ensure_ascii=False)
-
-
-@mcp.tool()
-def propose_css_tune(
-    note_type_name: str,
-    css_snippet: str,
-    selector: str = "",
-    mode: Literal["append", "replace"] = "append",
-) -> str:
-    """Ajoute un snippet CSS ou remplace la feuille entière (défaut : append), avec aperçu avant validation."""
-    return MCPToolRegistry.propose_css_tune(note_type_name, css_snippet, selector, mode)
-
-
-@mcp.tool()
-def list_card_models_manifest() -> str:
-    """Dresse la cartographie complète des modèles de notes (champs requis, templates HTML Recto/Verso, CSS effectif, volumétrie)."""
-    return MCPToolRegistry.list_card_models_manifest()
-
-
-@mcp.tool()
 def search_knowledge_context(query: str, max_chunks: int = 5) -> str:
     """Interroge la bibliothèque documentaire locale via RAG pour extraire des passages avec citations et tags de traçabilité."""
     return MCPToolRegistry.search_knowledge_context(query, max_chunks=max_chunks)
@@ -323,109 +214,6 @@ def search_knowledge_context(query: str, max_chunks: int = 5) -> str:
 def query_peewee(sql_query: str, limit: int = 50, offset: int = 0) -> str:
     """Exécute une requête SQL en lecture seule sur la base de données SQLite avec pagination."""
     return MCPToolRegistry.query_peewee(sql_query, limit=limit, offset=offset)
-
-
-@mcp.tool()
-def list_decks(filter: str = "") -> str:
-    """Liste tous les paquets et sous-paquets hiérarchiques disponibles avec filtrage optionnel."""
-    return MCPToolRegistry.list_decks(filter=filter)
-
-
-@mcp.tool()
-def create_deck(deck_name: str, description: str = "", require_staging: bool = False) -> str:
-    """Crée un paquet hiérarchique, ou le soumet au Garde-Fou si demandé."""
-    return MCPToolRegistry.create_deck(deck_name=deck_name, description=description, require_staging=require_staging)
-
-
-@mcp.tool()
-def create_note_type(name: str, fields_json: str, templates_json: str, css: str = "", description: str = "", on_conflict: str = "error") -> str:
-    """Propose la création d'un type de note complet via un StagedPatch (Two-Phase Commit). Rien n'est écrit directement en BDD."""
-    return MCPToolRegistry.create_note_type(name, fields_json, templates_json, css, description, on_conflict)
-
-
-@mcp.tool()
-def change_note_type(
-    note_ids: list[int] | str = "",
-    target_model: str = "",
-    mapping_champs: dict[str, str | None] | str = "",
-    template_mapping: dict[str, Any] | str = "",
-    clean_cloze: bool = True,
-    note_ids_json: str = "",
-    mapping_champs_json: str = "",
-) -> str:
-    """Propose la migration d'un lot de notes vers un autre type de note via un StagedPatch (Two-Phase Commit)."""
-    return MCPToolRegistry.change_note_type(note_ids, target_model, mapping_champs, template_mapping, clean_cloze, note_ids_json, mapping_champs_json)
-
-
-@mcp.tool()
-def audit_note_type_conformity(
-    note_type_name: str,
-    regles: str = "",
-    limit: int = 50,
-    offset: int = 0,
-) -> str:
-    """Audite la conformité structurelle d'un type de note (champs vides, HTML inline, son hors audio, doublons, gabarits) de manière 100% déterministe."""
-    try:
-        from ankidraft.services.cards.note_type_service import NoteTypeService
-
-        res = NoteTypeService.audit_conformity(
-            note_type_name=note_type_name,
-            regles=regles,
-            limit=limit,
-            offset=offset,
-        )
-        return json.dumps(res, ensure_ascii=False, indent=2)
-    except Exception as e:
-        logger.error("Erreur audit_note_type_conformity : %s", e)
-        return json.dumps({"status": "error", "message": f"Erreur lors de l'audit de conformité : {e}"}, ensure_ascii=False)
-
-
-@mcp.tool()
-def preview_card_render(
-    note_id: int,
-    fields_json: str = "",
-    template_index: int | None = None,
-    is_dark_mode: bool = False,
-) -> str:
-    """Génère le rendu HTML officiel (recto/verso et CSS) d'une note existante avec support des surcharges pour prévisualiser un état proposé."""
-    try:
-        from ankidraft.services.cards.note_type_service import NoteTypeService
-
-        res = NoteTypeService.preview_card_render(
-            note_id=note_id,
-            fields_json=fields_json,
-            template_index=template_index,
-            is_dark_mode=is_dark_mode,
-        )
-        return json.dumps(res, ensure_ascii=False, indent=2)
-    except Exception as e:
-        logger.error("Erreur preview_card_render : %s", e)
-        return json.dumps({"status": "error", "message": f"Erreur lors du rendu de la carte : {e}"}, ensure_ascii=False)
-
-
-@mcp.tool()
-def list_note_types() -> str:
-    """Liste tous les modèles de cartes (Note Types) disponibles dans la collection."""
-    return MCPToolRegistry.list_note_types()
-
-
-@mcp.tool()
-def get_note_type_details(note_type_name: str) -> str:
-    """Consulte les détails complets d'un modèle de carte (champs requis, templates HTML Recto/Verso, CSS)."""
-    return MCPToolRegistry.get_note_type_details(note_type_name)
-
-
-@mcp.tool()
-def propose_note_type_refactor(
-    note_type_name: str,
-    new_fields_schema_json: str = "",
-    new_css: str = "",
-    new_templates_json: str = "",
-    new_description: str = "",
-    explanation: str = "",
-) -> str:
-    """Propose une modification structurelle d'un modèle de carte avec Garde-Fou."""
-    return MCPToolRegistry.propose_note_type_refactor(note_type_name, new_fields_schema_json, new_css, new_templates_json, new_description, explanation)
 
 
 @mcp.tool()
@@ -459,106 +247,6 @@ def search_document(query: str, document_id: int) -> str:
 # =====================================================================
 # OUTILS D'HYGIÈNE EN MASSE DES NOTES ET CARTES
 # =====================================================================
-
-
-@mcp.tool()
-def sanitize_fields_html(
-    note_ids: list[int] | str,
-    strip_tags: list[str] | str = "",
-    strip_all_html: bool = False,
-    force_apply: bool = False,
-    stage_threshold: int = 5,
-) -> str:
-    """Garde-fou : Nettoie le HTML inline des champs d'un lot de notes sous Two-Phase Commit systématique (StagedPatch bulk_html_sanitize)."""
-    return MCPToolRegistry.sanitize_fields_html(
-        note_ids=note_ids,
-        strip_tags=strip_tags,
-        strip_all_html=strip_all_html,
-        force_apply=force_apply,
-        stage_threshold=stage_threshold,
-    )
-
-
-@mcp.tool()
-def set_tags_bulk(
-    note_ids: list[int] | str,
-    tags: list[str] | str,
-    mode: str = "add",
-    allow_remove_provenance_tags: bool = False,
-) -> str:
-    """Pose, retire ou remplace des tags sur un lot de notes via l'écrivain canonique JSON."""
-    return MCPToolRegistry.set_tags_bulk(
-        note_ids=note_ids,
-        tags=tags,
-        mode=mode,
-        allow_remove_provenance_tags=allow_remove_provenance_tags,
-    )
-
-
-@mcp.tool()
-def audit_tag_hygiene(
-    note_ids: list[int] | str = "",
-    deck_id: int | str = "",
-    include_levenshtein: bool = True,
-) -> str:
-    """Analyse la collection pour détecter les grappes de tags sensibles à la casse ou proches selon Levenshtein."""
-    return MCPToolRegistry.audit_tag_hygiene(
-        note_ids=note_ids or None,
-        deck_id=deck_id or None,
-        include_levenshtein=include_levenshtein,
-    )
-
-
-@mcp.tool()
-def merge_tag_clusters(
-    merges: list[dict[str, Any]] | str,
-    note_ids: list[int] | str = "",
-    deck_id: int | str = "",
-) -> str:
-    """Applique des fusions de tags planifiées ({tags_to_merge: [...], target_tag: '...'}) sous transaction atomique."""
-    return MCPToolRegistry.merge_tag_clusters(
-        merges=merges,
-        note_ids=note_ids or None,
-        deck_id=deck_id or None,
-    )
-
-
-@mcp.tool()
-def delete_unused_note_type(
-    name: str,
-    confirm: bool = False,
-) -> str:
-    """Supprime un type de note uniquement si 0 note y sont rattachées (garde-fou référentiel). Si name='all_unused', supprime tous les modèles orphelins."""
-    return MCPToolRegistry.delete_unused_note_type(name=name, confirm=confirm)
-
-
-@mcp.tool()
-def move_cards_to_deck(
-    card_ids: list[int] | str,
-    deck: str,
-) -> str:
-    """Déplace un lot de cartes physiques vers un paquet ou sous-paquet hiérarchique ('Parent::Enfant')."""
-    return MCPToolRegistry.move_cards_to_deck(card_ids=card_ids, deck=deck)
-
-
-@mcp.tool()
-def list_empty_cards(
-    deck_name: str = "",
-    limit: int = 100,
-    offset: int = 0,
-) -> str:
-    """Détecte les cartes physiques dont le recto (question) est vide après substitution du gabarit."""
-    return MCPToolRegistry.list_empty_cards(deck_name=deck_name, limit=limit, offset=offset)
-
-
-@mcp.tool()
-def delete_empty_cards(
-    card_ids: list[int] | str = "",
-    deck_name: str = "",
-    confirm: bool = False,
-) -> str:
-    """Garde-fou : Propose la suppression des cartes à front vide sous Two-Phase Commit (StagedPatch empty_cards_delete)."""
-    return MCPToolRegistry.delete_empty_cards(card_ids=card_ids, deck_name=deck_name, confirm=confirm)
 
 
 # =====================================================================
@@ -1452,6 +1140,8 @@ def _copy_legacy_prompts(server: MCPServer) -> None:
 
 register_endpoint_group(_register_legacy_endpoints)
 register_endpoint_group(_cards_endpoints.register_cards_endpoints)
+register_endpoint_group(register_note_types_endpoints)
+register_endpoint_group(register_decks_and_hygiene_endpoints)
 register_all_endpoints(mcp)
 
 

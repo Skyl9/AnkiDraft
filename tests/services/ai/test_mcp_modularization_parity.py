@@ -110,3 +110,26 @@ def test_cards_endpoint_module_declares_and_registers_its_24_tools() -> None:
     assert len(CARD_ENDPOINTS) == len(tools) == 24
     assert set(CARD_ENDPOINTS) == {tool.name for tool in tools} == expected_names
     assert all(tool.fn.__module__.endswith("mcp_endpoints.cards_endpoints") for tool in tools)
+
+
+def test_decks_and_note_type_endpoint_modules_declare_28_tools() -> None:
+    from ankidraft.services.ai.mcp_endpoints.decks_and_hygiene_endpoints import (
+        DECKS_AND_HYGIENE_ENDPOINTS,
+        register_decks_and_hygiene_endpoints,
+    )
+    from ankidraft.services.ai.mcp_endpoints.note_types_endpoints import (
+        NOTE_TYPES_ENDPOINTS,
+        register_note_types_endpoints,
+    )
+
+    server = MCPServer("MCP Lot 3 endpoints probe")
+    register_decks_and_hygiene_endpoints(server)
+    register_note_types_endpoints(server)
+
+    tools = server._tool_manager.list_tools()
+    expected_names = set(DECKS_AND_HYGIENE_ENDPOINTS) | set(NOTE_TYPES_ENDPOINTS)
+    assert len(DECKS_AND_HYGIENE_ENDPOINTS) == 18
+    assert len(NOTE_TYPES_ENDPOINTS) == 10
+    assert len(tools) == 28
+    assert {tool.name for tool in tools} == expected_names
+    assert all(tool.fn.__module__.startswith("ankidraft.services.ai.mcp_endpoints.") for tool in tools)
