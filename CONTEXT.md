@@ -87,6 +87,12 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 - **Dossier de documents** : conteneur logique permettant de classer et organiser les documents de la bibliothèque par matière, niveau ou thématique.
 - **Chemin hiérarchique (Séparateur `::`)** : convention standard d'Anki et d'AnkiForge séparant les niveaux arborescents (ex: `Faculté::Semestre 1::Biologie`). Chaque segment du chemin constitue un nœud d'arborescence ayant sa propre existence logique et son identité dans le modèle de données.
 - **Sous-dossier** : dossier rattaché à un dossier parent, dont le nom canonique est préfixé par le chemin hiérarchique du parent suivi du séparateur `::`.
+- **État d'expansion de l'explorateur** : état plié ou déplié de chaque dossier de documents dans l'explorateur principal, conservé par profil entre les rafraîchissements, les recherches et les redémarrages (déplié par défaut en l'absence de repli explicite).
+  _Avoid_ : reset d'arborescence, expansion forcée, état volatile
+- **Zone de dépôt racine** : cible de dépôt dédiée de l'explorateur permettant de replacer un dossier ou un document au premier niveau de la bibliothèque lors d'un glisser-déposer, même lorsque la liste remplit toute la hauteur visible.
+  _Avoid_ : drop dans le vide uniquement, marge racine invisible
+- **Défilement automatique au survol (de glisser-déposer)** : défilement vertical progressif déclenché lorsqu'un dossier ou un document maintenu est approché des bords supérieur ou inférieur de l'explorateur.
+  _Avoid_ : blocage de scroll au drag, scroll molette pendant glisser
 - **Autocomplétion hiérarchique** : mécanisme de complétion contextuelle guidé par le séparateur `::`, qui propose dynamiquement à la frappe les branches parentes et les sous-conteneurs existants sous le préfixe courant.
   _Avoid_ : complétion texte brute, autocomplete simple
 - **Fil d'Ariane prévisionnel (de création)** : composant d'interface décomposant en temps réel les segments d'un chemin hiérarchique en cours de saisie, distinguant visuellement les conteneurs déjà existants de ceux qui seront créés à la validation.
@@ -449,6 +455,10 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
   _Avoid_ : rechargement complet, full reload, rafraîchissement global
 - **Snapshot d'état d'arbre (Tree State Snapshot)** : capture sérialisable de l'état visuel d'un `QTreeWidget` (items expandus, item sélectionné, position scrollbar verticale) avant une mutation structurelle, restaurée après pour préserver le contexte utilisateur.
   _Avoid_ : sauvegarde état UI, persistance sélection, scroll position
+- **Synchronisation réactive des actions du Garde-Fou** : mise à jour immédiate et incrémentale des boutons de validation/rejet (unitaires, de bloc et de lot), des puces de compteurs et des badges lors de tout événement MCP entrant ou de transition de statut d'un Staged Bundle (`building` vers `pending`), sans rechargement complet ni changement d'onglet.
+  _Avoid_ : rafraîchissement par changement d'onglet, boutons figés jusqu'au reload
+- **Notification contextuelle de proposition MCP** : affichage d'un toast discret à la réception d'une nouvelle proposition MCP uniquement lorsque l'utilisateur consulte une autre vue ou un autre sous-onglet que le Garde-Fou actif au premier plan.
+  _Avoid_ : double toast, pop-up redondante sur le Garde-Fou actif
 
 ## Qualité Logicielle & Risque de Régression (CRAP Index)
 
@@ -504,3 +514,14 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
   _Avoid_ : tag à l'aveugle, publication sans changelog, release non vérifiée
 - **Mode Zero-Secret-Echo** : politique d'administration du dépôt GitHub interdisant toute lecture, journalisation ou affichage en clair des valeurs de secrets Actions, et imposant une confirmation explicite avec diff avant/après pour toute mutation de configuration distante.
   _Avoid_ : dump de secret, écriture silencieuse de variable, administration sans revue
+
+## Menu Analyse & Remédiation Wozniak
+
+- **Portée de paquet d'analyse** : sélection de paquet partagée et persistée entre les onglets orientés paquets du menu Analyse (`Wozniak`, `Jetons & SRS`, `Fusions & Doublons`), incluant par défaut les sous-paquets descendants ou l'ensemble de la collection, sans interférer avec la portée documentaire de l'onglet `Documents`.
+  _Avoid_ : sélecteur local isolé par onglet, filtre de paquet non récursif
+- **Audit hybride local-first** : exécution immédiate et sans appel réseau d'un diagnostic déterministe local (règles Wozniak et cartes sangsues) qui expose les constats mesurés sans fabriquer de réécriture fictive, puis offre à la demande l'édition directe, une passe IA ou la délégation via MCP.
+  _Avoid_ : audit bloqué sur clé LLM, suggestion textuelle factice, consultant chat in-app
+- **Poste de remédiation Wozniak** : espace unifié d'assainissement de collection réunissant les axes d'audit Wozniak et le traitement des cartes sangsues, où toute proposition de réécriture ou de scission transite par le Garde-Fou unifié (`StagedPatch`) avant application.
+  _Avoid_ : onglet Deck Doctor séparé, mutation directe hors Garde-Fou, tableau sangsues dupliqué
+- **Passerelle d'ambiguïté** : mécanisme de renvoi orientant une paire qualifiée en *ambiguïté à reformuler* depuis l'onglet *Fusions & Doublons* vers le *poste de remédiation Wozniak* afin de la désambiguïser plutôt que de la fusionner.
+  _Avoid_ : fusion forcée d'ambiguïtés, cloisonnement sans lien entre doublons et Wozniak
