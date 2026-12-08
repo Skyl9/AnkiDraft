@@ -725,7 +725,7 @@ class StagedPatchRegistry:
             logger.debug("Erreur publication event_bus MCPBundleStagedEvent : %s", e)
 
         try:
-            from ankidraft.services.ai.mcp_server import _notify_mcp_bundle_staged
+            from ankidraft.services.ai.mcp_events import _notify_mcp_bundle_staged
 
             _notify_mcp_bundle_staged(
                 {
@@ -743,7 +743,7 @@ class StagedPatchRegistry:
     def _notify_mutation(cls, mutation_type: str, target_id: int, details: dict[str, Any]) -> None:
         """Déclenche la notification sur le bus d'événements si disponible."""
         try:
-            from ankidraft.services.ai.mcp_server import _notify_mcp_mutation
+            from ankidraft.services.ai.mcp_events import _notify_mcp_mutation
 
             _notify_mcp_mutation({"type": mutation_type, "target_id": target_id, **details})
         except Exception as e:
@@ -768,7 +768,7 @@ class StagedPatchRegistry:
             logger.debug("Erreur publication event_bus MCPPatchStagedEvent : %s", e)
 
         try:
-            from ankidraft.services.ai.mcp_server import _notify_mcp_patch_staged
+            from ankidraft.services.ai.mcp_events import _notify_mcp_patch_staged
 
             _notify_mcp_patch_staged(
                 {
