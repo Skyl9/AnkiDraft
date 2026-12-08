@@ -40,6 +40,22 @@ def test_mcp_events_and_common_import_without_server() -> None:
     assert completed.returncode == 0, completed.stderr
 
 
+def test_mcp_server_star_import_keeps_historical_exports() -> None:
+    code = (
+        "namespace = {}; exec('from ankidraft.services.ai.mcp_server import *', namespace); "
+        "assert 'MCPToolRegistry' in namespace; "
+        "assert 'prompt_run_with_agent' in namespace; "
+        "assert 'get_workspace_agent_guide_resource' in namespace"
+    )
+    completed = subprocess.run(
+        [sys.executable, "-c", code],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    assert completed.returncode == 0, completed.stderr
+
+
 def test_registry_inherits_card_domain_mixins() -> None:
     from ankidraft.services.ai.mcp_tools.cards_audit import CardsAuditMixin
     from ankidraft.services.ai.mcp_tools.cards_creation import CardsCreationMixin
@@ -68,6 +84,23 @@ def test_register_all_endpoints_is_idempotent_for_each_server() -> None:
     assert [resource.uri for resource in server._resource_manager.list_resources()] == [resource.uri for resource in mcp._resource_manager.list_resources()]
     assert [template.uri_template for template in server._resource_manager.list_templates()] == [template.uri_template for template in mcp._resource_manager.list_templates()]
     assert [prompt.name for prompt in server._prompt_manager.list_prompts()] == [prompt.name for prompt in mcp._prompt_manager.list_prompts()]
+
+
+def test_workspace_guide_resource_uses_the_target_server_catalogue() -> None:
+    server = MCPServer("MCP workspace guide probe")
+    mcp_endpoints.register_all_endpoints(server)
+
+    def probe_workspace_tool() -> str:
+        """Outil disponible seulement sur le serveur de test."""
+        return "ok"
+
+    server.add_tool(probe_workspace_tool)
+    resource = next(resource for resource in server._resource_manager.list_resources() if resource.uri == "workspace://agent-guide")
+
+    guide = resource.fn()
+
+    assert "probe_workspace_tool" in guide
+    assert "init_agent_workspace" in mcp_endpoints.system_and_workspace_endpoints.get_workspace_agent_guide_resource()
 
 
 def test_cards_endpoint_module_declares_and_registers_its_24_tools() -> None:
@@ -164,3 +197,46 @@ def test_documents_endpoint_module_declares_14_tools() -> None:
     assert len(DOCUMENTS_ENDPOINTS) == len(tools) == 14
     assert {tool.name for tool in tools} == set(DOCUMENTS_ENDPOINTS) == expected_names
     assert all(tool.fn.__module__.endswith("mcp_endpoints.documents_endpoints") for tool in tools)
+
+
+def test_remaining_endpoint_modules_register_tools_resources_and_prompts() -> None:
+    from ankidraft.services.ai.mcp_endpoints.albums_and_audio_endpoints import (
+        ALBUMS_AND_AUDIO_ENDPOINTS,
+        register_albums_and_audio_endpoints,
+    )
+    from ankidraft.services.ai.mcp_endpoints.pipelines_and_agents_endpoints import (
+        PIPELINES_AND_AGENTS_ENDPOINTS,
+        register_pipelines_and_agents_endpoints,
+    )
+    from ankidraft.services.ai.mcp_endpoints.system_and_workspace_endpoints import (
+        SYSTEM_AND_WORKSPACE_ENDPOINTS,
+        register_system_and_workspace_endpoints,
+    )
+
+    server = MCPServer("MCP Lot 5 endpoints probe")
+    register_albums_and_audio_endpoints(server)
+    register_pipelines_and_agents_endpoints(server)
+    register_system_and_workspace_endpoints(server)
+
+    tools = server._tool_manager.list_tools()
+    assert len(ALBUMS_AND_AUDIO_ENDPOINTS) == 7
+    assert len(PIPELINES_AND_AGENTS_ENDPOINTS) == 11
+    assert len(SYSTEM_AND_WORKSPACE_ENDPOINTS) == 10
+    assert len(tools) == 28
+    assert all(tool.fn.__module__.startswith("ankidraft.services.ai.mcp_endpoints.") for tool in tools)
+    assert {resource.uri for resource in server._resource_manager.list_resources()} == {
+        "agents://list",
+        "docs://topics",
+        "workspace://agent-guide",
+    }
+    assert {template.uri_template for template in server._resource_manager.list_templates()} == {
+        "agents://{agent_name}",
+        "docs://page/{doc_path}",
+        "ankidraft://schema/{table_name}",
+        "artifact://{filename}",
+    }
+    assert {prompt.name for prompt in server._prompt_manager.list_prompts()} == {
+        "run_with_agent",
+        "explain_ankiforge_feature",
+        "audit_architecture_compliance",
+    }

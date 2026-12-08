@@ -1,95 +1,22 @@
-"""Serveur MCP in-process exposant l'outillage de consultation, d'audit et de mutation."""
+"""Façade historique du serveur MCP in-process."""
 
-import hashlib
-import json
+from __future__ import annotations
+
+import importlib
 import logging
-from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
-from jinja2 import FileSystemLoader
-from jinja2.sandbox import SandboxedEnvironment
 from mcp.server.mcpserver import MCPServer
 
 from ankidraft.database.models import db
 from ankidraft.services.ai.mcp_endpoints import cards_endpoints as _cards_endpoints
 from ankidraft.services.ai.mcp_endpoints import register_all_endpoints, register_endpoint_group
-from ankidraft.services.ai.mcp_endpoints.cards_endpoints import (
-    audit_card_wozniak,
-    audit_deck_wozniak,
-    check_card_exists,
-    create_note,
-    create_notes_batch,
-    diagnose_deck_weaknesses,
-    find_cards_by_content,
-    find_duplicate_cards,
-    get_cards_by_deck_or_tag,
-    get_collection_panorama_360,
-    get_deck_stats,
-    get_flagged_cards,
-    get_note_full_profile_360,
-    get_notes_by_model,
-    inspect_deck_deep_scan,
-    propose_batch_card_deletion,
-    propose_card_deletion,
-    propose_card_refactor,
-    propose_card_split,
-    propose_cards_batch_refactor,
-    refactor_cards_by_criteria,
-    set_card_flag,
-    suspend_card,
-    unsuspend_card,
-)
-from ankidraft.services.ai.mcp_endpoints.decks_and_hygiene_endpoints import (
-    abort_staged_bundle,
-    abort_staged_patch,
-    apply_patch,
-    audit_tag_hygiene,
-    begin_staged_bundle,
-    commit_staged_bundle,
-    create_deck,
-    delete_empty_cards,
-    get_staged_pending_operations,
-    list_decks,
-    list_empty_cards,
-    merge_tag_clusters,
-    move_cards_to_deck,
-    preview_and_apply_patch,
-    propose_deck_deletion,
-    propose_deck_rename,
-    register_decks_and_hygiene_endpoints,
-    sanitize_fields_html,
-    set_tags_bulk,
-)
-from ankidraft.services.ai.mcp_endpoints.documents_endpoints import (
-    diagnose_domain_knowledge_gaps,
-    exclude_document_region,
-    format_markdown_document,
-    get_document_outline,
-    ingest_authority_source,
-    neutralize_document_region,
-    query_peewee,
-    register_documents_endpoints,
-    reindex_document,
-    render_anki_html,
-    search_document,
-    search_knowledge_context,
-    structure_document_sections,
-    structure_transcript_for_ai,
-    update_document_content,
-)
-from ankidraft.services.ai.mcp_endpoints.note_types_endpoints import (
-    audit_note_type_conformity,
-    change_note_type,
-    create_note_type,
-    delete_unused_note_type,
-    get_note_type_details,
-    list_card_models_manifest,
-    list_note_types,
-    preview_card_render,
-    propose_css_tune,
-    propose_note_type_refactor,
-    register_note_types_endpoints,
-)
+from ankidraft.services.ai.mcp_endpoints.albums_and_audio_endpoints import register_albums_and_audio_endpoints
+from ankidraft.services.ai.mcp_endpoints.decks_and_hygiene_endpoints import register_decks_and_hygiene_endpoints
+from ankidraft.services.ai.mcp_endpoints.documents_endpoints import register_documents_endpoints
+from ankidraft.services.ai.mcp_endpoints.note_types_endpoints import register_note_types_endpoints
+from ankidraft.services.ai.mcp_endpoints.pipelines_and_agents_endpoints import register_pipelines_and_agents_endpoints
+from ankidraft.services.ai.mcp_endpoints.system_and_workspace_endpoints import register_system_and_workspace_endpoints
 from ankidraft.services.ai.mcp_events import (
     _MUTATION_DOMAIN_BY_TYPE,  # noqa: F401
     DEFAULT_MCP_MUTATION_DOMAIN,
@@ -106,757 +33,34 @@ from ankidraft.services.ai.mcp_events import (
     unregister_staged_bundle_listener,
     unregister_staged_patch_listener,
 )
-from ankidraft.services.ai.mcp_tool_registry import MCPToolRegistry
-from ankidraft.services.ai.mcp_tools.cards_creation import (
-    VirtualDeck,  # noqa: F401
-    _check_first_field_duplicate,  # noqa: F401
-    _validate_note_creation_data,  # noqa: F401
-)
 from ankidraft.services.ai.mcp_tracker import get_mcp_activity_tracker
-from ankidraft.utils.jinja_sandbox import create_prompt_environment
-
-__all__ = [
-    "DEFAULT_MCP_MUTATION_DOMAIN",
-    "MCP_MUTATION_DOMAINS",
-    "audit_card_wozniak",
-    "audit_deck_wozniak",
-    "check_card_exists",
-    "create_note",
-    "create_notes_batch",
-    "diagnose_deck_weaknesses",
-    "find_cards_by_content",
-    "find_duplicate_cards",
-    "get_cards_by_deck_or_tag",
-    "get_collection_panorama_360",
-    "get_deck_stats",
-    "get_flagged_cards",
-    "get_note_full_profile_360",
-    "get_notes_by_model",
-    "inspect_deck_deep_scan",
-    "mcp",
-    "normalize_mutation_type",
-    "propose_batch_card_deletion",
-    "propose_card_deletion",
-    "propose_card_refactor",
-    "propose_card_split",
-    "propose_cards_batch_refactor",
-    "refactor_cards_by_criteria",
-    "register_mutation_listener",
-    "register_staged_bundle_listener",
-    "register_staged_patch_listener",
-    "resolve_mcp_mutation_domain",
-    "run_server",
-    "set_card_flag",
-    "suspend_card",
-    "unregister_mutation_listener",
-    "unregister_staged_bundle_listener",
-    "unregister_staged_patch_listener",
-    "unsuspend_card",
-    "search_knowledge_context",
-    "search_document",
-    "format_markdown_document",
-    "render_anki_html",
-    "get_document_outline",
-    "structure_document_sections",
-    "structure_transcript_for_ai",
-    "exclude_document_region",
-    "neutralize_document_region",
-    "update_document_content",
-    "reindex_document",
-    "diagnose_domain_knowledge_gaps",
-    "ingest_authority_source",
-    "query_peewee",
-    "propose_deck_rename",
-    "propose_deck_deletion",
-    "apply_patch",
-    "preview_and_apply_patch",
-    "abort_staged_patch",
-    "begin_staged_bundle",
-    "commit_staged_bundle",
-    "abort_staged_bundle",
-    "get_staged_pending_operations",
-    "sanitize_fields_html",
-    "set_tags_bulk",
-    "audit_tag_hygiene",
-    "merge_tag_clusters",
-    "move_cards_to_deck",
-    "list_empty_cards",
-    "delete_empty_cards",
-    "list_decks",
-    "create_deck",
-    "propose_css_tune",
-    "list_card_models_manifest",
-    "create_note_type",
-    "change_note_type",
-    "audit_note_type_conformity",
-    "preview_card_render",
-    "list_note_types",
-    "get_note_type_details",
-    "propose_note_type_refactor",
-    "delete_unused_note_type",
-]
 
 logger = logging.getLogger(__name__)
-
-# Environnement Jinja2 sandboxé (partagé) pour l'interpolation des prompts.
-_PROMPT_ENV = create_prompt_environment()
-
-# Répertoire des templates d'amorçage d'agent MCP.
-_TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
-_GUIDE_AGENT_FILENAMES: dict[str, str] = {
-    "claude": "CLAUDE.md",
-    "gemini": "GEMINI.md",
-    "cursor": ".cursorrules",
-    "generic": "ANKIFORGE_GUIDE.md",
-    "agy": "GEMINI.md",
-}
-# Environnement Jinja2 sandboxé dédié au rendu des guides d'amorçage (inclut les fichiers).
-_GUIDE_ENV = SandboxedEnvironment(
-    loader=FileSystemLoader(str(_TEMPLATES_DIR)),
-    autoescape=False,  # B701 non applicable : sortie Markdown texte
-)
-
-
-def _compute_guide_version_hash() -> str:
-    """Calcule le hash SHA-256 de version à partir des templates d'amorçage."""
-    h = hashlib.sha256()
-    if _TEMPLATES_DIR.exists():
-        for path in sorted(_TEMPLATES_DIR.glob("*.j2")):
-            try:
-                h.update(path.read_bytes())
-            except OSError:
-                continue
-    return h.hexdigest()
-
-
-_GUIDE_VERSION_HASH: str = _compute_guide_version_hash()
-
 mcp = MCPServer("AnkiDraft")
 get_mcp_activity_tracker().attach_to_server(mcp)
 
-
-# =====================================================================
-# OUTILS D'HYGIÈNE EN MASSE DES NOTES ET CARTES
-# =====================================================================
-
-
-# =====================================================================
-# OUTILS DE FORMATAGE ET STRUCTURATION MARKDOWN
-# =====================================================================
-
-
-# =====================================================================
-# OUTILS DE DOCUMENTATION & BASE DE CONNAISSANCES INTERNE (ZENSICAL)
-# =====================================================================
-
-
-@mcp.tool()
-def search_app_documentation(query: str, category: str = "", limit: int = 5, scope: str = "user") -> str:
-    """Recherche des explications, guides et références d'architecture dans la documentation officielle d'AnkiDraft via SQLite FTS5 BM25."""
-    return MCPToolRegistry.search_app_documentation(query, category, limit, scope=scope)
-
-
-@mcp.tool()
-def read_app_doc_page(doc_path: str, section_anchor: str = "", scope: str = "user") -> str:
-    """Consulte le contenu intégral ou une section d'une page de documentation officielle d'AnkiDraft (ex: 'features/consultant_mcp.md')."""
-    return MCPToolRegistry.read_app_doc_page(doc_path, section_anchor, scope=scope)
-
-
-@mcp.tool()
-def list_app_doc_topics(category: str = "", scope: str = "user") -> str:
-    """Consulte le sommaire exhaustif de la documentation officielle d'AnkiDraft classé par thématiques."""
-    return MCPToolRegistry.list_app_doc_topics(category, scope=scope)
-
-
-@mcp.tool()
-def get_feature_quick_help(feature_name: str, scope: str = "user") -> str:
-    """Obtient une synthèse immédiate d'une fonctionnalité clé (Ollama, KaTeX, DAG, RAG, Wozniak, Nuitka, Smart Merge, MCP)."""
-    return MCPToolRegistry.get_feature_quick_help(feature_name, scope=scope)
-
-
-# =====================================================================
-# RESSOURCES MCP (EXPLORATION DIRECTE DE LA DOCUMENTATION)
-# =====================================================================
-
-
-@mcp.resource("docs://topics")
-def get_docs_topics_resource() -> str:
-    """Retourne la liste hiérarchique complète des chapitres et pages de la documentation officielle."""
-    return MCPToolRegistry.list_app_doc_topics()
-
-
-@mcp.resource("docs://page/{doc_path}")
-def get_doc_page_resource(doc_path: str) -> str:
-    """Fournit le contenu brut Markdown d'une page de documentation officielle."""
-    return MCPToolRegistry.read_app_doc_page(doc_path)
-
-
-@mcp.resource("ankidraft://schema/{table_name}")
-def get_table_schema_resource(table_name: str) -> str:
-    """Fournit le schéma complet d'une table métier (colonnes, index, FK, contraintes) au format JSON.
-
-    Cette resource MCP expose l'introspection de schéma de manière sécurisée (application-driven),
-    sans autoriser l'accès direct à sqlite_master ni aux tables système/sensibles.
-    """
-    import json
-
-    try:
-        schema_data = MCPToolRegistry._get_table_schema_data(table_name)
-        return json.dumps(schema_data, ensure_ascii=False, indent=2)
-    except PermissionError as e:
-        return json.dumps({"status": "error", "error_code": "FORBIDDEN", "message": str(e)}, ensure_ascii=False)
-    except ValueError as e:
-        return json.dumps({"status": "error", "error_code": "NOT_FOUND", "message": str(e)}, ensure_ascii=False)
-    except Exception as e:
-        logger.error("Erreur get_table_schema_resource pour '%s' : %s", table_name, e)
-        return json.dumps({"status": "error", "error_code": "INTERNAL_ERROR", "message": f"Erreur interne : {e}"}, ensure_ascii=False)
-
-
-@mcp.resource("artifact://{filename}")
-def get_artifact_resource(filename: str) -> str:
-    """Fournit le contenu brut d'un artefact d'échange agent via une ressource MCP standardisée."""
-    return MCPToolRegistry.read_mcp_artifact(filename)
-
-
-# =====================================================================
-# PROMPTS MCP (MODÈLES DE GUIDAGE IA)
-# =====================================================================
-
-
-@mcp.prompt("explain_ankiforge_feature")
-def prompt_explain_feature(feature_name: str) -> str:
-    """Prompt guidé pour expliquer pas à pas une fonctionnalité d'AnkiDraft avec extraits officiels."""
-    doc_summary = MCPToolRegistry.get_feature_quick_help(feature_name)
-    return _PROMPT_ENV.from_string(
-        "Tu es un expert d'AnkiDraft. Explique la fonctionnalité '{{ feature_name }}' en t'appuyant sur la documentation officielle ci-dessous :\n\n"
-        "<<< CONTENU UTILISATEUR (FONCTIONNALITÉ) >>>\n{{ feature_name }}\n<<< FIN >>>\n\n"
-        "<<< CONTENU DOCUMENTATION OFFICIELLE >>>\n{{ doc_summary }}\n<<< FIN >>>\n\n"
-        "Donne des exemples concrets d'utilisation et les bonnes pratiques recommandées."
-    ).render(feature_name=feature_name, doc_summary=doc_summary)
-
-
-@mcp.prompt("audit_architecture_compliance")
-def prompt_audit_architecture(target_code_or_rule: str) -> str:
-    """Prompt guidé pour vérifier la conformité d'un code ou d'une conception avec les 9 dossiers d'architecture AnkiDraft."""
-    arch_doc = MCPToolRegistry.read_app_doc_page("Dossier_architecture/02_architecture_technique.md")
-    return _PROMPT_ENV.from_string(
-        "Tu es l'architecte en chef d'AnkiDraft. Vérifie que le code ou la proposition suivante respecte les principes architecturaux "
-        "décrits dans la documentation :\n\n"
-        "<<< CONTENU DOCUMENTATION ARCHITECTURE >>>\n{{ arch_doc }}...\n<<< FIN >>>\n\n"
-        "Élément à auditer :\n<<< CONTENU UTILISATEUR >>>\n{{ target_code_or_rule }}\n<<< FIN >>>"
-    ).render(arch_doc=arch_doc[:2500], target_code_or_rule=target_code_or_rule)
-
-
-# =====================================================================
-# OUTILS D'ACCÈS AUX ALBUMS D'IMAGES ET PLANCHES
-# =====================================================================
-
-
-@mcp.tool()
-def list_albums(limit: int = 50, offset: int = 0, folder_name: str = "") -> str:
-    """Liste les albums d'images et livres scannés enregistrés dans la collection (titre, nombre de planches, dossier, statut d'analyse)."""
-    return MCPToolRegistry.list_albums(limit=limit, offset=offset, folder_name=folder_name)
-
-
-@mcp.tool()
-def get_album_plates(
-    album_id: int = 0,
-    album_title: str = "",
-    limit: int = 50,
-    offset: int = 0,
-    include_ocr_text: bool = True,
-) -> str:
-    """Consulte la liste ordonnée des planches / pages d'un album avec leurs métadonnées (numéro, rotation, recadrage, statut, texte OCR, fichier média)."""
-    return MCPToolRegistry.get_album_plates(
-        album_id=album_id,
-        album_title=album_title,
-        limit=limit,
-        offset=offset,
-        include_ocr_text=include_ocr_text,
-    )
-
-
-# =====================================================================
-# OUTILS DE GESTION DES PIPELINES DAG
-# =====================================================================
-
-
-@mcp.tool()
-def list_pipelines(limit: int = 50, offset: int = 0) -> str:
-    """Liste les pipelines DAG configurés dans AnkiDraft (id, nom, description, étapes ordonnées, branchements, statut du dernier run)."""
-    return MCPToolRegistry.list_pipelines(limit=limit, offset=offset)
-
-
-@mcp.tool()
-def get_pipeline_run(run_id: int = 0, pipeline_id: int = 0) -> str:
-    """Consulte l'état détaillé d'une exécution de pipeline DAG (statut, étape courante, tokens consommés, erreurs, variables de sortie)."""
-    return MCPToolRegistry.get_pipeline_run(run_id=run_id, pipeline_id=pipeline_id)
-
-
-@mcp.tool()
-def trigger_pipeline_run(
-    pipeline_id: int,
-    deck_name: str = "",
-    cards_json: str = "",
-    note_type_name: str = "",
-    document_id: int | None = None,
-    variables_json: str = "{}",
-    execution_mode: str = "local",
-    timeout_per_step_seconds: int = 300,
-) -> str:
-    """Déclenche l'exécution asynchrone d'un pipeline DAG (voie locale inchangée ou déléguée à un agent externe MCP)."""
-    return MCPToolRegistry.trigger_pipeline_run(
-        pipeline_id=pipeline_id,
-        deck_name=deck_name,
-        cards_json=cards_json,
-        note_type_name=note_type_name,
-        document_id=document_id,
-        variables_json=variables_json,
-        execution_mode=execution_mode,
-        timeout_per_step_seconds=timeout_per_step_seconds,
-    )
-
-
-@mcp.tool()
-def provide_pipeline_step_content(
-    run_id: int,
-    step_order: int,
-    generated_content: str = "",
-    status: str = "completed",
-    error_message: str = "",
-) -> str:
-    """Délivre le contenu généré par l'agent externe pour une étape de pipeline déléguée en attente."""
-    return MCPToolRegistry.provide_pipeline_step_content(
-        run_id=run_id,
-        step_order=step_order,
-        generated_content=generated_content,
-        status=status,
-        error_message=error_message,
-    )
-
-
-@mcp.tool()
-def abort_pipeline_run(run_id: int, reason: str = "") -> str:
-    """Annule une exécution de pipeline DAG en cours (mode délégué ou local)."""
-    return MCPToolRegistry.abort_pipeline_run(run_id=run_id, reason=reason)
-
-
-# =====================================================================
-# GESTION DES AGENTS DÉDIÉS AU SERVEUR MCP
-# =====================================================================
-
-
-@mcp.tool()
-def list_mcp_agents(scope: str = "mcp") -> str:
-    """Liste tous les agents dédiés enregistrés (Auditeur Wozniak, Architecte CSS, Analyste SRS...) avec leurs outils."""
-    return MCPToolRegistry.list_mcp_agents(scope)
-
-
-@mcp.tool()
-def get_mcp_agent_details(agent_name: str) -> str:
-    """Consulte la configuration détaillée d'un agent dédié (prompt système Jinja2, modèle assigné, liste des outils)."""
-    return MCPToolRegistry.get_mcp_agent_details(agent_name)
-
-
-@mcp.tool()
-def invoke_mcp_agent(agent_name: str, message: str, conversation_history_json: str = "[]") -> str:
-    """Délègue une tâche ou une question à un agent dédié spécifique selon ses autorisations d'outils et son prompt."""
-    return MCPToolRegistry.invoke_mcp_agent(agent_name, message, conversation_history_json)
-
-
-@mcp.tool()
-def create_or_update_mcp_agent(
-    name: str,
-    description: str,
-    system_prompt: str,
-    allowed_tools_json: str = "[]",
-    persona_type: str = "mcp",
-) -> str:
-    """Crée ou met à jour la configuration d'un agent dédié dans la collection."""
-    from ankidraft.database.models import PersonaModel
-
-    # Garde-fou anti-escalade : ce tool est exposé au client MCP (donc atteignable
-    # par une chaîne d'agents LLM). On refuse l'accès universel ('*'/'all') et
-    # l'outil d'exécution Python arbitraire, qui couplés à un system_prompt libre
-    # permettraient une exécution persistante non maîtrisée via invoke_mcp_agent.
-    try:
-        requested_tools = json.loads(allowed_tools_json.strip() or "[]")
-    except json.JSONDecodeError:
-        return "Erreur : allowed_tools_json doit être une liste JSON valide."
-    if not isinstance(requested_tools, list) or not all(isinstance(t, str) for t in requested_tools):
-        return "Erreur : allowed_tools_json doit être une liste JSON de noms d'outils."
-    if any(t in {"*", "all"} for t in requested_tools) or "execute_python_tool" in requested_tools:
-        logger.warning(
-            "Refus d'accorder des autorisations dangereuses via create_or_update_mcp_agent : %s",
-            requested_tools,
-        )
-        return "Erreur : l'accès universel ('*') ou l'outil 'execute_python_tool' ne peuvent pas être accordés via MCP."
-
-    allowed_tools = json.dumps(sorted(set(requested_tools)))
-    try:
-        agent, created = PersonaModel.get_or_create(
-            name=name.strip(),
-            defaults={
-                "description": description.strip(),
-                "system_prompt": system_prompt.strip(),
-                "allowed_tools": allowed_tools,
-                "persona_type": persona_type.strip(),
-            },
-        )
-        if not created:
-            agent.description = description.strip()
-            agent.system_prompt = system_prompt.strip()
-            agent.allowed_tools = allowed_tools
-            agent.persona_type = persona_type.strip()
-            agent.save()
-            action_str = "mis à jour"
-        else:
-            action_str = "créé"
-
-        return f"Succès : L'agent dédié '{agent.name}' a été {action_str} avec succès (portée: {agent.persona_type})."
-    except Exception as e:
-        logger.error("Erreur create_or_update_mcp_agent : %s", e)
-        return "Erreur lors de l'enregistrement de l'agent : échec du traitement des paramètres."
-
-
-@mcp.resource("agents://list")
-def get_agents_list_resource() -> str:
-    """Retourne la liste hiérarchique de tous les agents dédiés au format texte/JSON."""
-    return MCPToolRegistry.list_mcp_agents(scope="all")
-
-
-@mcp.resource("agents://{agent_name}")
-def get_agent_profile_resource(agent_name: str) -> str:
-    """Fournit le profil et la consigne système d'un agent dédié spécifique."""
-    return MCPToolRegistry.get_mcp_agent_details(agent_name)
-
-
-@mcp.prompt("run_with_agent")
-def prompt_run_with_agent(agent_name: str, task: str) -> str:
-    """Prompt guidé pour exécuter une tâche en adoptant la posture et les outils d'un agent dédié."""
-    agent_info = MCPToolRegistry.get_mcp_agent_details(agent_name)
-    return _PROMPT_ENV.from_string(
-        "Tu incarnes l'agent spécialisé '{{ agent_name }}'. Voici ton profil et tes consignes strictes :\n\n"
-        "<<< CONTENU BDD (PROFIL AGENT) >>>\n{{ agent_info }}\n<<< FIN >>>\n\n"
-        "### Mission à accomplir :\n<<< CONTENU UTILISATEUR >>>\n{{ task }}\n<<< FIN >>>\n\n"
-        "Respecte strictement tes compétences et ton périmètre d'action."
-    ).render(agent_name=agent_name, agent_info=agent_info, task=task)
-
-
-def _normalise_agent_type(agent_type: str) -> str:
-    value = (agent_type or "generic").strip().lower()
-    if value == "agy":
-        return "gemini"
-    return value if value in _GUIDE_AGENT_FILENAMES else "generic"
-
-
-def _build_tool_catalogue() -> str:
-    """Construit le catalogue catégorisé des outils MCP à partir de l'introspection du serveur."""
-    try:
-        tools = mcp._tool_manager.list_tools()
-    except Exception as e:
-        logger.warning("Impossible d'introspecter les outils MCP : %s", e)
-        return "Catalogue non disponible."
-    lines: list[str] = []
-    for tool in sorted(tools, key=lambda t: t.name):
-        desc = (tool.description or "").strip().replace("\n", " ")
-        lines.append(f"- **{tool.name}** : {desc}")
-    return "\n".join(lines)
-
-
-def _build_agents_list() -> str:
-    """Renvoie la liste textuelle des agents MCP configurés par l'utilisateur."""
-    try:
-        return MCPToolRegistry.list_mcp_agents(scope="all")
-    except Exception as e:
-        logger.warning("Impossible de lister les agents MCP : %s", e)
-        return "Aucun agent configuré (erreur de lecture)."
-
-
-def _render_guide(agent_type: str, include_catalogue: bool) -> str:
-    name = _normalise_agent_type(agent_type)
-    template_name = f"mcp_init_guide_{name}.md.j2"
-    catalogue = _build_tool_catalogue() if include_catalogue else "(catalogue désactivé)"
-    agents = _build_agents_list()
-    template = _GUIDE_ENV.get_template(template_name)
-    return template.render(
-        version_hash=_GUIDE_VERSION_HASH,
-        include_catalogue=include_catalogue,
-        catalogue=catalogue,
-        agents=agents,
-    )
-
-
-@mcp.tool()
-def init_agent_workspace(
-    agent_type: str = "generic",
-    workspace_path: str = "",
-    include_catalogue: bool = True,
-    force: bool = False,
-) -> str:
-    """Amorce un workspace commun avec une destination, ou renvoie le guide adapté sans écriture."""
-    if workspace_path.strip():
-        from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
-
-        return WorkspaceSyncService().initialize_workspace(workspace_path.strip(), force=force).to_json()
-
-    try:
-        content = _render_guide(agent_type, include_catalogue)
-    except Exception as e:
-        logger.error("Erreur rendu guide d'amorçage : %s", e)
-        return f"Erreur lors de la génération du guide : {e}"
-
-    return content
-
-
-@mcp.tool()
-def export_deck_apkg(
-    deck_name: str,
-    output_path: str = "",
-    include_media: bool = True,
-) -> str:
-    """Exporte un paquet de cartes au format Anki .apkg autonome à IDs stables (préservant flags et suspension)."""
-    return MCPToolRegistry.export_deck_apkg(
-        deck_name=deck_name,
-        output_path=output_path,
-        include_media=include_media,
-    )
-
-
-@mcp.tool()
-def correct_plate_ocr(
-    plate_id: int,
-    corrected_text: str,
-) -> str:
-    """Corrige la couche textuelle OCR d'une planche d'album visuel sans altérer le fichier image sous-jacent."""
-    return MCPToolRegistry.correct_plate_ocr(
-        plate_id=plate_id,
-        corrected_text=corrected_text,
-    )
-
-
-@mcp.tool()
-def get_album_ocr_context(
-    document_id: int,
-    page_ids: list[int] | None = None,
-    confirm_vision: bool = False,
-) -> str:
-    """Expose le contexte OCR par planche d'un album pour transcription par un agent externe.
-
-    Garde-fou Vision : l'outil est rejeté si confirm_vision est faux, car l'agent
-    externe doit déclarer explicitement disposer d'une capacité VLM/Vision.
-    Le document cible doit impérativement être de type album.
-    """
-    return MCPToolRegistry.get_album_ocr_context(
-        document_id=document_id,
-        page_ids=page_ids,
-        confirm_vision=confirm_vision,
-    )
-
-
-@mcp.tool()
-def set_album_page_ocr(
-    page_id: int,
-    corrected_text: str,
-    agent_external: bool = False,
-) -> str:
-    """Enregistre le texte transcrit d'une planche d'album et émet une mutation MCP tracée."""
-    return MCPToolRegistry.set_album_page_ocr(
-        page_id=page_id,
-        corrected_text=corrected_text,
-        agent_external=agent_external,
-    )
-
-
-@mcp.tool()
-def trigger_manual_backup(reason: str = "") -> str:
-    """Déclenche un instantané de sécurité atomique SQLite horodaté de la collection dans le profil actif."""
-    return MCPToolRegistry.trigger_manual_backup(reason=reason)
-
-
-def _resolve_guide_target(workspace_path: str, file_path: str, guide_path: str, path: str, filename: str) -> tuple[Path | None, Path | None]:
-    candidate = next((raw.strip() for raw in (file_path, guide_path, path) if raw and raw.strip()), "")
-    workspace_root: Path | None = None
-    if candidate:
-        target = Path(candidate).expanduser()
-        if target.is_dir():
-            workspace_root = target
-            target = workspace_root / filename
-        return workspace_root, target
-    if workspace_path and workspace_path.strip():
-        workspace_root = Path(workspace_path.strip()).expanduser()
-        return workspace_root, workspace_root / filename
-    return None, None
-
-
-def _workspace_has_sync_state(workspace_root: Path) -> bool:
-    agents_dir = workspace_root / ".agents"
-    return (agents_dir / ".ankidraft-sync.json").is_file() or (agents_dir / "active-profile.md").is_file()
-
-
-def _guide_workspace_is_stale(workspace_root: Path) -> bool:
-    from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
-
-    report = WorkspaceSyncService().audit_workspace(workspace_root)
-    return not report.is_initialized or report.drift_count > 0
-
-
-def _read_guide_version(target: Path, workspace_root: Path | None) -> tuple[bool, str | None, Path]:
-    import re
-
-    stale = True
-    found_hash: str | None = None
-    try:
-        if workspace_root is not None and _workspace_has_sync_state(workspace_root):
-            stale = _guide_workspace_is_stale(workspace_root)
-            target = workspace_root / "AGENT.md"
-        elif target.exists():
-            text = target.read_text(encoding="utf-8")
-            match = re.search(r"ankidraft-guide-version:\s*sha256:([0-9a-fA-F]+)", text)
-            if match:
-                found_hash = match.group(1).lower()
-                stale = found_hash != _GUIDE_VERSION_HASH
-    except (OSError, ValueError):
-        stale = True
-    return stale, found_hash, target
-
-
-@mcp.tool()
-def check_guide_version(
-    workspace_path: str = "",
-    file_path: str = "",
-    guide_path: str = "",
-    path: str = "",
-    agent_type: str = "generic",
-) -> str:
-    """Compare le hash de version d'un guide sur disque avec la version courante du serveur."""
-    normalised = _normalise_agent_type(agent_type)
-    filename = _GUIDE_AGENT_FILENAMES[normalised]
-    workspace_root, target = _resolve_guide_target(workspace_path, file_path, guide_path, path, filename)
-    if target is None:
-        return json.dumps(
-            {"current_hash": _GUIDE_VERSION_HASH, "stale": False, "file_path": None},
-            ensure_ascii=False,
-        )
-    stale, found_hash, target = _read_guide_version(target, workspace_root)
-    payload = {
-        "current_hash": _GUIDE_VERSION_HASH,
-        "stale": stale,
-        "file_path": str(target),
-    }
-    if found_hash is not None:
-        payload["file_hash"] = found_hash
-    return json.dumps(payload, ensure_ascii=False)
-
-
-_DEFAULT_WORKSPACE_PATH = str(Path.home() / "ankiforge_agentique")
-
-
-@mcp.tool()
-def audit_workspace_drift(workspace_path: str = "") -> str:
-    """Audite le dérive d'un workspace agentique et retourne le rapport JSON complet.
-
-    Permet à un agent externe (Antigravity, Claude Code) de s'auto-auditer au démarrage.
-    L'audit est en lecture seule : aucun fichier n'est altéré.
-    """
-    from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
-
-    path = workspace_path.strip() if workspace_path else _DEFAULT_WORKSPACE_PATH
-    service = WorkspaceSyncService()
-    report = service.audit_workspace(path)
-    return report.to_json()
-
-
-@mcp.tool()
-def sync_agent_workspace(workspace_path: str = "", align_active_profile: bool = True) -> str:
-    """Resynchronise un workspace agentique selon la politique 3-Way non destructive.
-
-    Met à jour exclusivement les fichiers système en dérive (OUTDATED, DESYNC) et
-    préserve 100% des fichiers utilisateur (profils, modèles partagés, symlinks).
-    """
-    from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
-
-    path = workspace_path.strip() if workspace_path else _DEFAULT_WORKSPACE_PATH
-    service = WorkspaceSyncService()
-    report = service.sync_workspace(path, align_active_profile=align_active_profile)
-    return report.to_json()
-
-
-@mcp.tool()
-def generate_card_audio(
-    note_id: int,
-    source_field: str = "Japonais",
-    target_field: str = "Audio",
-    voice: str | None = None,
-    engine: str | None = None,
-) -> str:
-    """Génère la prononciation audio du texte d'un champ et l'injecte dans la note.
-
-    - Extrait le texte épuré du champ ``source_field``.
-    - Invoque le fournisseur TTS configuré (ou spécifié).
-    - Sauvegarde le MP3 dans le dossier média du profil actif.
-    - Enregistre le média dans MediaModel.
-    - Propose ou applique la mise à jour du champ ``target_field`` avec [sound:audio_xxx.mp3].
-    """
-    return MCPToolRegistry.generate_card_audio(
-        note_id=note_id,
-        source_field=source_field,
-        target_field=target_field,
-        voice=voice,
-        engine=engine,
-    )
-
-
-@mcp.tool()
-def generate_cards_batch_audio(
-    note_ids: list[int],
-    source_field: str = "Japonais",
-    target_field: str = "Audio",
-    target_lang: str | None = None,
-) -> str:
-    """Génère l'audio du lot dans la langue demandée et expose le moteur réel par note.
-
-    Le rapport identifie aussi les notes restées sans audio.
-    """
-    return MCPToolRegistry.generate_cards_batch_audio(
-        note_ids=note_ids,
-        source_field=source_field,
-        target_field=target_field,
-        target_lang=target_lang,
-    )
-
-
-@mcp.tool()
-def write_mcp_artifact(filename: str, content: str, mime_type: str = "text/plain") -> str:
-    """Écrit un artefact d'échange agent et retourne une référence vérifiée (file_path, file_uri, sha256, taille)."""
-    return MCPToolRegistry.write_mcp_artifact(filename, content, mime_type)
-
-
-@mcp.tool()
-def read_mcp_artifact(filename: str, max_bytes: int = 100_000) -> str:
-    """Lit de manière sécurisée un artefact d'échange agent avec plafonnement de la taille lue."""
-    return MCPToolRegistry.read_mcp_artifact(filename, max_bytes)
-
-
-@mcp.resource("workspace://agent-guide")
-def get_workspace_agent_guide_resource() -> str:
-    """Sert le contenu du guide d'amorçage (version generic) en lecture temps réel."""
-    return _render_guide("generic", True)
+_ENDPOINT_MODULES = (
+    "ankidraft.services.ai.mcp_endpoints.cards_endpoints",
+    "ankidraft.services.ai.mcp_endpoints.decks_and_hygiene_endpoints",
+    "ankidraft.services.ai.mcp_endpoints.note_types_endpoints",
+    "ankidraft.services.ai.mcp_endpoints.documents_endpoints",
+    "ankidraft.services.ai.mcp_endpoints.albums_and_audio_endpoints",
+    "ankidraft.services.ai.mcp_endpoints.pipelines_and_agents_endpoints",
+    "ankidraft.services.ai.mcp_endpoints.system_and_workspace_endpoints",
+    "ankidraft.services.ai.mcp_tools.cards_creation",
+    "ankidraft.services.ai.mcp_tools.system_and_workspace",
+    "ankidraft.services.ai.mcp_tool_registry",
+)
 
 
 def run_server(transport: Literal["stdio", "sse", "streamable-http"] = "streamable-http") -> None:
-    """Démarre le serveur FastMCP en mode asynchrone sécurisé (transport par défaut: streamable-http)."""
+    """Démarre le serveur MCP en mode asynchrone sécurisé."""
     logger.info("Démarrage du serveur MCP AnkiDraft (transport: %s)...", transport)
     if db.is_closed():
         db.connect()
 
     try:
-        if transport == "streamable-http":
-            mcp.run(transport="streamable-http")
-        elif transport == "sse":
-            mcp.run(transport="sse")
-        else:
-            mcp.run(transport="stdio")
+        mcp.run(transport=transport)
     except KeyboardInterrupt:
         logger.info("Arrêt du serveur MCP AnkiDraft.")
     finally:
@@ -864,70 +68,50 @@ def run_server(transport: Literal["stdio", "sse", "streamable-http"] = "streamab
             db.close()
 
 
-def _register_legacy_endpoints(server: MCPServer) -> None:
-    """Copie les endpoints historiques vers une instance MCP fraîche."""
-    if server is mcp:
-        return
-
-    _copy_legacy_tools(server)
-    _copy_legacy_resources(server)
-    _copy_legacy_resource_templates(server)
-    _copy_legacy_prompts(server)
+def __getattr__(name: str) -> Any:
+    """Réexporte paresseusement les symboles historiques des domaines MCP."""
+    for module_name in _ENDPOINT_MODULES:
+        module = importlib.import_module(module_name)
+        if hasattr(module, name):
+            return getattr(module, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-def _copy_legacy_tools(server: MCPServer) -> None:
-    """Copie les outils historiques en substituant les wrappers cartes modulaires."""
-    from ankidraft.services.ai.mcp_endpoints.cards_endpoints import CARD_ENDPOINTS, CARD_TOOL_NAMES
-
-    for tool in mcp._tool_manager.list_tools():
-        if tool.name in CARD_TOOL_NAMES:
-            server.add_tool(CARD_ENDPOINTS[tool.name])
-            continue
-        server.add_tool(
-            tool.fn,
-            name=tool.name,
-            title=tool.title,
-            description=tool.description,
-            annotations=tool.annotations,
-            icons=tool.icons,
-            meta=tool.meta,
-        )
-
-
-def _copy_legacy_resources(server: MCPServer) -> None:
-    """Copie les ressources historiques du serveur."""
-    for resource in mcp._resource_manager.list_resources():
-        server.add_resource(resource)
-
-
-def _copy_legacy_resource_templates(server: MCPServer) -> None:
-    """Copie les templates de ressources historiques du serveur."""
-    for template in mcp._resource_manager.list_templates():
-        server.resource(
-            template.uri_template,
-            name=template.name,
-            title=template.title,
-            description=template.description,
-            mime_type=template.mime_type,
-            icons=template.icons,
-            annotations=template.annotations,
-            meta=template.meta,
-            security=template.security,
-        )(template.fn)
-
-
-def _copy_legacy_prompts(server: MCPServer) -> None:
-    """Copie les prompts historiques du serveur."""
-    for prompt in mcp._prompt_manager.list_prompts():
-        server.add_prompt(prompt)
-
-
-register_endpoint_group(_register_legacy_endpoints)
 register_endpoint_group(_cards_endpoints.register_cards_endpoints)
 register_endpoint_group(register_note_types_endpoints)
 register_endpoint_group(register_decks_and_hygiene_endpoints)
 register_endpoint_group(register_documents_endpoints)
+register_endpoint_group(register_albums_and_audio_endpoints)
+register_endpoint_group(register_pipelines_and_agents_endpoints)
+register_endpoint_group(register_system_and_workspace_endpoints)
 register_all_endpoints(mcp)
+
+__all__ = [  # noqa: F822 - exports are resolved by the module-level __getattr__.
+    "DEFAULT_MCP_MUTATION_DOMAIN",
+    "MCPToolRegistry",
+    "MCP_MUTATION_DOMAINS",
+    "mcp",
+    "normalize_mutation_type",
+    "register_mutation_listener",
+    "register_staged_bundle_listener",
+    "register_staged_patch_listener",
+    "resolve_mcp_mutation_domain",
+    "run_server",
+    "unregister_mutation_listener",
+    "unregister_staged_bundle_listener",
+    "unregister_staged_patch_listener",
+    *(tool.name for tool in mcp._tool_manager.list_tools()),
+    "get_agents_list_resource",
+    "get_agent_profile_resource",
+    "get_docs_topics_resource",
+    "get_doc_page_resource",
+    "get_table_schema_resource",
+    "get_artifact_resource",
+    "get_workspace_agent_guide_resource",
+    "prompt_run_with_agent",
+    "prompt_explain_feature",
+    "prompt_audit_architecture",
+]
 
 
 if __name__ == "__main__":

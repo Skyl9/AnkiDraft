@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
+
+from jinja2 import FileSystemLoader
+from jinja2.sandbox import SandboxedEnvironment
 
 from ankidraft.services.ai.mcp_tools._dependencies import (
+    Any,
     DeckModel,
     Path,
     datetime,
@@ -12,8 +17,99 @@ from ankidraft.services.ai.mcp_tools._dependencies import (
     re,
     resolve_active_profile,
 )
+from ankidraft.utils.jinja_sandbox import create_prompt_environment
 
 logger = logging.getLogger(__name__)
+_TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
+_GUIDE_AGENT_FILENAMES: dict[str, str] = {
+    "claude": "CLAUDE.md",
+    "gemini": "GEMINI.md",
+    "cursor": ".cursorrules",
+    "generic": "ANKIFORGE_GUIDE.md",
+    "agy": "GEMINI.md",
+}
+_GUIDE_ENV = SandboxedEnvironment(
+    loader=FileSystemLoader(str(_TEMPLATES_DIR)),
+    autoescape=False,
+)
+_PROMPT_ENV = create_prompt_environment()
+
+
+def _compute_guide_version_hash() -> str:
+    """Calcule l'empreinte des templates présents dans le paquet applicatif."""
+    import hashlib
+
+    digest = hashlib.sha256()
+    if _TEMPLATES_DIR.is_dir():
+        for path in sorted(_TEMPLATES_DIR.glob("*.j2")):
+            try:
+                digest.update(path.read_bytes())
+            except OSError:
+                continue
+    else:
+        logger.warning("Répertoire des templates d'amorçage absent : %s", _TEMPLATES_DIR)
+    return digest.hexdigest()
+
+
+_GUIDE_VERSION_HASH = _compute_guide_version_hash()
+
+
+def _normalise_agent_type(agent_type: str) -> str:
+    normalized = (agent_type or "generic").strip().lower()
+    if normalized == "agy":
+        return "gemini"
+    return normalized if normalized in _GUIDE_AGENT_FILENAMES else "generic"
+
+
+def _resolve_guide_target(
+    workspace_path: str,
+    file_path: str,
+    guide_path: str,
+    path: str,
+    filename: str,
+) -> tuple[Path | None, Path | None]:
+    candidate = next((raw.strip() for raw in (file_path, guide_path, path) if raw and raw.strip()), "")
+    workspace_root: Path | None = None
+    if candidate:
+        target = Path(candidate).expanduser()
+        if target.is_dir():
+            workspace_root = target
+            target = workspace_root / filename
+        return workspace_root, target
+    if workspace_path and workspace_path.strip():
+        workspace_root = Path(workspace_path.strip()).expanduser()
+        return workspace_root, workspace_root / filename
+    return None, None
+
+
+def _workspace_has_sync_state(workspace_root: Path) -> bool:
+    agents_dir = workspace_root / ".agents"
+    return (agents_dir / ".ankidraft-sync.json").is_file() or (agents_dir / "active-profile.md").is_file()
+
+
+def _guide_workspace_is_stale(workspace_root: Path) -> bool:
+    from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
+
+    report = WorkspaceSyncService().audit_workspace(workspace_root)
+    return not report.is_initialized or report.drift_count > 0
+
+
+def _read_guide_version(target: Path, workspace_root: Path | None) -> tuple[bool, str | None, Path]:
+    stale = True
+    found_hash: str | None = None
+    try:
+        if workspace_root is not None and _workspace_has_sync_state(workspace_root):
+            stale = _guide_workspace_is_stale(workspace_root)
+            target = workspace_root / "AGENT.md"
+        elif target.exists():
+            text = target.read_text(encoding="utf-8")
+            match = re.search(r"ankidraft-guide-version:\s*sha256:([0-9a-fA-F]+)", text)
+            if match:
+                found_hash = match.group(1).lower()
+                stale = found_hash != _GUIDE_VERSION_HASH
+    except (OSError, ValueError):
+        stale = True
+    return stale, found_hash, target
 
 
 class SystemAndWorkspaceMixin:
@@ -154,3 +250,107 @@ class SystemAndWorkspaceMixin:
                 {"status": "error", "message": f"Erreur lors de la création de la sauvegarde : {e}"},
                 ensure_ascii=False,
             )
+
+    @staticmethod
+    def build_tool_catalogue(tools: Iterable[Any]) -> str:
+        """Formate le catalogue à partir d'une liste d'outils sans importer le serveur MCP."""
+        try:
+            lines: list[str] = []
+            entries: list[tuple[str, str]] = []
+            for tool in tools:
+                name = str(getattr(tool, "name", None) or getattr(tool, "__name__", "outil"))
+                description = str(getattr(tool, "description", None) or getattr(tool, "__doc__", "") or "")
+                entries.append((name, description))
+            for name, description in sorted(entries, key=lambda item: item[0]):
+                lines.append(f"- **{name}** : {description.strip().replace('\n', ' ')}")
+            return "\n".join(lines)
+        except Exception as error:
+            logger.warning("Impossible de construire le catalogue d'outils MCP : %s", error)
+            return "Catalogue non disponible."
+
+    @staticmethod
+    def _build_agents_list() -> str:
+        """Renvoie la liste textuelle des agents MCP configurés par l'utilisateur."""
+        try:
+            from ankidraft.services.ai.mcp_tool_registry import MCPToolRegistry
+
+            return MCPToolRegistry.list_mcp_agents(scope="all")
+        except Exception as error:
+            logger.warning("Impossible de lister les agents MCP : %s", error)
+            return "Aucun agent configuré (erreur de lecture)."
+
+    @staticmethod
+    def render_workspace_guide(agent_type: str, include_catalogue: bool, tools: Iterable[Any]) -> str:
+        """Rend un guide d'amorçage avec le catalogue fourni par l'instance appelante."""
+        template_name = f"mcp_init_guide_{_normalise_agent_type(agent_type)}.md.j2"
+        catalogue = SystemAndWorkspaceMixin.build_tool_catalogue(tools) if include_catalogue else "(catalogue désactivé)"
+        template = _GUIDE_ENV.get_template(template_name)
+        return template.render(
+            version_hash=_GUIDE_VERSION_HASH,
+            include_catalogue=include_catalogue,
+            catalogue=catalogue,
+            agents=SystemAndWorkspaceMixin._build_agents_list(),
+        )
+
+    @staticmethod
+    def init_agent_workspace(
+        agent_type: str = "generic",
+        workspace_path: str = "",
+        include_catalogue: bool = True,
+        force: bool = False,
+        tools: Iterable[Any] = (),
+    ) -> str:
+        """Amorce un workspace commun ou génère le guide adapté sans écriture."""
+        if workspace_path.strip():
+            from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
+
+            return WorkspaceSyncService().initialize_workspace(workspace_path.strip(), force=force).to_json()
+
+        try:
+            return SystemAndWorkspaceMixin.render_workspace_guide(agent_type, include_catalogue, tools)
+        except Exception as error:
+            logger.error("Erreur rendu guide d'amorçage : %s", error)
+            return f"Erreur lors de la génération du guide : {error}"
+
+    @staticmethod
+    def check_guide_version(
+        workspace_path: str = "",
+        file_path: str = "",
+        guide_path: str = "",
+        path: str = "",
+        agent_type: str = "generic",
+    ) -> str:
+        """Compare l'empreinte d'un guide sur disque à la version des templates du paquet."""
+        normalized = _normalise_agent_type(agent_type)
+        filename = _GUIDE_AGENT_FILENAMES[normalized]
+        workspace_root, target = _resolve_guide_target(workspace_path, file_path, guide_path, path, filename)
+        if target is None:
+            return json.dumps(
+                {"current_hash": _GUIDE_VERSION_HASH, "stale": False, "file_path": None},
+                ensure_ascii=False,
+            )
+        stale, found_hash, target = _read_guide_version(target, workspace_root)
+        payload: dict[str, Any] = {
+            "current_hash": _GUIDE_VERSION_HASH,
+            "stale": stale,
+            "file_path": str(target),
+        }
+        if found_hash is not None:
+            payload["file_hash"] = found_hash
+        return json.dumps(payload, ensure_ascii=False)
+
+    @staticmethod
+    def audit_workspace_drift(workspace_path: str = "") -> str:
+        """Retourne le rapport JSON d'audit d'un workspace agentique."""
+        from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
+
+        path = workspace_path.strip() if workspace_path else str(Path.home() / "ankiforge_agentique")
+        return WorkspaceSyncService().audit_workspace(path).to_json()
+
+    @staticmethod
+    def sync_agent_workspace(workspace_path: str = "", align_active_profile: bool = True) -> str:
+        """Resynchronise un workspace selon la politique 3-Way non destructive."""
+        from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
+
+        path = workspace_path.strip() if workspace_path else str(Path.home() / "ankiforge_agentique")
+        return WorkspaceSyncService().sync_workspace(path, align_active_profile=align_active_profile).to_json()

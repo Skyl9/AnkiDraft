@@ -111,6 +111,54 @@ class AgentsAndArtifactsMixin:
             return f"Erreur lors de l'exécution de l'agent '{agent_name}' : {e}"
 
     @staticmethod
+    def create_or_update_mcp_agent(
+        name: str,
+        description: str,
+        system_prompt: str,
+        allowed_tools_json: str = "[]",
+        persona_type: str = "mcp",
+    ) -> str:
+        """Crée ou met à jour un agent MCP sans autorisation universelle ni outil Python."""
+        try:
+            requested_tools = json.loads(allowed_tools_json.strip() or "[]")
+        except json.JSONDecodeError:
+            return "Erreur : allowed_tools_json doit être une liste JSON valide."
+        if not isinstance(requested_tools, list) or not all(isinstance(tool, str) for tool in requested_tools):
+            return "Erreur : allowed_tools_json doit être une liste JSON de noms d'outils."
+        if any(tool in {"*", "all"} for tool in requested_tools) or "execute_python_tool" in requested_tools:
+            logger.warning(
+                "Refus d'accorder des autorisations dangereuses via create_or_update_mcp_agent : %s",
+                requested_tools,
+            )
+            return "Erreur : l'accès universel ('*') ou l'outil 'execute_python_tool' ne peuvent pas être accordés via MCP."
+
+        allowed_tools = json.dumps(sorted(set(requested_tools)))
+        try:
+            agent, created = PersonaModel.get_or_create(
+                name=name.strip(),
+                defaults={
+                    "description": description.strip(),
+                    "system_prompt": system_prompt.strip(),
+                    "allowed_tools": allowed_tools,
+                    "persona_type": persona_type.strip(),
+                },
+            )
+            if not created:
+                agent.description = description.strip()
+                agent.system_prompt = system_prompt.strip()
+                agent.allowed_tools = allowed_tools
+                agent.persona_type = persona_type.strip()
+                agent.save()
+                action = "mis à jour"
+            else:
+                action = "créé"
+
+            return f"Succès : L'agent dédié '{agent.name}' a été {action} avec succès (portée: {agent.persona_type})."
+        except Exception as error:
+            logger.error("Erreur create_or_update_mcp_agent : %s", error)
+            return "Erreur lors de l'enregistrement de l'agent : échec du traitement des paramètres."
+
+    @staticmethod
     def write_mcp_artifact(filename: str, content: str, mime_type: str = "text/plain") -> str:
         """Écrit un artefact d'échange agent (UTF-8) dans artifacts/ et retourne sa référence vérifiée (file_path, file_uri, sha256, taille)."""
         try:

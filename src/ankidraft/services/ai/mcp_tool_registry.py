@@ -19,6 +19,7 @@ from ankidraft.services.ai.mcp_tools.pipelines import PipelinesMixin
 from ankidraft.services.ai.mcp_tools.schemas import DEFAULT_CONSULTANT_TOOLS, MCP_TOOLS, TOOL_MAP
 from ankidraft.services.ai.mcp_tools.staged_patches import StagedPatchesMixin
 from ankidraft.services.ai.mcp_tools.system_and_workspace import SystemAndWorkspaceMixin
+from ankidraft.utils.paths import get_active_profile, get_artifacts_dir
 
 
 class MCPToolRegistry(
@@ -58,4 +59,6 @@ __all__ = [
     "_restore_latex_blocks",
     "resolve_active_profile",
     "resolve_artifacts_dir",
+    "get_active_profile",
+    "get_artifacts_dir",
 ]
