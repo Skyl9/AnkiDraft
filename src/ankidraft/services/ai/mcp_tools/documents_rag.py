@@ -21,6 +21,34 @@ class DocumentsRagMixin:
     """Regroupe les opérations MCP de ce domaine."""
 
     @staticmethod
+    def search_document(query: str, document_id: int) -> str:
+        """Recherche des passages pertinents dans un document précis via le RAG."""
+        from ankidraft.services.ai.rag_service import RAGService
+
+        logger.info("Recherche dans le document %d avec la requête : %s", document_id, query)
+
+        llm_config = LLMConfigModel.select().first()
+        if not llm_config:
+            return "Erreur : Aucun moteur IA configuré. Impossible d'effectuer la recherche vectorielle."
+
+        try:
+            rag = RAGService(llm_config)
+            results = rag.search(str(document_id), query, top_k=3)
+
+            snippets = []
+            for result in results:
+                content = getattr(result, "page_content", getattr(result, "text", str(result)))
+                snippets.append(content)
+
+            if not snippets:
+                return "Aucun passage pertinent trouvé dans ce document pour cette requête."
+
+            return "Passages pertinents extraits :\n\n" + "\n---\n".join(snippets)
+        except Exception as error:
+            logger.error("Erreur lors de la recherche RAG dans le serveur MCP : %s", error)
+            return "Erreur lors de la recherche vectorielle : impossible de traiter la requête."
+
+    @staticmethod
     def search_attached_documents(query: str, document_title: str = "", top_k: int = 4) -> str:
         """Recherche sémantique ciblée dans les documents attachés via RAGService (FAISS / Chunks)."""
         try:

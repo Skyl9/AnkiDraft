@@ -133,3 +133,34 @@ def test_decks_and_note_type_endpoint_modules_declare_28_tools() -> None:
     assert len(tools) == 28
     assert {tool.name for tool in tools} == expected_names
     assert all(tool.fn.__module__.startswith("ankidraft.services.ai.mcp_endpoints.") for tool in tools)
+
+
+def test_documents_endpoint_module_declares_14_tools() -> None:
+    from ankidraft.services.ai.mcp_endpoints.documents_endpoints import (
+        DOCUMENTS_ENDPOINTS,
+        register_documents_endpoints,
+    )
+
+    server = MCPServer("MCP Lot 4 endpoints probe")
+    register_documents_endpoints(server)
+
+    tools = server._tool_manager.list_tools()
+    expected_names = {
+        "search_knowledge_context",
+        "search_document",
+        "format_markdown_document",
+        "render_anki_html",
+        "get_document_outline",
+        "structure_document_sections",
+        "structure_transcript_for_ai",
+        "exclude_document_region",
+        "neutralize_document_region",
+        "update_document_content",
+        "reindex_document",
+        "diagnose_domain_knowledge_gaps",
+        "ingest_authority_source",
+        "query_peewee",
+    }
+    assert len(DOCUMENTS_ENDPOINTS) == len(tools) == 14
+    assert {tool.name for tool in tools} == set(DOCUMENTS_ENDPOINTS) == expected_names
+    assert all(tool.fn.__module__.endswith("mcp_endpoints.documents_endpoints") for tool in tools)

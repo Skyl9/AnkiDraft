@@ -10,7 +10,7 @@ from jinja2 import FileSystemLoader
 from jinja2.sandbox import SandboxedEnvironment
 from mcp.server.mcpserver import MCPServer
 
-from ankidraft.database.models import LLMConfigModel, db
+from ankidraft.database.models import db
 from ankidraft.services.ai.mcp_endpoints import cards_endpoints as _cards_endpoints
 from ankidraft.services.ai.mcp_endpoints import register_all_endpoints, register_endpoint_group
 from ankidraft.services.ai.mcp_endpoints.cards_endpoints import (
@@ -60,6 +60,23 @@ from ankidraft.services.ai.mcp_endpoints.decks_and_hygiene_endpoints import (
     sanitize_fields_html,
     set_tags_bulk,
 )
+from ankidraft.services.ai.mcp_endpoints.documents_endpoints import (
+    diagnose_domain_knowledge_gaps,
+    exclude_document_region,
+    format_markdown_document,
+    get_document_outline,
+    ingest_authority_source,
+    neutralize_document_region,
+    query_peewee,
+    register_documents_endpoints,
+    reindex_document,
+    render_anki_html,
+    search_document,
+    search_knowledge_context,
+    structure_document_sections,
+    structure_transcript_for_ai,
+    update_document_content,
+)
 from ankidraft.services.ai.mcp_endpoints.note_types_endpoints import (
     audit_note_type_conformity,
     change_note_type,
@@ -78,6 +95,7 @@ from ankidraft.services.ai.mcp_events import (
     DEFAULT_MCP_MUTATION_DOMAIN,
     MCP_MUTATION_DOMAINS,
     _notify_mcp_bundle_staged,  # noqa: F401
+    _notify_mcp_mutation,  # noqa: F401
     _notify_mcp_patch_staged,  # noqa: F401
     normalize_mutation_type,
     register_mutation_listener,
@@ -95,7 +113,6 @@ from ankidraft.services.ai.mcp_tools.cards_creation import (
     _validate_note_creation_data,  # noqa: F401
 )
 from ankidraft.services.ai.mcp_tracker import get_mcp_activity_tracker
-from ankidraft.services.ai.rag_service import RAGService
 from ankidraft.utils.jinja_sandbox import create_prompt_environment
 
 __all__ = [
@@ -135,6 +152,20 @@ __all__ = [
     "unregister_staged_bundle_listener",
     "unregister_staged_patch_listener",
     "unsuspend_card",
+    "search_knowledge_context",
+    "search_document",
+    "format_markdown_document",
+    "render_anki_html",
+    "get_document_outline",
+    "structure_document_sections",
+    "structure_transcript_for_ai",
+    "exclude_document_region",
+    "neutralize_document_region",
+    "update_document_content",
+    "reindex_document",
+    "diagnose_domain_knowledge_gaps",
+    "ingest_authority_source",
+    "query_peewee",
     "propose_deck_rename",
     "propose_deck_deletion",
     "apply_patch",
@@ -204,46 +235,6 @@ mcp = MCPServer("AnkiDraft")
 get_mcp_activity_tracker().attach_to_server(mcp)
 
 
-@mcp.tool()
-def search_knowledge_context(query: str, max_chunks: int = 5) -> str:
-    """Interroge la bibliothèque documentaire locale via RAG pour extraire des passages avec citations et tags de traçabilité."""
-    return MCPToolRegistry.search_knowledge_context(query, max_chunks=max_chunks)
-
-
-@mcp.tool()
-def query_peewee(sql_query: str, limit: int = 50, offset: int = 0) -> str:
-    """Exécute une requête SQL en lecture seule sur la base de données SQLite avec pagination."""
-    return MCPToolRegistry.query_peewee(sql_query, limit=limit, offset=offset)
-
-
-@mcp.tool()
-def search_document(query: str, document_id: int) -> str:
-    """Recherche une information précise dans un document spécifique via FAISS."""
-    logger.info("Recherche dans le document %d avec la requête : %s", document_id, query)
-
-    llm_config = LLMConfigModel.select().first()
-    if not llm_config:
-        return "Erreur : Aucun moteur IA configuré. Impossible d'effectuer la recherche vectorielle."
-
-    try:
-        rag = RAGService(llm_config)
-        results = rag.search(str(document_id), query, top_k=3)
-
-        snippets = []
-        for r in results:
-            content = getattr(r, "page_content", getattr(r, "text", str(r)))
-            snippets.append(content)
-
-        if not snippets:
-            return "Aucun passage pertinent trouvé dans ce document pour cette requête."
-
-        return "Passages pertinents extraits :\n\n" + "\n---\n".join(snippets)
-
-    except Exception as e:
-        logger.error("Erreur lors de la recherche RAG dans le serveur MCP : %s", e)
-        return "Erreur lors de la recherche vectorielle : impossible de traiter la requête."
-
-
 # =====================================================================
 # OUTILS D'HYGIÈNE EN MASSE DES NOTES ET CARTES
 # =====================================================================
@@ -252,138 +243,6 @@ def search_document(query: str, document_id: int) -> str:
 # =====================================================================
 # OUTILS DE FORMATAGE ET STRUCTURATION MARKDOWN
 # =====================================================================
-
-
-@mcp.tool()
-def format_markdown_document(
-    document_id: int = 0,
-    content: str = "",
-    dehyphenate_ocr: bool = True,
-    normalize_katex: bool = True,
-    align_tables: bool = True,
-    normalize_headings: bool = True,
-    clean_whitespace: bool = True,
-) -> str:
-    """Nettoie, normalise et formate un document Markdown (césures OCR, KaTeX, tables GFM, titres ATX)."""
-    return MCPToolRegistry.format_markdown_document(
-        document_id=document_id,
-        content=content,
-        dehyphenate_ocr=dehyphenate_ocr,
-        normalize_katex=normalize_katex,
-        align_tables=align_tables,
-        normalize_headings=normalize_headings,
-        clean_whitespace=clean_whitespace,
-    )
-
-
-@mcp.tool()
-def render_anki_html(
-    content: str = "",
-    document_id: int = 0,
-    wrap_mathjax: bool = False,
-) -> str:
-    """Convertit une source Markdown (formules LaTeX/KaTeX préservées) en HTML prêt à être injecté dans une carte Anki."""
-    return MCPToolRegistry.render_anki_html(
-        content=content,
-        document_id=document_id,
-        wrap_mathjax=wrap_mathjax,
-    )
-
-
-@mcp.tool()
-def get_document_outline(document_id: int = 0, content: str = "") -> str:
-    """Extrait l'arborescence hiérarchique des titres (Outline) d'un document Markdown."""
-    return MCPToolRegistry.get_document_outline(document_id=document_id, content=content)
-
-
-@mcp.tool()
-def structure_document_sections(document_id: int = 0, content: str = "", max_tokens: int = 800) -> str:
-    """Découpe un document Markdown en sections sémantiques enrichies avec breadcrumbs et statistiques pour le RAG."""
-    return MCPToolRegistry.structure_document_sections(
-        document_id=document_id,
-        content=content,
-        max_tokens=max_tokens,
-    )
-
-
-@mcp.tool()
-def structure_transcript_for_ai(
-    document_id: int = 0,
-    content: str = "",
-    profile: str = "didactic",
-    target_language: str = "fr",
-    preserve_timestamps: bool = True,
-    normalize_latex: bool = True,
-    add_summary: bool = True,
-    add_key_takeaways: bool = True,
-) -> str:
-    """Restructure un texte brut ou une retranscription (YouTube, cours, audio) en Markdown pédagogique structuré."""
-    return MCPToolRegistry.structure_transcript_for_ai(
-        document_id=document_id,
-        content=content,
-        profile=profile,
-        target_language=target_language,
-        preserve_timestamps=preserve_timestamps,
-        normalize_latex=normalize_latex,
-        add_summary=add_summary,
-        add_key_takeaways=add_key_takeaways,
-    )
-
-
-@mcp.tool()
-def exclude_document_region(
-    document_id: int,
-    region_address: str,
-    reason: str = "",
-) -> str:
-    """Écarte une région du document (titre, fil d'Ariane ou page) du dénominateur de couverture et du RAG sans destruction physique (ADR 0010)."""
-    return MCPToolRegistry.exclude_document_region(
-        document_id=document_id,
-        region_address=region_address,
-        reason=reason,
-    )
-
-
-@mcp.tool()
-def neutralize_document_region(
-    document_id: int,
-    region_address: str,
-    neutralized: bool = True,
-) -> str:
-    """Neutralise une région pour la retirer du dénominateur de couverture sans l'écarter du document ni des générations (ADR 0010)."""
-    return MCPToolRegistry.neutralize_document_region(
-        document_id=document_id,
-        region_address=region_address,
-        neutralized=neutralized,
-    )
-
-
-@mcp.tool()
-def update_document_content(
-    document_id: int,
-    content: str,
-    reason: str = "",
-) -> str:
-    """Pérennise en base le contenu Markdown mis à jour d'un document existant et resynchronise différentiellement ses fragments (ADR 0010, ADR 0043)."""
-    return MCPToolRegistry.update_document_content(
-        document_id=document_id,
-        content=content,
-        reason=reason,
-    )
-
-
-@mcp.tool()
-def reindex_document(
-    document_id: int,
-    chunk_size: int = 500,
-    overlap: int = 50,
-) -> str:
-    """Re-découpe un document selon chunk_size et overlap et reconstruit son index vectoriel FAISS et BM25 (ADR 0043)."""
-    return MCPToolRegistry.reindex_document(
-        document_id=document_id,
-        chunk_size=chunk_size,
-        overlap=overlap,
-    )
 
 
 # =====================================================================
@@ -968,81 +827,6 @@ def generate_cards_batch_audio(
 
 
 @mcp.tool()
-def diagnose_domain_knowledge_gaps(
-    subject: str,
-    target_deck: str = "",
-    reference_document_id: int | None = None,
-    blueprint_json: str = "",
-    include_suspended: bool = False,
-) -> str:
-    """Diagnostique les lacunes de connaissances sur un domaine à l'échelle de toute la collection.
-
-    Décloisonne l'analyse en inspectant 100% des cartes du profil pour éliminer les faux manques.
-    Évalue les 3 pathologies cognitives : concepts absents (Type 1), défauts d'atomicité du bloc principal (Type 2),
-    et manque de liant/nuances fines bilingues FR/EN (Type 3). Calcule les scores d'avancement DomainMetrics.
-    """
-    return MCPToolRegistry.diagnose_domain_knowledge_gaps(
-        subject=subject,
-        target_deck=target_deck,
-        reference_document_id=reference_document_id,
-        blueprint_json=blueprint_json,
-        include_suspended=include_suspended,
-    )
-
-
-@mcp.tool()
-def ingest_authority_source(
-    transport_mode: str,
-    locator: str = "",
-    title: str = "",
-    inline_content: str = "",
-    authority_metadata_json: str = "{}",
-    force_update: bool = False,
-) -> str:
-    """Importe une source documentaire de référence avec certification d'autorité épistémique.
-
-    Modes de transport :
-    - `url` : téléchargement via WebImporter avec contrôle anti-SSRF complet
-      (blocage IP privées, DNS Rebinding, schémas http/https uniquement).
-    - `file_staging` : fichier lourd déposé dans le dossier `staging/` du profil
-      actif. Extraction multi-format (PDF, DOCX, EPUB, etc.) via
-      DocumentParser. Si PDF, archivage du média original. Confinement strict
-      (rejet chemins absolus, traversées `../`, symlinks).
-    - `inline_markdown` : contenu Markdown direct injecté (plafond strict
-      32 000 caractères).
-
-    Args:
-        transport_mode: Mode de transport ('url', 'file_staging',
-          'inline_markdown').
-        locator: URL complète (mode `url`) ou chemin relatif dans `staging/`
-          (mode `file_staging`).
-        title: Titre optionnel. Si absent : extrait du HTML (`url`), nom de
-          fichier sans extension (`file_staging`), ou premier H1
-          (`inline_markdown`). Repli : "Source d'Autorité".
-        inline_content: Contenu Markdown brut (mode `inline_markdown` uniquement).
-        authority_metadata_json: Certificat d'autorité JSON (ex:
-          `{"authority_score": 95.0, "authority_type": "RFC", "issuer": "IETF"}`).
-          `authority_score` normalisé 0.0-100.0.
-        force_update: Si `true`, met à jour un document existant détecté par
-          `source_url` ou `source_sha256` identique (idempotence). Sinon
-          renvoie `already_exists`.
-
-    Returns:
-        JSON string avec status (`created` | `updated` | `already_exists` |
-        `error` | `payload_too_large`), `document_id`, `title`,
-        `authority_score`, `authority_type`, `source_sha256`, `index_status`.
-    """
-    return MCPToolRegistry.ingest_authority_source(
-        transport_mode=transport_mode,
-        locator=locator,
-        title=title,
-        inline_content=inline_content,
-        authority_metadata_json=authority_metadata_json,
-        force_update=force_update,
-    )
-
-
-@mcp.tool()
 def write_mcp_artifact(filename: str, content: str, mime_type: str = "text/plain") -> str:
     """Écrit un artefact d'échange agent et retourne une référence vérifiée (file_path, file_uri, sha256, taille)."""
     return MCPToolRegistry.write_mcp_artifact(filename, content, mime_type)
@@ -1142,6 +926,7 @@ register_endpoint_group(_register_legacy_endpoints)
 register_endpoint_group(_cards_endpoints.register_cards_endpoints)
 register_endpoint_group(register_note_types_endpoints)
 register_endpoint_group(register_decks_and_hygiene_endpoints)
+register_endpoint_group(register_documents_endpoints)
 register_all_endpoints(mcp)
 
 
