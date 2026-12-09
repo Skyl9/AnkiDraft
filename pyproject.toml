@@ -37,6 +37,8 @@ dependencies = [
     "keyring>=25.0.0",
     "cryptography>=43.0.0",
     "pymupdf>=1.24.0",
+    "pyobjc-framework-UserNotifications>=10.0; sys_platform == 'darwin'",
+    "winotify>=1.1.0; sys_platform == 'win32'",
 ]
 
 [project.gui-scripts]

@@ -7,7 +7,7 @@ import sys
 from collections.abc import Callable
 from typing import Any, ClassVar, cast
 
-from PySide6.QtCore import Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QMessageBox, QStackedWidget, QVBoxLayout, QWidget
 
@@ -19,6 +19,7 @@ from ankidraft.ui.shortcuts import ShortcutId, ShortcutManager, ShortcutScope
 from ankidraft.ui.theme import DesignTokens
 from ankidraft.utils.environment import KOFI_URL, is_development, is_testing
 from ankidraft.utils.event_bus import (
+    NotificationActivationRequestedEvent,
     OpenConsultantRequestedEvent,
     OpenFeedbackRequestedEvent,
     ProfileSwitchedEvent,
@@ -262,6 +263,10 @@ class MainWindow(QMainWindow):
         self._setup_shortcuts()
         event_bus.subscribe(OpenConsultantRequestedEvent, self._on_open_consultant_requested)
         event_bus.subscribe(OpenFeedbackRequestedEvent, self._on_open_feedback_requested)
+        event_bus.subscribe(NotificationActivationRequestedEvent, self._on_notification_activation_requested)
+        app = QApplication.instance()
+        if app is not None:
+            app.installEventFilter(self)
 
         # Configuration du serveur MCP et liaison avec le bouton de la sidebar
         self._wire_mcp_ui()
@@ -926,6 +931,24 @@ class MainWindow(QMainWindow):
             tokens_val = telemetry.get("total_tokens", 0)
             self.topbar.update_token_tracker(f"{cost_val:.2f}", f"{tokens_val:,}")
 
+    def _on_notification_activation_requested(self, event: NotificationActivationRequestedEvent) -> None:
+        """Restaure la fenêtre et ouvre la vue demandée par une notification OS."""
+        if self.isMinimized():
+            self.showNormal()
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        if event.view_id:
+            self._on_view_selected(event.view_id, event.data)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Efface le badge de notifications lorsque l'application repasse au premier plan."""
+        if event.type() == QEvent.Type.ApplicationActivate:
+            from ankidraft.services.system.notification_service import SystemNotificationService
+
+            SystemNotificationService.get_instance().clear_unread_badge()
+        return super().eventFilter(watched, event)
+
     def _on_view_selected(self, view_id: str, data: dict | None = None) -> None:
         """Navigation: instancie la vue à la demande (Lazy Loading) et switch.
 
@@ -1580,6 +1603,7 @@ class MainWindow(QMainWindow):
             return
 
         event_bus.unsubscribe(OpenConsultantRequestedEvent, self._on_open_consultant_requested)
+        event_bus.unsubscribe(NotificationActivationRequestedEvent, self._on_notification_activation_requested)
         if getattr(self, "_mcp_startup_timer", None) is not None:
             self._mcp_startup_timer.stop()
         if getattr(self, "_intro_tour_timer", None) is not None:

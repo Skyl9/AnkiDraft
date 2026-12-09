@@ -4,7 +4,7 @@
 <context>
     <name></name>
     <message>
-        <location filename="../../__main__.py" line="+335"/>
+        <location filename="../../__main__.py" line="+341"/>
         <source>Espace de travail en cours d&apos;utilisation</source>
         <translation type="unfinished"></translation>
     </message>
@@ -138,7 +138,7 @@ L&apos;accès simultané au même profil est formellement bloqué pour éviter t
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../../ui/main_window.py" line="+84"/>
+        <location filename="../../ui/main_window.py" line="+85"/>
         <location filename="../../ui/widget_gallery/families/layouts.py" line="+30"/>
         <source>Général</source>
         <extracomment>view_id -&gt; (catégorie, icône, titre, fabrique_ou_classe) La table est produite par `view_registry()` plutôt que déclarée en dur : les libellés ne peuvent être résolus qu&apos;une fois le traducteur installé, donc au premier usage. Une constante de classe figerait le français à l&apos;import du module — c&apos;est-à-dire avant `install_translator()` — et la navigation resterait française dans une interface anglaise. Le 4e élément est soit une classe Qt directe, soit une fabrique paresseuse (`Callable[[], type[QWidget]]`) qui n&apos;importe le module de vue qu&apos;à la première navigation, allégeant le chemin critique de démarrage. La catégorie sert de clef de regroupement dans le layout IDE : la traduire ne casse rien, les vues d&apos;un même groupe partagent toujours la même clef.</extracomment>
@@ -1917,7 +1917,7 @@ Voulez-vous mettre à jour les documents existants (contenu rafraîchi) ?</sourc
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+189"/>
+        <location line="+193"/>
         <source>Espace Serveur MCP &amp; Agents actif.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1954,7 +1954,7 @@ Souhaitez-vous reprendre l&apos;exécution de ce pipeline ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+365"/>
+        <location line="+383"/>
         <source>Vous avez du travail non enregistré dans :
 %1
 
@@ -20240,7 +20240,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../ui/main_window.py" line="-1018"/>
+        <location filename="../../ui/main_window.py" line="-1036"/>
         <source>Nouveau jeton d&apos;authentification MCP généré.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20250,7 +20250,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+536"/>
+        <location line="+554"/>
         <source>Modifications non sauvegardées</source>
         <translation type="unfinished"></translation>
     </message>

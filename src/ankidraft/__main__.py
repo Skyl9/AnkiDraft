@@ -7,6 +7,7 @@ logging asynchrone, verrou de profil, migrations de base de données, puis ouver
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 from ankidraft.utils.i18n import install_translator, tr
 
@@ -62,7 +63,6 @@ os.environ["QT_LOGGING_RULES"] = "qt.webenginecontext.*=false"
 # ruff : noqa: E402
 import argparse
 from collections.abc import Callable
-from typing import Any
 
 from PySide6.QtGui import QFont, QIcon
 from PySide6.QtWidgets import QApplication
@@ -127,6 +127,12 @@ def main(argv: list[str] | None = None) -> None:
         argv: Arguments de ligne de commande ; ``sys.argv[1:]`` est utilisé si omis.
     """
     global _installed_translator
+
+    notification_activation_target: dict[str, Any] | None = None
+    if sys.platform == "win32":
+        from ankidraft.services.system.notification_service import WindowsToastBackend
+
+        notification_activation_target = WindowsToastBackend.dispatch_protocol_launch()
 
     known_args, _ = parse_cli_args(argv)
 
@@ -258,7 +264,7 @@ def main(argv: list[str] | None = None) -> None:
     app = QApplication(sys.argv)
 
     # Initialiser l'invoker de thread principal pour le bus d'événements (cross-thread)
-    from ankidraft.utils.event_bus import ensure_main_thread_invoker
+    from ankidraft.utils.event_bus import NotificationActivationRequestedEvent, ensure_main_thread_invoker, event_bus
 
     ensure_main_thread_invoker()
 
@@ -384,6 +390,13 @@ def main(argv: list[str] | None = None) -> None:
 
     window = MainWindow(ai_manager, selected_profile, is_first_launch_session=is_first_launch_session)
     window.show()
+    if notification_activation_target is not None:
+        event_bus.publish(
+            NotificationActivationRequestedEvent(
+                view_id=notification_activation_target["view_id"],
+                data=notification_activation_target.get("data"),
+            )
+        )
     if open_import_on_start:
         QTimer.singleShot(0, window._open_import_dialog)
 

@@ -25,6 +25,7 @@ from ankidraft.utils.event_bus import (
     NoteCreatedEvent,
     NoteDeletedEvent,
     NoteUpdatedEvent,
+    NotificationActivationRequestedEvent,
     PersonaCreatedEvent,
     PersonaDeletedEvent,
     PersonaUpdatedEvent,
@@ -121,6 +122,18 @@ def test_typed_events_reach_legacy_string_listeners() -> None:
     bus.publish(event)
 
     assert received == [event]
+
+
+def test_notification_activation_event_supports_typed_and_legacy_subscribers() -> None:
+    bus = AppEventBus()
+    received: list[NotificationActivationRequestedEvent] = []
+    bus.subscribe(NotificationActivationRequestedEvent, received.append)
+    bus.subscribe("notification_activation_requested", received.append)
+    event = NotificationActivationRequestedEvent(view_id="consultant", data={"subtab": 1})
+
+    bus.publish(event)
+
+    assert received == [event, event]
 
 
 def test_legacy_string_events_reach_typed_listeners_when_payload_is_typed() -> None:

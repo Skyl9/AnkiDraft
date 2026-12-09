@@ -74,6 +74,14 @@ class AppEvent:
     timestamp: datetime = field(default_factory=datetime.now)
 
 
+@dataclass(frozen=True)
+class NotificationActivationRequestedEvent(AppEvent):
+    """Demande de restauration et de navigation après un clic de notification OS."""
+
+    view_id: str = ""
+    data: dict[str, Any] | None = None
+
+
 # Deck Events
 @dataclass(frozen=True)
 class DeckCreatedEvent(AppEvent):
@@ -454,6 +462,7 @@ E = TypeVar("E", bound=AppEvent)
 EventHandler = Callable[..., Any]
 
 _EVENT_NAME_ALIASES: dict[str, type[AppEvent]] = {
+    "notification_activation_requested": NotificationActivationRequestedEvent,
     "deck_created": DeckCreatedEvent,
     "deck_renamed": DeckRenamedEvent,
     "deck_deleted": DeckDeletedEvent,
