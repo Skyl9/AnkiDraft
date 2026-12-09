@@ -1,4 +1,4 @@
-"""Système de Logging Asynchrone, Sécurisé et Haute Performance d'AnkiForge.
+"""Système de Logging Asynchrone, Sécurisé et Haute Performance d'AnkiDraft.
 
 Conforme à la Règle 19 de GEMINI.md.
 

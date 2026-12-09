@@ -21,7 +21,7 @@ variable avec ces deux traitements. Les travaux proches évaluent plutôt :
 - la longueur maximale de tâches qu’un agent peut terminer ;
 - l’impact de Copilot sur une tâche de programmation humaine.
 
-Ils justifient le protocole du benchmark AnkiForge, mais ne permettent pas de
+Ils justifient le protocole du benchmark AnkiDraft, mais ne permettent pas de
 conclure que `/to-spec → /to-tickets` est supérieur ou inférieur à
 `/grill-with-docs`.
 
@@ -44,7 +44,7 @@ conclure que `/to-spec → /to-tickets` est supérieur ou inférieur à
 SWE-bench Verified montre que le texte de l’issue et les tests peuvent
 introduire un biais majeur : 38,3 % des exemples ont été signalés pour
 description sous-spécifiée et 61,1 % pour tests susceptibles de rejeter une
-solution valide. Le benchmark AnkiForge doit donc valider chaque ticket avant
+solution valide. Le benchmark AnkiDraft doit donc valider chaque ticket avant
 de comparer les workflows, plutôt que d’attribuer automatiquement un échec à
 l’agent.
 
@@ -111,7 +111,7 @@ validation humaine des tâches, tests cachés, environnement reproductible,
 mesure du coût et difficulté par durée humaine. Non, ces résultats ne mesurent
 pas directement le choix entre `/to-spec → /to-tickets → /implement` et
 `/grill-with-docs → /implement`. Ce choix reste une question expérimentale
-ouverte ; le pilote AnkiForge est donc pertinent, mais doit être élargi avant
+ouverte ; le pilote AnkiDraft est donc pertinent, mais doit être élargi avant
 toute décision de workflow par défaut.
 
 ## Retours de communautés et dépôts open source
@@ -129,7 +129,7 @@ benchmark d’édition, `o1-preview` architecte + `o1-mini` ou DeepSeek éditeur
 atteint 85 %, contre 79,7 % pour le mode solo `o1-preview`. Pour Claude 3.5
 Sonnet, le score passe de 77,4 % à 80,5 % en Architect/Editor.
 
-Ce résultat est proche de la question AnkiForge car il compare une phase de
+Ce résultat est proche de la question AnkiDraft car il compare une phase de
 raisonnement préparatoire à une phase d’exécution. Il ne compare toutefois pas
 la qualité d’un document de spécification à celle d’une interview de cadrage,
 et le coût/temps des deux étapes n’est pas présenté comme critère primaire.
@@ -139,7 +139,7 @@ est un bon précédent communautaire : 225 exercices difficiles, exécution
 conteneurisée, ordre aléatoire, plusieurs essais, taux de réussite, réponses
 malformées, erreurs de syntaxe, épuisement de contexte, timeouts, secondes par
 cas et coût total. Il fournit une structure directement réutilisable pour
-AnkiForge.
+AnkiDraft.
 
 ### Claude Code : le plan comme artefact éditable
 
@@ -202,7 +202,7 @@ performances comparables, avec environ 100 lignes Python annoncées dans la
 présentation du projet. C’est un signal contre l’hypothèse « plus de workflow
 signifie automatiquement meilleur résultat ».
 
-Le benchmark AnkiForge devrait donc inclure une condition minimale
+Le benchmark AnkiDraft devrait donc inclure une condition minimale
 `/implement` sans cadrage spécialisé et mesurer si le coût du cadrage produit
 un gain supérieur à son overhead.
 

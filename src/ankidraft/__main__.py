@@ -1,4 +1,4 @@
-"""Point d'entrée de l'application AnkiForge : analyse de la ligne de commande, initialisation de l'environnement et lancement de l'IHM.
+"""Point d'entrée de l'application AnkiDraft : analyse de la ligne de commande, initialisation de l'environnement et lancement de l'IHM.
 
 Ce module assure l'ordre d'initialisation critique : préparation des chemins macOS/Nuitka, certificats SSL,
 logging asynchrone, verrou de profil, migrations de base de données, puis ouverture de la fenêtre principale.
@@ -100,7 +100,7 @@ def resolve_first_launch_action(
 
 
 def parse_cli_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]:
-    """Analyse les drapeaux en ligne de commande passés à AnkiForge.
+    """Analyse les drapeaux en ligne de commande passés à AnkiDraft.
 
     Supporte les options standard, de test, et d'exécution du serveur MCP headless.
     """
@@ -121,7 +121,7 @@ def parse_cli_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, l
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Lance AnkiForge : analyse les arguments, prépare l'environnement puis ouvre l'interface.
+    """Lance AnkiDraft : analyse les arguments, prépare l'environnement puis ouvre l'interface.
 
     Args:
         argv: Arguments de ligne de commande ; ``sys.argv[1:]`` est utilisé si omis.
@@ -229,7 +229,7 @@ def main(argv: list[str] | None = None) -> None:
     setup_logging()
     install_crash_handlers()
 
-    # 1bis. Migration transparente et non destructive des données legacy AnkiForge si nécessaire
+    # 1bis. Migration transparente et non destructive des données legacy AnkiDraft si nécessaire
     from ankidraft.utils.legacy_migration import ensure_legacy_migration
 
     ensure_legacy_migration()

@@ -1,4 +1,4 @@
-"""Délégués graphiques haute performance (QStyledItemDelegate) pour l'architecture Model/View d'AnkiForge.
+"""Délégués graphiques haute performance (QStyledItemDelegate) pour l'architecture Model/View d'AnkiDraft.
 
 Tous les rendus sont exécutés directement au pinceau vectoriel (QPainter) sans créer aucun sous-widget Qt,
 garantissant un taux de rafraîchissement constant à 60 FPS et une consommation mémoire minimale.

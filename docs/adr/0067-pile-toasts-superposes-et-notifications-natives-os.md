@@ -11,13 +11,13 @@
 
 L'inspection du système actuel de notifications (`src/ankidraft/ui/widgets/toast.py`, `src/ankidraft/services/system/notification_service.py`, `src/ankidraft/ui/widgets/settings_modal/tabs/general_tab.py`, `build_script/nuitka_config.json` et `pyproject.toml`) a mis en évidence quatre limitations majeures :
 
-1. **Défaillance des notifications lorsque AnkiForge n'est pas visible (`SystemNotificationService`) :**
+1. **Défaillance des notifications lorsque AnkiDraft n'est pas visible (`SystemNotificationService`) :**
    - `SystemNotificationService._emit_system_tray_message()` repose exclusivement sur `QSystemTrayIcon.showMessage(title, message)`, sans menu contextuel ni connexion au signal `messageClicked`, sans distinction de gravité (`MessageIcon`), et sans regroupement natif ni pastille Dock/barre des tâches.
    - Sur macOS, `QSystemTrayIcon.showMessage()` est peu fiable (dépendant d'une icône de barre de menus créée à la volée, inopérant ou muet en lancement non bundlé `uv run ankidraft`, et dépourvu d'intégration `UNUserNotificationCenter`). De plus, `build_script/nuitka_config.json` génère un bundle `--macos-create-app-bundle` sans déclarer explicitement de `CFBundleIdentifier` stable (`org.ankidraft.AnkiDraft`).
    - Sous Windows, aucun `AppUserModelID` explicite n'est déclaré pour l'identification dans le Centre de notifications.
 
 2. **Détection inexacte du statut « dans l'app » vs « hors app visible » :**
-   - `SystemNotificationService.is_window_active(host_window)` appelle `host_window.isActiveWindow()` : si une boîte de dialogue secondaire ou modale d'AnkiForge détient le focus (ex. `SettingsWindow`, `BatchSliceComposerDialog`), `host_window.isActiveWindow()` renvoie `False` bien qu'AnkiForge soit activement au premier plan.
+   - `SystemNotificationService.is_window_active(host_window)` appelle `host_window.isActiveWindow()` : si une boîte de dialogue secondaire ou modale d'AnkiDraft détient le focus (ex. `SettingsWindow`, `BatchSliceComposerDialog`), `host_window.isActiveWindow()` renvoie `False` bien qu'AnkiDraft soit activement au premier plan.
    - Inversement, `ToastManager.show()` instancie et affiche inconditionnellement un `Toast` (`Qt.WindowType.ToolTip`) et lance son minuteur de 4 s même lorsque la fenêtre hôte est minimisée, masquée ou hors premier plan, entraînant des fenêtres flottantes parasites ou expirées avant même d'être vues.
 
 3. **Absence d'effet visuel de cartes empilées (`ToastManager`) :**
@@ -33,14 +33,14 @@ L'inspection du système actuel de notifications (`src/ankidraft/ui/widgets/toas
 Suite aux arbitrages du 2026-12-09 (`/grill-with-docs`) :
 
 ### 1. Frontière nette « Dans l'app » vs « Hors app visible » (zéro stack différé hors app)
-- **Critère unifié `is_app_foreground()` :** AnkiForge est considéré au premier plan si et seulement si `QApplication.activeWindow()` est non nul (couvrant ainsi la fenêtre principale *et* toute fenêtre/boîte de dialogue enfant d'AnkiForge) et que la fenêtre cible n'est ni masquée ni minimisée (`not isHidden() and not isMinimized()`).
+- **Critère unifié `is_app_foreground()` :** AnkiDraft est considéré au premier plan si et seulement si `QApplication.activeWindow()` est non nul (couvrant ainsi la fenêtre principale *et* toute fenêtre/boîte de dialogue enfant d'AnkiDraft) et que la fenêtre cible n'est ni masquée ni minimisée (`not isHidden() and not isMinimized()`).
 - **Hors app visible (`is_app_foreground() == False`) :**
   - **Zéro toast flottant Qt** : `ToastManager` ne crée ni n'affiche aucun widget `Toast` flottant et ne conserve **aucune file de replay** au retour dans l'application.
   - **Délégation exclusive à l'OS + badge Dock** : si l'événement est éligible au routage OS (voir §3), il est transmis au backend natif de l'OS et incrémente la pastille compteur sur l'icône Dock / barre des tâches.
-  - **Remise à zéro automatique :** dès qu'AnkiForge redevient actif au premier plan (`QEvent.ApplicationActivate`), le compteur de pastille Dock/barre des tâches est réinitialisé à zéro.
+  - **Remise à zéro automatique :** dès qu'AnkiDraft redevient actif au premier plan (`QEvent.ApplicationActivate`), le compteur de pastille Dock/barre des tâches est réinitialisé à zéro.
 
 ### 2. Pile de cartes superposées in-app (`Stacked Toast Deck`)
-- Lorsque plusieurs notifications surviennent simultanément alors qu'AnkiForge est au premier plan, `ToastManager` affiche une **pile de cartes superposées** (façon Sonner / macOS) :
+- Lorsque plusieurs notifications surviennent simultanément alors qu'AnkiDraft est au premier plan, `ToastManager` affiche une **pile de cartes superposées** (façon Sonner / macOS) :
   - **Mode compact par défaut :** jusqu'à **3 cartes visibles** superposées en Z-index — la carte la plus récente au premier plan en pleine opacité/échelle, les 2 cartes suivantes décalées verticalement derrière elle avec un léger rétrécissement d'échelle et une ombre de profondeur.
   - **Dépliage interactif au survol :** le survol de la pile déploie fluidement les cartes en colonne lisible, **met en pause les minuteurs d'expiration** de toutes les cartes de la pile, et affiche une action **« Tout fermer »** dès qu'au moins 2 cartes sont présentes.
   - **File FIFO de débordement (`+N`) :** au-delà de 3 notifications simultanées, les notifications excédentaires patientent dans une file FIFO interne (jamais fermées prématurément) avec un badge compteur `+N` sur la pile, et prennent le relais automatiquement à mesure que les cartes de devant sont fermées ou expirent (ou s'affichent lors du dépliage si applicable).
@@ -61,7 +61,7 @@ Suite aux arbitrages du 2026-12-09 (`/grill-with-docs`) :
   - **Windows (`win32`) :** Toast WinRT natif (ex. `winotify` / API WinRT en dépendance conditionnelle `sys_platform == 'win32'`) avec `AppUserModelID` dédié (`AnkiDraft.App`), regroupement par `group`/`tag`, et callback d'activation de fenêtre au clic ; repli `QSystemTrayIcon`.
   - **Linux (`linux`) :** notification D-Bus `org.freedesktop.Notifications` (ou `notify-send` / `gdbus`) avec `desktop-entry=ankidraft`, catégorie/hint de regroupement et action par défaut au clic ; repli `QSystemTrayIcon`.
 - **Action au clic & payload de navigation :** toute notification OS transporte optionnellement un contexte de navigation (`target_view`, `target_tab`, `entity_id`) permettant au clic de restaurer/focaliser `MainWindow` (`showNormal()`, `raise_()`, `activateWindow()`) et de basculer directement sur la vue ou le sous-onglet concerné (ex. Garde-Fou MCP ou Historique Pipelines).
-- **Isolation des tests :** en environnement de test (`ANKIFORGE_ENV=testing`, `QT_QPA_PLATFORM=offscreen`, `PYTEST_CURRENT_TEST`), aucun appel réel aux démons OS, `osascript`, PyObjC ou boîtes d'autorisation n'est exécuté ; les traces d'émission, le routage `thread_id`, le payload de clic et le compteur de badge Dock sont exposés de façon déterministe pour les assertions `pytest`.
+- **Isolation des tests :** en environnement de test (`ANKIDRAFT_ENV=testing`, `QT_QPA_PLATFORM=offscreen`, `PYTEST_CURRENT_TEST`), aucun appel réel aux démons OS, `osascript`, PyObjC ou boîtes d'autorisation n'est exécuté ; les traces d'émission, le routage `thread_id`, le payload de clic et le compteur de badge Dock sont exposés de façon déterministe pour les assertions `pytest`.
 
 ---
 

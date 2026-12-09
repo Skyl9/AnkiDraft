@@ -1,4 +1,4 @@
-"""Module de sécurité, d'intégrité et de cryptographie d'AnkiForge."""
+"""Module de sécurité, d'intégrité et de cryptographie d'AnkiDraft."""
 
 from __future__ import annotations
 

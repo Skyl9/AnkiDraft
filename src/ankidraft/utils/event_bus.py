@@ -1,4 +1,4 @@
-"""Bus d'événements typé central pour AnkiForge.
+"""Bus d'événements typé central pour AnkiDraft.
 
 Assure une communication découplée de type publication/abonnement tout au long du cycle de vie de l'application.
 """

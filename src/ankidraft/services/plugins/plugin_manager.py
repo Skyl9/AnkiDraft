@@ -1,4 +1,4 @@
-"""Gestionnaire central de cycle de vie des extensions AnkiForge (PluginManager).
+"""Gestionnaire central de cycle de vie des extensions AnkiDraft (PluginManager).
 
 Gère la découverte dynamique, le vendoring sys.path, l'isolation try/catch,
 le Safe Mode et la compatibilité Nuitka.
@@ -42,7 +42,7 @@ def check_version_compatibility(
     max_ver: str | None,
     current_ver_str: str,
 ) -> tuple[bool, str | None]:
-    """Vérifie la compatibilité de version SemVer de l'addon avec la version courante d'AnkiForge."""
+    """Vérifie la compatibilité de version SemVer de l'addon avec la version courante d'AnkiDraft."""
     try:
         from packaging.version import Version
 
@@ -62,7 +62,7 @@ def check_version_compatibility(
 
 
 class PluginManager:
-    """Gestionnaire centralisé pour la découverte, le chargement et la gestion des addons AnkiForge."""
+    """Gestionnaire centralisé pour la découverte, le chargement et la gestion des addons AnkiDraft."""
 
     _instance: PluginManager | None = None
 

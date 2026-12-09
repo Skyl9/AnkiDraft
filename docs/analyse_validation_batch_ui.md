@@ -53,7 +53,7 @@ Gap non-fonctionnel : les tests (`tests/ui/test_batch_views.py`, `test_batch_wid
 ## 4. Décisions retenues (grill Q4–Q13)
 
 1. **Q4 · Onglet spécialisé** : la Revue devient un **onglet non fermable du `terminal_panel`** existant
-   (`IdePanel`), à côté du journal `root@ankiforge:~/pipeline_logs`. L'enfant splitter (=2) et le
+   (`IdePanel`), à côté du journal `root@ankidraft:~/pipeline_logs`. L'enfant splitter (=2) et le
    minimum-height forcé sont supprimés ; l'autofocus est piloté par `set_active_tab`.
 2. **Q5+Q10 · Cliquabilité** : **simple-clic** sur rangée **À réviser** → révision ; **double-clic** sur rangée
    traitée avec notes (`Succès`/`Acceptée`/`Partiel`/`Rejetée`) → relecture. Curseur pointeur + hover + tooltip

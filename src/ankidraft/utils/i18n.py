@@ -1,4 +1,4 @@
-"""Amorçage de l'internationalisation d'AnkiForge (mécanique Qt Linguist).
+"""Amorçage de l'internationalisation d'AnkiDraft (mécanique Qt Linguist).
 
 Ce module est **l'unique couture** de la traduction runtime :
 
@@ -16,7 +16,7 @@ sur une exception au démarrage.
 
 Vocabulaire (ADR 0013) :
 
-- « catalogue » : fichier ``ankiforge_<langue>.ts`` versionné, produit par
+- « catalogue » : fichier ``ankidraft_<langue>.ts`` versionné, produit par
   ``pyside6-lupdate`` (voir ``script/extract_translations.py``) ;
 - « source » : la langue du texte écrit dans le code (``SOURCE_LANGUAGE``) ;
 - « contexte » : la clé de regroupement des messages dans un catalogue, produite
@@ -64,7 +64,7 @@ SOURCE_LANGUAGE = "fr"
 #: Langue servie quand la langue demandée n'a pas de catalogue exploitable.
 FALLBACK_LANGUAGE = "fr"
 
-#: Préfixe commun à tous les catalogues (``ankiforge_fr.ts``, ``ankiforge_en.qm``...).
+#: Préfixe commun à tous les catalogues (``ankidraft_fr.ts``, ``ankidraft_en.qm``...).
 CATALOG_STEM = "ankidraft"
 
 #: Chemin du dossier de catalogues, relatif à la racine du dépôt/bundle.

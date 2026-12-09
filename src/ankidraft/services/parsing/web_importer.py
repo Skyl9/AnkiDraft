@@ -1,4 +1,4 @@
-"""Service d'import web fonctionnel pour AnkiForge.
+"""Service d'import web fonctionnel pour AnkiDraft.
 
 Remplace l'extraction web minimale (trafilatura.fetch_url) par un pipeline
 robuste qui prend en charge un large éventail de cas utilisateur :

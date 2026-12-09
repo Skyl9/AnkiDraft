@@ -9,7 +9,7 @@
 
 ## Problématique (Problem Statement)
 
-Le sous-système FastMCP in-process d'AnkiForge repose aujourd'hui sur deux fichiers monolithiques dont la croissance organique dégrade la maintenabilité, les revues de code et la maîtrise du risque CRAP :
+Le sous-système FastMCP in-process d'AnkiDraft repose aujourd'hui sur deux fichiers monolithiques dont la croissance organique dégrade la maintenabilité, les revues de code et la maîtrise du risque CRAP :
 
 1. `src/ankidraft/services/ai/mcp_tool_registry.py` atteint **6 895 lignes** et agrège en un seul module :
    - des utilitaires transverses (`robust_json_loads`, `_wrap_tool_observation`, `_DelegateWaiter`, protection LaTeX, moteur SQL read-only, heuristiques de doublons) ;
@@ -42,7 +42,7 @@ Les modules historiques `mcp_tool_registry.py` (< 150 lignes) et `mcp_server.py`
 
 ## User Stories (Extensives)
 
-1. **En tant que** développeur AnkiForge, **je veux** localiser immédiatement l'implémentation et le wrapper FastMCP d'un outil par domaine (`cards_audit`, `note_types`, `documents_rag`, `pipelines`, etc.) dans des fichiers de moins de 650 lignes, **afin d'** accélérer les revues de code et réduire le risque d'effets de bord croisés.
+1. **En tant que** développeur AnkiDraft, **je veux** localiser immédiatement l'implémentation et le wrapper FastMCP d'un outil par domaine (`cards_audit`, `note_types`, `documents_rag`, `pipelines`, etc.) dans des fichiers de moins de 650 lignes, **afin d'** accélérer les revues de code et réduire le risque d'effets de bord croisés.
 2. **En tant que** mainteneur de la suite de tests, **je veux** que tous les imports et `monkeypatch` / `unittest.mock.patch` existants sur `MCPToolRegistry`, `ConsultantToolRegistry`, `MCP_TOOLS`, `DEFAULT_CONSULTANT_TOOLS` et `mcp_server` continuent de fonctionner sans modification des tests existants, **afin de** garantir zéro régression silencieuse.
 3. **En tant qu'** intégrateur ou agent externe FastMCP, **je veux** que les 94 outils, 7 ressources, 3 prompts, leurs schémas Pydantic/`Annotated` et les 74 schémas OpenAI `DEFAULT_CONSULTANT_TOOLS` soient strictement identiques avant et après découpage, **afin de** ne perturber aucun client connecté.
 4. **En tant que** responsable qualité CI (`script/verify.py`), **je veux** que les méthodes monolithiques déplacées vers de nouveaux fichiers soient décomposées en helpers cohésifs à complexité cyclomatique maîtrisée ($CC \le 15$) et typées strictement (`mypy`), **afin que** la vérification `crap.py --changed --threshold 25`, `ruff`, `mypy` et `bandit` passe intégralement.

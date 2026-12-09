@@ -1,4 +1,4 @@
-"""Services système transverses pour AnkiForge."""
+"""Services système transverses pour AnkiDraft."""
 
 from ankidraft.services.system.notification_service import (
     NotificationMode,

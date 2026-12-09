@@ -1,4 +1,4 @@
-"""Catalogue canonique des types de note d'usine d'AnkiForge.
+"""Catalogue canonique des types de note d'usine d'AnkiDraft.
 
 Un profil vierge ne reçoit qu'un unique modèle « Basique » (ADR 0037). Les modèles
 spécialisés (`Texte à trous (Cloze)`, `Image Occlusion Enhanced`) ne sont plus injectés

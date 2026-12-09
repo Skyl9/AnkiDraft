@@ -1,4 +1,4 @@
-"""Base Layout for Pluggable UI Architecture in AnkiForge."""
+"""Base Layout for Pluggable UI Architecture in AnkiDraft."""
 
 from abc import abstractmethod
 from collections.abc import Callable

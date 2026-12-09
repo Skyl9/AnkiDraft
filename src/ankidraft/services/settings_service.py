@@ -1,4 +1,4 @@
-"""Service de Gestion des Paramètres et Préférences Utilisateur pour AnkiForge.
+"""Service de Gestion des Paramètres et Préférences Utilisateur pour AnkiDraft.
 
 Persiste les réglages dans la BDD SQLite du profil via Peewee (SettingModel),
 avec synchronisation transparente et fallback sur QSettings.

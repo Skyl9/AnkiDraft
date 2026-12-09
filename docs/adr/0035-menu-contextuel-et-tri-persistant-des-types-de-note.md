@@ -8,7 +8,7 @@ Accepté
 
 ## Contexte
 
-Dans AnkiForge, les types de note (modélisés par `NoteTypeModel`) constituent la clé de voûte de la génération et de la mise en page des cartes Anki.
+Dans AnkiDraft, les types de note (modélisés par `NoteTypeModel`) constituent la clé de voûte de la génération et de la mise en page des cartes Anki.
 Jusqu'alors :
 1. La liste des types de note dans `CardModelsView` (volet latéral gauche) et dans le sélecteur modal `ModelSelectWindow` était affichée dans un ordre statique (sélection brute ou ordre alphabétique figé).
 2. Aucun menu contextuel (clic droit) n'était disponible pour agir directement sur un élément ciblé.

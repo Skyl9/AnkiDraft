@@ -42,7 +42,7 @@ For confidential medical notes or unlimited offline generation during exam seaso
 
 ## 3. API Key & MCP Server Security
 
-- **Strict OS Keychain Storage**: API keys are stored in your **operating system's secure keychain** (service `AnkiForge`: macOS Keychain, Windows Credential Manager, Linux Secret Service). If no OS keyring is available, keys are never saved in plaintext on disk.
+- **Strict OS Keychain Storage**: API keys are stored in your **operating system's secure keychain** (service `AnkiDraft`: macOS Keychain, Windows Credential Manager, Linux Secret Service). If no OS keyring is available, keys are never saved in plaintext on disk.
 - **Direct Connection**: keys never pass through any middleman server—AnkiDraft connects directly from your computer to your chosen provider.
 - **Automatic Log Redaction**: the async logging filter automatically masks secret keys (`sk-*`, `AIza*`) and `Bearer` tokens before writing logs to disk.
 - **Local MCP Server (`LOCAL MCP SERVER`)**: in the same **AI Engines** tab, toggle the background server, adjust its **Listening port** (`8765` by default) under **Advanced MCP & diagnostics**, rotate the 256-bit Bearer token (**Rotate token**), and pick the default destination for contextual prompts.

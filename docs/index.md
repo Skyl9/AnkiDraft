@@ -1,8 +1,8 @@
-# Bienvenue sur AnkiForge 🛠️
+# Bienvenue sur AnkiDraft 🛠️
 
 **L'Atelier d'Ingénierie de la Connaissance et la Forge de Flashcards de Nouvelle Génération.**
 
-AnkiForge est un environnement de développement intégré (IDE) de bureau surpuissant, conçu pour transformer n'importe quelle source d'apprentissage brute (**PDFs scientifiques, documents Word, présentations PowerPoint, vidéos YouTube, articles web**) en flashcards Anki d'une qualité pédagogique irréprochable.
+AnkiDraft est un environnement de développement intégré (IDE) de bureau surpuissant, conçu pour transformer n'importe quelle source d'apprentissage brute (**PDFs scientifiques, documents Word, présentations PowerPoint, vidéos YouTube, articles web**) en flashcards Anki d'une qualité pédagogique irréprochable.
 
 [Télécharger la dernière version](https://github.com/Skyl9/AnkiForge/releases){ .md-button .md-button--primary }
 [Consulter le code source](https://github.com/Skyl9/AnkiForge){ .md-button }
@@ -12,7 +12,7 @@ AnkiForge est un environnement de développement intégré (IDE) de bureau surpu
 
 ## 🏛️ Les Trois Piliers Fondamentaux
 
-AnkiForge adopte un positionnement strict de **Forge Pure** : l'apprentissage actif et les révisions espacées (SRS) restent 100% dans l'application officielle Anki. AnkiForge concentre toute sa puissance sur la création, le contrôle qualité et la personnalisation :
+AnkiDraft adopte un positionnement strict de **Forge Pure** : l'apprentissage actif et les révisions espacées (SRS) restent 100% dans l'application officielle Anki. AnkiDraft concentre toute sa puissance sur la création, le contrôle qualité et la personnalisation :
 
 ```mermaid
 graph TD
@@ -47,9 +47,9 @@ graph TD
 
 ---
 
-## ⚡ En Bref : Pourquoi Choisir AnkiForge ?
+## ⚡ En Bref : Pourquoi Choisir AnkiDraft ?
 
-| Fonctionnalité | Outils Traditionnels | AnkiForge 🛠️ |
+| Fonctionnalité | Outils Traditionnels | AnkiDraft 🛠️ |
 | :--- | :--- | :--- |
 | **Génération de Cartes** | Copier-coller manuel ou prompts basiques | Pipelines DAG structurés, RAG local et validation humaine |
 | **Formules Mathématiques** | Images floues ou syntaxe cassée | KaTeX natif live, autocomplétion LaTeX et extraction Marker |

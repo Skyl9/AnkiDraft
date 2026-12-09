@@ -121,7 +121,7 @@ def backup_database(keep_last: int = 5) -> None:
             active_profile,
         )
 
-        # Rotation : Nettoyage des anciennes sauvegardes (hors instantanés protégés, englobant ankidraft et historiques ankiforge)
+        # Rotation : Nettoyage des anciennes sauvegardes (hors instantanés protégés, englobant ankidraft et historiques ankidraft)
         raw_backups = list(backup_dir.glob("ankidraft_backup_*.db")) + list(backup_dir.glob("ankiforge_backup_*.db"))
         backups = sorted(dict.fromkeys(b for b in raw_backups if not _is_protected_snapshot(b.name)))
         if len(backups) > keep_last:

@@ -1,4 +1,4 @@
-"""Module d'initialisation et de sécurisation des certificats SSL/TLS d'AnkiForge.
+"""Module d'initialisation et de sécurisation des certificats SSL/TLS d'AnkiDraft.
 
 Assure la disponibilité permanente des certificats racines d'autorité (CA)
 pour httpx, requests, aiohttp et google-genai, que l'application s'exécute

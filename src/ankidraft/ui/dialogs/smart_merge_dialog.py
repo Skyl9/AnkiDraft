@@ -1,8 +1,8 @@
-"""Dialogue de Fusion Smart Merge à 3 Panneaux pour AnkiForge.
+"""Dialogue de Fusion Smart Merge à 3 Panneaux pour AnkiDraft.
 
 Permet d'arbitrer visuellement et interactivement les conflits de contenu entre
-la base locale AnkiForge et une archive entrante (.apkg / .colpkg).
-- Panneau 1 (Gauche, Rouge) : Version Locale AnkiForge
+la base locale AnkiDraft et une archive entrante (.apkg / .colpkg).
+- Panneau 1 (Gauche, Rouge) : Version Locale AnkiDraft
 - Panneau 2 (Centre, Bleu/Éditable) : Résultat Fusionné Interactif avec boutons de transfert par champ
 - Panneau 3 (Droite, Vert) : Version Entrante Anki .apkg.
 """

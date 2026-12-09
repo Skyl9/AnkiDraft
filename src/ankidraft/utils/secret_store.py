@@ -64,7 +64,7 @@ def load_secret(namespace: str, key: str) -> str | None:
     """Récupère un secret depuis le trousseau (None si absent ou indisponible).
 
     Gère une migration transparente : si le secret est introuvable sous AnkiDraft,
-    tente de le lire sous l'ancien nom de service AnkiForge et de le migrer automatiquement.
+    tente de le lire sous l'ancien nom de service AnkiDraft et de le migrer automatiquement.
     """
     cache_key = (namespace, key)
     if cache_key in _SECRET_CACHE:
@@ -78,7 +78,7 @@ def load_secret(namespace: str, key: str) -> str | None:
     try:
         val = keyring.get_password(SERVICE_NAME, account)
         if val is None:
-            # Repli transparent pour migrer les clés de l'ancien nom AnkiForge
+            # Repli transparent pour migrer les clés de l'ancien nom AnkiDraft
             try:
                 legacy_val = keyring.get_password(LEGACY_SERVICE_NAME, account)
                 if legacy_val is not None:

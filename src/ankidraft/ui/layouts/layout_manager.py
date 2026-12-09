@@ -1,4 +1,4 @@
-"""Layout Manager pour l'Architecture UI Enfichable d'AnkiForge.
+"""Layout Manager pour l'Architecture UI Enfichable d'AnkiDraft.
 
 Permet d'instancier, enregistrer et basculer à chaud entre les différents layouts et leurs thèmes visuels.
 """

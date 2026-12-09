@@ -1,4 +1,4 @@
-"""Fichier généré automatiquement lors du build/packaging d'AnkiForge.
+"""Fichier généré automatiquement lors du build/packaging d'AnkiDraft.
 
 Ne pas modifier manuellement.
 """

@@ -1,4 +1,4 @@
-"""Service de Synthèse Vocale (TTS) & Génération Audio pour AnkiForge.
+"""Service de Synthèse Vocale (TTS) & Génération Audio pour AnkiDraft.
 
 Architecture multi-moteurs découplée et 100% compatible Nuitka (Règle GEMINI.md n°10) :
 - Edge-TTS : Moteur en-processus pur Python asynchrone (zéro C++, ultra-léger)
@@ -404,8 +404,8 @@ class PiperSidecarProvider(TTSProvider):
 
     @staticmethod
     def get_piper_executable() -> Path | None:
-        """Localise l'exécutable piper dans les dossiers d'outils AnkiForge ou dans le PATH."""
-        # 1. Dossiers tools AnkiForge (environnement actif + repli prod si non test)
+        """Localise l'exécutable piper dans les dossiers d'outils AnkiDraft ou dans le PATH."""
+        # 1. Dossiers tools AnkiDraft (environnement actif + repli prod si non test)
         from ankidraft.utils.environment import is_testing
         from ankidraft.utils.paths import get_tools_search_dirs
 
@@ -1125,7 +1125,7 @@ class SystemSpeechProvider(TTSProvider):
 
 
 class TTSService:
-    """Façade centrale pour la synthèse vocale et la gestion du stockage média AnkiForge.
+    """Façade centrale pour la synthèse vocale et la gestion du stockage média AnkiDraft.
 
     Gère la sélection du moteur, la normalisation, le cache MD5 et l'archivage via MediaManager.
     """

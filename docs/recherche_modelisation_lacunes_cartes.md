@@ -12,7 +12,7 @@ Ce document de recherche fondamentale explore, formalise et compare **six approc
 1. De **cadrer et calibrer** un domaine de connaissances sur un sujet donné, sans dérive thématique et avec un niveau de granularité paramétrable ;
 2. De **décloisonner l'analyse** en projetant l'ensemble de la collection de l'utilisateur (tous paquets confondus) dans un espace de connaissances unifié ;
 3. D'établir une **taxonomie opérationnelle des trois types de lacunes mémorielles** : le *concept absent* (vide complet), la *carte non atomique* (survol cognitif masquant les détails), et le *manque de liant* (déficit d'intégration systémique et de causalité) ;
-4. De formuler une **architecture pragmatique et modulaire** intégrable dans AnkiForge (Python 3.12+, Peewee ORM, RAG local FAISS/ChromaDB, outillage MCP).
+4. De formuler une **architecture pragmatique et modulaire** intégrable dans AnkiDraft (Python 3.12+, Peewee ORM, RAG local FAISS/ChromaDB, outillage MCP).
 
 ---
 
@@ -56,7 +56,7 @@ flowchart TD
     UserQuery["Requête Utilisateur : Sujet S + Niveau L"] --> BoundaryDecoupling["Cadrage des Frontières du Domaine"]
     
     subgraph SourcesAncrage["3 Sources Possibles d'Ancrage"]
-        DocSource["Source A : Corpus Documentaire Interne (RAG AnkiForge)"]
+        DocSource["Source A : Corpus Documentaire Interne (RAG AnkiDraft)"]
         AuthorityRef["Source B : Référentiel d'Autorité Externe (Syllabus, MeSH, ACM)"]
         GenCurriculum["Source C : Curriculum Génératif Calibré par LLM"]
     end
@@ -79,7 +79,7 @@ flowchart TD
 
 Le cadrage peut s'effectuer selon trois modalités, par ordre de robustesse décroissante :
 
-1. **Ancrage sur Corpus Documentaire Interne (Grounding Source AnkiForge) :**
+1. **Ancrage sur Corpus Documentaire Interne (Grounding Source AnkiDraft) :**
    - L'utilisateur associe le sujet à un ou plusieurs documents préalablement ingérés dans la bibliothèque locale de l'application (PDF de cours, chapitre de manuel, transcript de conférence, page web via `ADR 0057`).
    - Le domaine $\mathcal{D}(S, \mathcal{L})$ est délimité par l'arbre structurel des sections, sous-sections et fragments (`DocumentChunkModel`), filtré par les adresses de région (`ADR 0010`) pour écarter ou neutraliser les zones non pertinentes.
    - *Garantie :* Zéro hallucination sur l'étendue du domaine. La frontière est déterministe et possède une autorité absolue.
@@ -335,7 +335,7 @@ classDiagram
 
 ---
 
-### 3.6 Approche F : Modélisation Hybride Neuro-Symbolique Calibrée (Le Sweet Spot AnkiForge)
+### 3.6 Approche F : Modélisation Hybride Neuro-Symbolique Calibrée (Le Sweet Spot AnkiDraft)
 
 L'analyse critique des cinq approches précédentes met en évidence une dichotomie fondamentale :
 - Les **approches purement symboliques** (Graphes CPG, Arbres, FCA) offrent une explicabilité et une rigueur exemplaires, mais souffrent d'une rigidité ontologique, d'une lourdeur d'extraction et d'une vulnérabilité aux variations lexicales.
@@ -349,7 +349,7 @@ flowchart TD
     Collection["Collection Complète (20 000 Cartes)"] --> Stage1["Étage 1 : Filtrage Continu Non Supervisé (Embeddings K-NN)<br/>Temps : < 50 ms | Coût : 0 token LLM"]
     Stage1 --> SubCollection["Deck Virtuel Cs (100 à 400 Cartes Admissibles)"]
     
-    DomainSeed["Sujet S + Source RAG AnkiForge"] --> Stage2["Étage 2 : Squelette Symbolique Léger (DAG Minimaliste)<br/>15 à 30 Concepts Piliers + Arêtes Causales Clés"]
+    DomainSeed["Sujet S + Source RAG AnkiDraft"] --> Stage2["Étage 2 : Squelette Symbolique Léger (DAG Minimaliste)<br/>15 à 30 Concepts Piliers + Arêtes Causales Clés"]
     
     SubCollection --> Stage3["Étage 3 : Confrontation Ciblée & Diagnostic Tripartite"]
     Stage2 --> Stage3
@@ -360,7 +360,7 @@ flowchart TD
 ```
 
 1. **Étage 1 (Continu - Local-First) :** Décloisonnement instantané et extraction du deck virtuel $\mathcal{C}_S$ par K-NN vectoriel local sur FAISS/ChromaDB.
-2. **Étage 2 (Symbolique - DAG Minimal) :** Extraction d'un squelette conceptuel calibré restreint aux concepts de premier et second rang (15 à 35 nœuds clés et leurs relations fondamentales), issu du document source AnkiForge ou généré par un appel LLM unique sous contrainte de schéma JSON strict.
+2. **Étage 2 (Symbolique - DAG Minimal) :** Extraction d'un squelette conceptuel calibré restreint aux concepts de premier et second rang (15 à 35 nœuds clés et leurs relations fondamentales), issu du document source AnkiDraft ou généré par un appel LLM unique sous contrainte de schéma JSON strict.
 3. **Étage 3 (Socratique / Règle - Frugal) :** Audit ciblé appliquant un linter déterministe pour l'atomicité, un mapping vectoriel pour les absences, et réservant les sondes socratiques (LLM-as-a-judge) **uniquement** aux arêtes relationnelles non couvertes pour prouver le manque de liant.
 
 ---
@@ -406,7 +406,7 @@ classDiagram
 Le concept absent correspond à une entité informationnelle pivot du domaine de référence qui ne possède **strictement aucune trace mémorielle** dans la collection de l'utilisateur.
 Sur le plan de l'apprentissage (modèle de compétence de Noël Burch), l'apprenant se situe dans l'**incompétence inconsciente** : il ne sait pas qu'il ne sait pas. Sur la courbe d'oubli d'Ebbinghaus, aucune trace mnésique ($R = e^{-t/S}$) n'a jamais été initialisée ; la stabilité $S$ est nulle.
 
-#### Signature Observable dans les Données AnkiForge
+#### Signature Observable dans les Données AnkiDraft
 - **Dans le graphe de concepts :** Le nœud $v \in V$ possède un score de rattachement maximal $\max_{c \in \mathcal{C}_S} \text{Sim}(c, v) < \tau_{\text{absence}}$ (typiquement $< 0.42$ en similarité cosinus avec `text-embedding-3-small`).
 - **Dans les documents sources :** Le chunk ou la section du document de cours (`DocumentChunkModel`) possède `note_links.count() == 0` après exécution de `CoverageAlignmentService.resolve_attachment`.
 - **Dans la collection Anki :** Aucune carte ne contient les lexèmes pivots ou leurs synonymes formels (requête SQLite FTS5 vide).
@@ -440,7 +440,7 @@ La carte présente un texte fleuve, une liste à puces de 6 éléments, fusionne
 2. **L'Illusion de Savoir (*Recognition Bias*) :** En lisant le pavé de réponse, l'utilisateur reconnaît le texte et clique complaisamment sur "Correct" (Good), alors qu'en situation d'examen réel, son rappel actif (*active recall*) est incapable d'extraire le micro-détail critique isolé.
 3. **L'Effet Sangsue (*Leech Effect*) :** Si l'un des 6 faits de la liste est oublié, l'utilisateur échoue sur l'intégralité de la carte. Les 5 autres faits, pourtant parfaitement sus, sont ré-entraînés inutilement, gaspillant le budget attentionnel et créant du découragement.
 
-#### Signature Observable dans les Données AnkiForge
+#### Signature Observable dans les Données AnkiDraft
 - **Métriques Textuelles de Surface (Linter Déterministe) :**
   - Nombre de mots du champ de réponse $> 60$ mots.
   - Présence de plus de 2 éléments de liste HTML (`<li>`, `<br> - `).
@@ -491,7 +491,7 @@ Sur le plan cognitif :
 - **Déficit d'Activation Associative (Modèle ACT-R de John R. Anderson) :** La mémoire déclarative fonctionne par propagation d'activation le long des liens associatifs. En l'absence de traces mnésiques explicites testant l'arête $(A \to B)$, le passage de $A$ à $B$ sous contrainte de temps ou de stress est bloqué.
 - **Échec aux Niveaux Supérieurs de Bloom :** L'apprenant survole le niveau Bloom 1 (Rappel factuel), mais échoue brutalement aux niveaux Bloom 3 (Application), Bloom 4 (Analyse/Comparaison) et Bloom 5 (Évaluation).
 
-#### Signature Observable dans les Données AnkiForge
+#### Signature Observable dans les Données AnkiDraft
 - **Dans le graphe de concepts :**
   - Soient deux nœuds pivots $u$ et $v$ possédant chacun une excellente couverture locale ($\text{Score}(u) \ge 0.8$ et $\text{Score}(v) \ge 0.8$).
   - Soit l'arête $(u, v) \in E$ portant la relation `causes`, `contrasts_with`, ou `prerequisite_of`.
@@ -542,9 +542,9 @@ Le tableau suivant dresse le bilan comparatif des approches explorées, selon 8 
 
 ---
 
-## 6. Recommandation Architecturale Pragmatique pour AnkiForge
+## 6. Recommandation Architecturale Pragmatique pour AnkiDraft
 
-En application des principes directeurs d'AnkiForge (Python 3.12, local-first, base de données SQLite Peewee, non-régression CRAP, asynchronisme Qt et outillage MCP Two-Phase Commit), l'implémentation opérationnelle doit reposer sur un **Pipeline Tripartite Décloisonné**.
+En application des principes directeurs d'AnkiDraft (Python 3.12, local-first, base de données SQLite Peewee, non-régression CRAP, asynchronisme Qt et outillage MCP Two-Phase Commit), l'implémentation opérationnelle doit reposer sur un **Pipeline Tripartite Décloisonné**.
 
 ```mermaid
 sequenceDiagram
@@ -657,4 +657,4 @@ En mariant :
 2. **La modélisation neuro-symbolique hybride** (DAG conceptuel léger couplé à la projection continue),
 3. **La taxonomie tripartite rigoureuse** des lacunes cognitives (Absence factuelle, Déficit d'atomicité, Manque d'intégration systémique),
 
-AnkiForge pose les bases d'un environnement de métacognition assistée par IA, capable de guider l'utilisateur de l'apprentissage initial atomique jusqu'à la maîtrise intégrée et fluide des domaines les plus complexes.
+AnkiDraft pose les bases d'un environnement de métacognition assistée par IA, capable de guider l'utilisateur de l'apprentissage initial atomique jusqu'à la maîtrise intégrée et fluide des domaines les plus complexes.

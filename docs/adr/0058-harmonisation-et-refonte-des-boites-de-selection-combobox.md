@@ -9,7 +9,7 @@
 
 ## Contexte & Problématique
 
-Les listes déroulantes de sélection (`QComboBox`) constituent un composant fondamental des formulaires, dialogues et barres d'outils d'AnkiForge (sélection de modèles IA, de paquets, de modes d'ingestion, de filtres, etc.).
+Les listes déroulantes de sélection (`QComboBox`) constituent un composant fondamental des formulaires, dialogues et barres d'outils d'AnkiDraft (sélection de modèles IA, de paquets, de modes d'ingestion, de filtres, etc.).
 
 L'audit du code a révélé trois disparités critiques nuisant à l'homogénéité visuelle et technique :
 

@@ -1,6 +1,6 @@
-# 🧪 Plan de Test IA - AnkiForge
+# 🧪 Plan de Test IA - AnkiDraft
 
-Ce document répertorie tous les tests à effectuer pour garantir le fonctionnement optimal des différents éléments IA intégrés dans AnkiForge.
+Ce document répertorie tous les tests à effectuer pour garantir le fonctionnement optimal des différents éléments IA intégrés dans AnkiDraft.
 
 ---
 

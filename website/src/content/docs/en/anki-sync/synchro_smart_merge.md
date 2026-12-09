@@ -10,7 +10,7 @@ When collaborating on a shared deck or editing a flashcard in both Anki and Anki
 During an `.apkg` or `.txt` import, whenever an incoming note matches an existing **GUID** in AnkiDraft:
 - **If the note has no local manual edits, merges, or version restores**: the incoming update is applied **silently** with no conflict prompt.
 - **If content differs and the note has protected local edits**: **Smart Merge** opens with a **Similarity (%)** badge and **3 panes**:
-  1. Left (red, read-only): **Local AnkiForge Base**;
+  1. Left (red, read-only): **Local AnkiDraft Base**;
   2. Center (blue, **editable**): **Merged Result (Interactive)** with per-field transfer arrows (`◀` / `▶`) and `Different` / `Identical` badges;
   3. Right (green, read-only): **Incoming Base (`.apkg`)**.
 

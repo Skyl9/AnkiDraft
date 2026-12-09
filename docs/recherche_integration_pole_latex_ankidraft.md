@@ -1,6 +1,6 @@
-# Recherche Fondamentale : Intégration d'un Pôle LaTeX Natif et Données Annexes des Modèles de Cartes dans AnkiForge
+# Recherche Fondamentale : Intégration d'un Pôle LaTeX Natif et Données Annexes des Modèles de Cartes dans AnkiDraft
 
-**Auteur :** Agent Superviseur & Équipe R&D AnkiForge  
+**Auteur :** Agent Superviseur & Équipe R&D AnkiDraft  
 **Date :** 11 novembre 2026  
 **Statut :** Synthèse d'architecture, état de l'art et étude prospective (Ticket Kanban `ready-for-spec`)  
 **Périmètre :** Rendu scientifique, compilation TeX locale, données annexes des types de notes (`NoteTypeModel`), rétrocompatibilité Anki APKG, sécurité des sous-processus et cache de médias  
@@ -10,16 +10,16 @@
 
 ## Résumé Exécutif
 
-AnkiForge s'adresse à des apprenants et concepteurs de connaissances exigeants : étudiants en médecine, en classes préparatoires, ingénieurs, chercheurs en informatique, mathématiciens et linguistes. Pour ces profils, le formatage des expressions scientifiques ne se résume pas à de simples égalités algébriques inline : il implique fréquemment des **diagrammes commutatifs (TikZ)**, des **mécanismes réactionnels (chemfig)**, des **schémas de circuits électriques (circuitikz)** ou des **arbres syntaxiques formels**.
+AnkiDraft s'adresse à des apprenants et concepteurs de connaissances exigeants : étudiants en médecine, en classes préparatoires, ingénieurs, chercheurs en informatique, mathématiciens et linguistes. Pour ces profils, le formatage des expressions scientifiques ne se résume pas à de simples égalités algébriques inline : il implique fréquemment des **diagrammes commutatifs (TikZ)**, des **mécanismes réactionnels (chemfig)**, des **schémas de circuits électriques (circuitikz)** ou des **arbres syntaxiques formels**.
 
-Jusqu'à présent, AnkiForge a traité l'ensemble des besoins mathématiques via un unique prisme : **le bundle JavaScript KaTeX local** (`src/ankidraft/utils/anki_renderer.py`). Dans ce modèle, toute balise Anki native `[latex]...[/latex]` est convertie sans discernement en délimiteur de bloc KaTeX `\[...\]`.
+Jusqu'à présent, AnkiDraft a traité l'ensemble des besoins mathématiques via un unique prisme : **le bundle JavaScript KaTeX local** (`src/ankidraft/utils/anki_renderer.py`). Dans ce modèle, toute balise Anki native `[latex]...[/latex]` est convertie sans discernement en délimiteur de bloc KaTeX `\[...\]`.
 
-Or, **KaTeX n'est pas LaTeX**. KaTeX est un moteur JavaScript ultra-rapide mais borné à un sous-ensemble restreint de macros mathématiques standard. Il est fondamentalement incapable d'interpréter des extensions TeX, de compiler des environnements graphiques ou de charger des paquets CTAN. De surcroît, le modèle relationnel d'AnkiForge (`NoteTypeModel`) ignore complètement les métadonnées officielles d'Anki que sont `latexPre`, `latexPost` et `latexsvg`. Par conséquent :
+Or, **KaTeX n'est pas LaTeX**. KaTeX est un moteur JavaScript ultra-rapide mais borné à un sous-ensemble restreint de macros mathématiques standard. Il est fondamentalement incapable d'interpréter des extensions TeX, de compiler des environnements graphiques ou de charger des paquets CTAN. De surcroît, le modèle relationnel d'AnkiDraft (`NoteTypeModel`) ignore complètement les métadonnées officielles d'Anki que sont `latexPre`, `latexPost` et `latexsvg`. Par conséquent :
 1. Les modèles de cartes importés depuis Anki perdent leurs préambules spécialisés.
-2. Les exports `.apkg` générés par AnkiForge réinitialisent les préambules TeX aux valeurs d'usine de `genanki`.
+2. Les exports `.apkg` générés par AnkiDraft réinitialisent les préambules TeX aux valeurs d'usine de `genanki`.
 3. Les cartes contenant du véritable code LaTeX plantent avec une erreur visuelle brute de KaTeX dans le `QWebEngineView`.
 
-Ce rapport d'investigation pose les fondations architecturales du futur **Pôle LaTeX d'AnkiForge**. Il clarifie la frontière stricte entre **KaTeX** (l'aperçu temps-réel léger pour les maths courantes), **MathJax** (le moteur de restitution Web d'Anki moderne) et **LaTeX Natif Compilé** (le moteur lourd produisant des images vectorielles SVG dans les médias du profil). Il détaille la stratégie d'extension du modèle de données, les mécanismes de détection de compilateurs sur le poste de travail, le protocole d'exécution sécurisé en sous-processus sandboxé et le découpage en tranches d'implémentation opérationnelles.
+Ce rapport d'investigation pose les fondations architecturales du futur **Pôle LaTeX d'AnkiDraft**. Il clarifie la frontière stricte entre **KaTeX** (l'aperçu temps-réel léger pour les maths courantes), **MathJax** (le moteur de restitution Web d'Anki moderne) et **LaTeX Natif Compilé** (le moteur lourd produisant des images vectorielles SVG dans les médias du profil). Il détaille la stratégie d'extension du modèle de données, les mécanismes de détection de compilateurs sur le poste de travail, le protocole d'exécution sécurisé en sous-processus sandboxé et le découpage en tranches d'implémentation opérationnelles.
 
 ---
 
@@ -39,13 +39,13 @@ flowchart TD
     end
 
     subgraph MoteursWeb["Moteurs Web Javascript (Côté Client)"]
-        KaTeX["KaTeX (Bundle Local AnkiForge)<br/>• Rendu JS synchrone instantané (~2ms)<br/>• Zéro dépendance OS<br/>❌ Pas de TikZ, ni macros système"]
+        KaTeX["KaTeX (Bundle Local AnkiDraft)<br/>• Rendu JS synchrone instantané (~2ms)<br/>• Zéro dépendance OS<br/>❌ Pas de TikZ, ni macros système"]
         MathJax["MathJax 3 / 4 (Moteur Natif Anki Desktop/Mobile)<br/>• Moteur d'évaluation Web intégré à Anki<br/>• Support mathématique étendu (amscd, bussproofs)<br/>❌ Pas de compilation de paquets graphiques"]
     end
 
     subgraph MoteurSysteme["Pôle LaTeX Système (Compilateur Local)"]
         TeXEngine["Compilateur Système (TeX Live / MacTeX / MiKTeX / Tectonic)<br/>• Exécutables natifs OS (pdflatex, xelatex, dvisvgm)<br/>• Accès à 100% du catalogue CTAN<br/>• Sortie vectorielle SVG / matricielle PNG"]
-        MediaDir["Dossier Médias du Profil AnkiForge<br/>(collection.media : latex-sha1.svg)"]
+        MediaDir["Dossier Médias du Profil AnkiDraft<br/>(collection.media : latex-sha1.svg)"]
     end
 
     MathInline --> KaTeX
@@ -57,7 +57,7 @@ flowchart TD
 
 ### 1.2 Matrice Comparative Rigoureuse des 3 Moteurs
 
-| Critère d'Évaluation | KaTeX (Actuel dans AnkiForge) | MathJax 3 (Anki Moderne) | LaTeX Système Natif (Pôle Proposé) |
+| Critère d'Évaluation | KaTeX (Actuel dans AnkiDraft) | MathJax 3 (Anki Moderne) | LaTeX Système Natif (Pôle Proposé) |
 | :--- | :--- | :--- | :--- |
 | **Environnement d'exécution** | JavaScript dans `QWebEngineView` (local-first) | JavaScript dans Anki Desktop / AnkiDroid / AnkiMobile | Exécutable binaire natif sur l'OS (`latex`, `dvisvgm`) |
 | **Dépendance système externe** | **Aucune** (bundle JS/CSS embarqué dans le dépôt) | **Aucune** (embarqué dans le runtime Anki) | **Requiert un compilateur TeX** installé sur la machine |
@@ -195,16 +195,16 @@ Depuis les versions récentes d'Anki (2.1.50+), l'option **"Générer les images
 Un paquet de cartes téléchargé sur Internet pourrait théoriquement contenir du code TeX malveillant. Pour cette raison :
 - Le drapeau `-no-shell-escape` doit **impérativement** être passé au compilateur.
 - La compilation doit être encadrée par un timeout strict en sous-processus pour parer aux boucles infinies de compilation (ex: macros récursives non terminées).
-- L'utilisateur doit pouvoir activer ou désactiver la compilation automatique dans les paramètres d'AnkiForge.
+- L'utilisateur doit pouvoir activer ou désactiver la compilation automatique dans les paramètres d'AnkiDraft.
 
 ---
 
-## 3. Diagnostic Détaillé de l'Existant dans AnkiForge
+## 3. Diagnostic Détaillé de l'Existant dans AnkiDraft
 
-L'inspection chirurgicale du code source d'AnkiForge met en lumière 5 ruptures techniques majeures :
+L'inspection chirurgicale du code source d'AnkiDraft met en lumière 5 ruptures techniques majeures :
 
 ### 3.1 Carence dans le Schéma de Persistance (`cards.py`)
-Dans [`src/ankidraft/database/models/cards.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankidraft/database/models/cards.py#L39-L48) :
+Dans [`src/ankidraft/database/models/cards.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/database/models/cards.py#L39-L48) :
 ```python
 class NoteTypeModel(BaseModel):
     anki_id = BigIntegerField(unique=True, null=True)
@@ -217,7 +217,7 @@ class NoteTypeModel(BaseModel):
 *Constat :* Les champs `latex_pre`, `latex_post` et `latex_svg` n'existent pas dans la table `notetypemodel`. Aucune migration Peewee ne les a définis.
 
 ### 3.2 Perte de Données à l'Exportation APKG (`export_manager.py`)
-Dans [`src/ankidraft/services/cards/export_manager.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankidraft/services/cards/export_manager.py#L275-L282) :
+Dans [`src/ankidraft/services/cards/export_manager.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/services/cards/export_manager.py#L275-L282) :
 ```python
 g_model = genanki.Model(
     model_id=mid,
@@ -228,20 +228,20 @@ g_model = genanki.Model(
     model_type=model_type,
 )
 ```
-*Constat :* Bien que la bibliothèque `genanki.Model` accepte dans son constructeur `latex_pre` et `latex_post`, AnkiForge ne les transmet pas. `genanki` injecte donc son préambule par défaut, écrasant les directives de l'utilisateur.
+*Constat :* Bien que la bibliothèque `genanki.Model` accepte dans son constructeur `latex_pre` et `latex_post`, AnkiDraft ne les transmet pas. `genanki` injecte donc son préambule par défaut, écrasant les directives de l'utilisateur.
 
 ### 3.3 Troncature Silencieuse à l'Importation (`import_manager.py`)
-Dans [`src/ankidraft/services/cards/import_manager.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankidraft/services/cards/import_manager.py#L1519-L1524) :
-Lors de l'ingestion d'un fichier `.apkg` ou `.colpkg`, AnkiForge parse le JSON du modèle, mais n'extrait ni ne stocke les champs `latexPre`, `latexPost` ou `latexsvg`. Si un utilisateur importe son deck de médecine ou de maths dans AnkiForge puis le réexporte, ses configurations LaTeX sont définitivement perdues.
+Dans [`src/ankidraft/services/cards/import_manager.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/services/cards/import_manager.py#L1519-L1524) :
+Lors de l'ingestion d'un fichier `.apkg` ou `.colpkg`, AnkiDraft parse le JSON du modèle, mais n'extrait ni ne stocke les champs `latexPre`, `latexPost` ou `latexsvg`. Si un utilisateur importe son deck de médecine ou de maths dans AnkiDraft puis le réexporte, ses configurations LaTeX sont définitivement perdues.
 
 ### 3.4 Détournement Destructeur dans le Rendu (`anki_renderer.py`)
-Dans [`src/ankidraft/utils/anki_renderer.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankidraft/utils/anki_renderer.py#L310) :
+Dans [`src/ankidraft/utils/anki_renderer.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/utils/anki_renderer.py#L310) :
 ```python
 # Ligne 310 :
 html = re.sub(r"\[latex\](.*?)\[/latex\]", lambda m: r"\[" + m.group(1) + r"\]", html, flags=re.DOTALL | re.IGNORECASE)
 html = re.sub(r"\[math\](.*?)\[/math\]", lambda m: r"\(" + m.group(1) + r"\)", html, flags=re.DOTALL | re.IGNORECASE)
 ```
-*Constat :* AnkiForge remplace brutalement la balise `[latex]` par le délimiteur bloc KaTeX `\[`. Dès qu'un paquet ou une macro TeX réelle est présent, KaTeX affiche une erreur de syntaxe rouge vif au milieu de la carte.
+*Constat :* AnkiDraft remplace brutalement la balise `[latex]` par le délimiteur bloc KaTeX `\[`. Dès qu'un paquet ou une macro TeX réelle est présent, KaTeX affiche une erreur de syntaxe rouge vif au milieu de la carte.
 
 ### 3.5 Absence de Couche d'Exécution et d'Environnement
 Il n'existe actuellement dans `src/ankidraft/` aucun module capable de :
@@ -252,7 +252,7 @@ Il n'existe actuellement dans `src/ankidraft/` aucun module capable de :
 
 ## 4. Analyse Comparative des Approches pour le Pôle LaTeX
 
-Quatre approches ont été analysées pour concevoir ce sous-système dans AnkiForge :
+Quatre approches ont été analysées pour concevoir ce sous-système dans AnkiDraft :
 
 ### Approche A : Le "Tout KaTeX / MathJax Élargi" (Status Quo avec Polyfills)
 - **Principe :** Ne pas intégrer de compilateur système. Continuer à utiliser KaTeX et tenter de charger des extensions JS tierces (ex: KaTeX avec extensions chimiques mhchem ou MathJax 3 complet avec extensions SVG).
@@ -274,7 +274,7 @@ Quatre approches ont été analysées pour concevoir ce sous-système dans AnkiF
 - **Avantages :** Zéro configuration complexe de TeX Live, installation légère.
 - **Limites :** 
   - Tectonic compile vers PDF ou XDV, pas directement vers SVG. Il nécessite un outil additionnel (`pdftocairo` de poppler ou `dvisvgm`) pour produire le SVG attendu par Anki.
-  - Complexité de packaging d'un binaire Rust multi-plateformes dans les distributions d'AnkiForge.
+  - Complexité de packaging d'un binaire Rust multi-plateformes dans les distributions d'AnkiDraft.
 - **Verdict :** 💡 **Option d'extension future (Phase 2)** comme compilateur alternatif sélectionnable dans les réglages.
 
 ### Approche D : L'Architecture Hybride Recommandée (Approche Proposée)
@@ -283,7 +283,7 @@ L'architecture retenue est une **solution hybride à triple étage** :
 
 1. **Étymologie & Modèle de Données (Priorité Immédiate) :** Persister intégralement `latex_pre`, `latex_post` et `latex_svg` dans Peewee, préserver 100% des métadonnées lors des imports/exports APKG.
 2. **Détection Silencieuse & Dégradation Gracieuse :** 
-   - AnkiForge détecte automatiquement la présence d'un compilateur local (`latex` + `dvisvgm`).
+   - AnkiDraft détecte automatiquement la présence d'un compilateur local (`latex` + `dvisvgm`).
    - Si le compilateur est présent : la compilation native des balises `[latex]` s'exécute en tâche de fond avec cache média déterministe.
    - Si le compilateur est absent : repli gracieux sans crash avec badge d'information invitant l'utilisateur à installer MacTeX/TeX Live ou à basculer la carte en MathJax standard.
 3. **Double Pipeline dans le Renderer :** 
@@ -484,9 +484,9 @@ flowchart LR
 
 ## 8. Conclusion et Recommandations
 
-L'intégration d'un pôle LaTeX ne vise pas à remplacer KaTeX, dont l'instantanéité et l'absence de dépendances restent inégalées pour 90% des fiches de révision ordinaires. Elle vise à **débloquer l'excellence technique d'AnkiForge pour les disciplines scientifiques avancées**, tout en comblant une lacune d'intégrité critique dans la synchronisation des modèles de cartes avec l'écosystème Anki.
+L'intégration d'un pôle LaTeX ne vise pas à remplacer KaTeX, dont l'instantanéité et l'absence de dépendances restent inégalées pour 90% des fiches de révision ordinaires. Elle vise à **débloquer l'excellence technique d'AnkiDraft pour les disciplines scientifiques avancées**, tout en comblant une lacune d'intégrité critique dans la synchronisation des modèles de cartes avec l'écosystème Anki.
 
 Le socle proposé garantit :
 - **Zéro régression** pour les utilisateurs ne disposant pas de LaTeX (repli KaTeX transparent).
-- **Zéro perte de données** lors des allers-retours Anki Desktop ↔ AnkiForge.
+- **Zéro perte de données** lors des allers-retours Anki Desktop ↔ AnkiDraft.
 - **Une sécurité irréprochable** grâce au verrouillage des sous-processus d'exécution.

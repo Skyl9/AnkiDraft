@@ -62,7 +62,7 @@ class BatchStagingPanel(QWidget):
       • Naviguer entre les cartes (<, X/Y, >) ou via la table
       • Valider (V), Rejeter (R) ou Éditer (E via CardEditDialog) carte par carte ou par sélection
       • Tout valider en 1-clic pour basculer les cartes restantes
-      • Enregistrer les cartes validées dans AnkiForge avec dialogue de validation globale
+      • Enregistrer les cartes validées dans AnkiDraft avec dialogue de validation globale
     """
 
     # Signaux vers BatchView (portent la clé de rangée, stable même après suppression en amont)
@@ -761,7 +761,7 @@ class BatchStagingPanel(QWidget):
 
     @Slot()
     def _on_save_anki(self) -> None:
-        """Enregistre les cartes validées dans AnkiForge avec dialogue de validation si cartes en attente."""
+        """Enregistre les cartes validées dans AnkiDraft avec dialogue de validation si cartes en attente."""
         if not self._prepared_notes:
             show_toast(self, self.tr("Aucune carte générée à enregistrer."), is_error=True)
             return

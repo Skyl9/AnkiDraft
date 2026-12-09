@@ -2,7 +2,7 @@
 
 **Statut :** Validé (Issue du cadrage `grill-with-docs`)  
 **ADR de Référence :** [ADR 0036 — Importation de collection (.colpkg) par remplacement intégral et préservation du studio](../adr/0036-import-colpkg-remplacement-collection-et-preservation-studio.md)  
-**Glossaire Métier :** [CONTEXT.md](https://github.com/tristanrigaud-humbert/AnkiForge/blob/master/CONTEXT.md#L328-L343) (*Import de collection (.colpkg)*, *Périmètre Collection Anki*, *Périmètre Studio / Forge*, *Sauvegarde pré-importation*)  
+**Glossaire Métier :** [CONTEXT.md](https://github.com/tristanrigaud-humbert/AnkiDraft/blob/master/CONTEXT.md#L328-L343) (*Import de collection (.colpkg)*, *Périmètre Collection Anki*, *Périmètre Studio / Forge*, *Sauvegarde pré-importation*)  
 
 **Ticket Associé :** `ankidraft_obsidian/Tickets/Import Colpkg - Remplacement Integral de Collection et Sanctuarisation Studio.md`
 
@@ -12,9 +12,9 @@
 
 Dans l'écosystème Anki, un fichier **`.colpkg`** (Collection Package) constitue une sauvegarde intégrale d'une collection (base SQLite compressée en Zstandard `collection.anki21b`, table des paquets, types de notes, cartes et médias).
 
-Jusqu'alors, AnkiForge traitait indifféremment les fichiers `.apkg` (paquets partagés de cartes) et les fichiers `.colpkg` à travers le même pipeline de fusion incrémentale ([`import_manager.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankidraft/services/cards/import_manager.py)) :
+Jusqu'alors, AnkiDraft traitait indifféremment les fichiers `.apkg` (paquets partagés de cartes) et les fichiers `.colpkg` à travers le même pipeline de fusion incrémentale ([`import_manager.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/services/cards/import_manager.py)) :
 1. **Écrasement destructeur des modèles existants :** Lorsqu'un type de note homonyme présentait des champs différents, `ImportManager` écrasait inconditionnellement son `fields_schema`, rompant les notes locales existantes qui dépendaient de l'ancienne définition.
-2. **Prolifération des cartes zombies :** L'importation n'effectuait que des ajouts et des mises à jour. Les cartes, notes et paquets supprimés dans Anki n'étaient jamais purgés d'AnkiForge, puis réapparaissaient comme des cartes fantômes lors des exports ultérieurs.
+2. **Prolifération des cartes zombies :** L'importation n'effectuait que des ajouts et des mises à jour. Les cartes, notes et paquets supprimés dans Anki n'étaient jamais purgés d'AnkiDraft, puis réapparaissaient comme des cartes fantômes lors des exports ultérieurs.
 3. **Nettoyage de modèles inopérant :** Le nettoyage des modèles orphelins n'était déclenché que si le compte de notes locales était nul, ce qui n'arrivait jamais du fait de la conservation des notes fantômes.
 4. **Interface utilisateur inadaptée :** `ImportDialog` proposait de fusionner la collection dans un paquet cible plat unique (risquant de déverser 50 paquets imbriqués dans un conteneur plat) et imposait un arbitrage carte par carte (*Smart Merge*) ingérable sur des collections volumineuses.
 5. **Rejet par plafond de décompression :** Le plafond par défaut de 1 Gio conçu pour les paquets `.apkg` provoquait le rejet d'archives de collections riches en médias.
@@ -61,7 +61,7 @@ flowchart TD
    **Je veux** que l'ensemble de mes cartes, paquets et modèles Anki soit fidèlement synchronisé et reflète exactement l'état de mon archive,  
    **Afin de** retrouver ma collection sans cartes zombies ni résidus obsolètes supprimés dans Anki.
 
-2. **En tant qu'** utilisateur ayant constitué une bibliothèque de cours et configuré des personas d'IA dans AnkiForge,  
+2. **En tant qu'** utilisateur ayant constitué une bibliothèque de cours et configuré des personas d'IA dans AnkiDraft,  
    **Je veux** que mes documents PDF, mes transcriptions, mes fragments RAG, mes agents IA et mes pipelines DAG soient intégralement préservés lors du remplacement de ma collection Anki,  
    **Afin de** ne jamais perdre ma matière de travail propre à la Forge lors d'une synchronisation.
 
@@ -85,10 +85,10 @@ flowchart TD
 
 | Fichier | Nature des Modifications |
 |---|---|
-| [`src/ankidraft/services/cards/import_manager.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankidraft/services/cards/import_manager.py) | - Constante `MAX_COLPKG_DECOMPRESSED_BYTES = 5 * 1024 * 1024 * 1024` (5 Gio).<br>- Détection stricte `source_type == "colpkg"`.<br>- Méthode dédiée `_commit_colpkg_replacement(...)`.<br>- Purge ordonnée du Périmètre Anki respectant l'intégrité référentielle.<br>- Réalignement documentaire post-import via `CoverageAlignmentService`. |
-| [`src/ankidraft/database/backup.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankidraft/database/backup.py) | - Fonction `backup_before_colpkg_import() -> Path` générant un instantané horodaté `ankidraft_backup_precolpkg_<horodatage>.db` exclu de la rotation standard. |
-| [`src/ankidraft/services/workers/import_cards_worker.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankidraft/services/workers/import_cards_worker.py) | - Émission des statuts de progression spécifiques à la sauvegarde et au remplacement de collection. |
-| [`src/ankidraft/ui/dialogs/import_dialog.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankidraft/ui/dialogs/import_dialog.py) | - Détection réactive de l'extension `.colpkg`.<br>- Masquage dynamique de `self.options_frame` (choix du paquet cible).<br>- Affichage de `self.colpkg_warning_card` (encart d'alerte explicite).<br>- Mise à jour du libellé du bouton : `Remplacer la collection`.<br>- Court-circuit de `SmartMergeDialog` lors d'un `.colpkg`. |
+| [`src/ankidraft/services/cards/import_manager.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/services/cards/import_manager.py) | - Constante `MAX_COLPKG_DECOMPRESSED_BYTES = 5 * 1024 * 1024 * 1024` (5 Gio).<br>- Détection stricte `source_type == "colpkg"`.<br>- Méthode dédiée `_commit_colpkg_replacement(...)`.<br>- Purge ordonnée du Périmètre Anki respectant l'intégrité référentielle.<br>- Réalignement documentaire post-import via `CoverageAlignmentService`. |
+| [`src/ankidraft/database/backup.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/database/backup.py) | - Fonction `backup_before_colpkg_import() -> Path` générant un instantané horodaté `ankidraft_backup_precolpkg_<horodatage>.db` exclu de la rotation standard. |
+| [`src/ankidraft/services/workers/import_cards_worker.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/services/workers/import_cards_worker.py) | - Émission des statuts de progression spécifiques à la sauvegarde et au remplacement de collection. |
+| [`src/ankidraft/ui/dialogs/import_dialog.py`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/ui/dialogs/import_dialog.py) | - Détection réactive de l'extension `.colpkg`.<br>- Masquage dynamique de `self.options_frame` (choix du paquet cible).<br>- Affichage de `self.colpkg_warning_card` (encart d'alerte explicite).<br>- Mise à jour du libellé du bouton : `Remplacer la collection`.<br>- Court-circuit de `SmartMergeDialog` lors d'un `.colpkg`. |
 
 ### 4.2 Périmètres de Persistance Peewee
 
@@ -178,7 +178,7 @@ BASE DU PROFIL (ankidraft.db)
 
 2. **Oracle Anki Officiel (`tests/integration/test_anki_colpkg_oracle.py` / `slow`) :**
    * Génération par le backend `anki` officiel d'un `.colpkg` complexe (contenant du Zstd `collection.anki21b`, du cloze et des médias).
-   * Validation de l'ingestion par AnkiForge de bout en bout sans aucune exception : analyse non destructive, remplacement atomique, fidélité des notes/cartes dérivées, gabarits HTML/CSS, hiérarchie des paquets, médias et sanctuarisation du Studio.
+   * Validation de l'ingestion par AnkiDraft de bout en bout sans aucune exception : analyse non destructive, remplacement atomique, fidélité des notes/cartes dérivées, gabarits HTML/CSS, hiérarchie des paquets, médias et sanctuarisation du Studio.
    * Le format moderne est explicitement certifié (`collection.anki21b` + table `media` Zstandard) : une régression vers `legacy=True` fait échouer l'oracle.
 
 3. **Interface Graphique Headless (`tests/ui/test_import_dialog_colpkg.py`) :**

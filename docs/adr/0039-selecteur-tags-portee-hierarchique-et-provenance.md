@@ -15,7 +15,7 @@ L'analyse de la cause racine dans le code source a mis en évidence plusieurs an
 1. **Troncation arbitraire de la requête SQLite** :
    La méthode `EditionView._show_tag_modal()` exécutait une requête Peewee bridée par `.limit(500)`. Sur toute collection dépassant 500 notes, les tags portés par les notes au-delà de ce seuil étaient silencieusement ignorés.
 2. **Divergence de désérialisation des tags** :
-   Le chargement utilisait un `json.loads(str(note.tags))` ad-hoc ignorant les tags stockés sous forme de chaînes délimitées par des espaces (format standard Anki brut) et contournant la fonction canonique `parse_note_tags()` de `ankiforge.utils.tags`. De même, `TagSelectWindow._load_tags()` appliquait un parsing JSON strict vulnérable aux formats legacy.
+   Le chargement utilisait un `json.loads(str(note.tags))` ad-hoc ignorant les tags stockés sous forme de chaînes délimitées par des espaces (format standard Anki brut) et contournant la fonction canonique `parse_note_tags()` de `ankidraft.utils.tags`. De même, `TagSelectWindow._load_tags()` appliquait un parsing JSON strict vulnérable aux formats legacy.
 3. **Absence de portée contextuelle par paquet** :
    L'ouverture du modal scannait la base globale (jusqu'à 500) sans tenir compte du paquet sélectionné dans la barre latérale, obligeant l'utilisateur à parcourir des tags non pertinents pour le deck en cours d'exploration.
 4. **Pollution par les tags de traçabilité documentaire** :
@@ -52,7 +52,7 @@ Le sélecteur `TagSelectWindow` est généralisé comme composant d'assistance p
 - **Exhaustivité garantie** : 100% des tags d'une collection ou d'un paquet sont accessibles, quelle que soit la volumétrie.
 - **Pertinence contextuelle** : l'utilisateur explore en priorité les tags pertinents pour le dossier ou le paquet dans lequel il travaille.
 - **Clarté visuelle** : les tags techniques de traçabilité ne submergent plus les listes de révision par défaut.
-- **Cohérence d'interface** : l'utilisateur dispose d'un outil unique et familier pour choisir un tag partout dans AnkiForge.
+- **Cohérence d'interface** : l'utilisateur dispose d'un outil unique et familier pour choisir un tag partout dans AnkiDraft.
 
 ### Neutres / Points de vigilance
 - Sur des collections massives (ex. 50 000+ cartes), la requête de collecte des tags doit cibler uniquement les colonnes nécessaires (`NoteModel.tags` et `CardModel.deck_id`) pour éviter toute instanciation coûteuse de modèles en mémoire.

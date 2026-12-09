@@ -36,7 +36,7 @@ db.init(str(get_default_db_path()))
 
 
 class BaseModel(Model):
-    """Classe de base pour tous les modèles Peewee d'AnkiForge."""
+    """Classe de base pour tous les modèles Peewee d'AnkiDraft."""
 
     id: Any
     delete: Any

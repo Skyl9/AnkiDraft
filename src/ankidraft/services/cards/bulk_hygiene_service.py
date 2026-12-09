@@ -1,4 +1,4 @@
-"""Service de maintenance et d'hygiène en masse des notes, cartes et modèles AnkiForge.
+"""Service de maintenance et d'hygiène en masse des notes, cartes et modèles AnkiDraft.
 
 Fournit des opérations atomiques et contrôlées (avec Two-Phase Commit pour les mutations larges) :
 - Nettoyage et assainissement du HTML inline sur les champs de notes.
@@ -708,7 +708,7 @@ class BulkHygieneService:
         """Analyse la collection pour détecter les grappes de tags sensibles à la casse ou proches selon Levenshtein.
 
         Exclut rigoureusement les tags de traçabilité documentaire (is_provenance_tag)
-        et le tag système ankiforge_generated.
+        et le tag système ankidraft_generated.
 
         Args:
             note_ids: Périmètre restreint d'identifiants de notes (None pour toute la collection).

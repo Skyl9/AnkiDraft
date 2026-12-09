@@ -1,4 +1,4 @@
-"""Point d'entrée et runner CLI pour le serveur MCP d'AnkiForge en mode headless."""
+"""Point d'entrée et runner CLI pour le serveur MCP d'AnkiDraft en mode headless."""
 
 from __future__ import annotations
 

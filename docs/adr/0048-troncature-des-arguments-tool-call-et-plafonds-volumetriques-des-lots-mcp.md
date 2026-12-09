@@ -29,7 +29,7 @@ Le ticket initial attribuait cette panne à un « buffer JSON-RPC plafonné à ~
 
 Le plafond de transport réel est donc de 4 Mio, soit déjà très au-dessus de la cible « 2 à 5 Mo » du ticket et **deux ordres de grandeur au-dessus** du seuil de panne observé (~10 k caractères). Relever ce plafond n'aurait donc strictement aucun effet.
 
-### B. Faits vérifiés dans le code AnkiForge
+### B. Faits vérifiés dans le code AnkiDraft
 
 | Élément | Constat |
 | --- | --- |

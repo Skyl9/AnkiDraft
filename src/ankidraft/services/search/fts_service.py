@@ -1,4 +1,4 @@
-"""Service de recherche plein-texte SQLite FTS5 pour AnkiForge.
+"""Service de recherche plein-texte SQLite FTS5 pour AnkiDraft.
 
 Fournit l'indexation, la synchronisation, la recherche avec scoring BM25
 et la génération de snippets pour les notes et tags.

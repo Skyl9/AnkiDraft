@@ -8,10 +8,10 @@
 
 ## Problématique (Problem Statement)
 
-Le système actuel de notifications d'AnkiForge (`ToastManager` dans `src/ankidraft/ui/widgets/toast.py` et `SystemNotificationService` dans `src/ankidraft/services/system/notification_service.py`) présente quatre défauts majeurs qui dégradent l'expérience dès que plusieurs événements surviennent ou qu'AnkiForge n'est pas visible au premier plan :
+Le système actuel de notifications d'AnkiDraft (`ToastManager` dans `src/ankidraft/ui/widgets/toast.py` et `SystemNotificationService` dans `src/ankidraft/services/system/notification_service.py`) présente quatre défauts majeurs qui dégradent l'expérience dès que plusieurs événements surviennent ou qu'AnkiDraft n'est pas visible au premier plan :
 
 1. **Notifications hors app défaillantes :** `SystemNotificationService` s'appuie uniquement sur `QSystemTrayIcon.showMessage()`, sans menu contextuel ni gestion du clic (`messageClicked`), sans regroupement natif ni pastille Dock/barre des tâches. Sur macOS (particulièrement en exécution CLI `uv run ankidraft`, mais aussi en bundle `.app` sans `CFBundleIdentifier` explicite ni intégration `UNUserNotificationCenter`), les bannières système échouent silencieusement ou génèrent une icône de barre de menus orpheline.
-2. **Détection inexacte du premier plan & toasts parasites hors app :** `is_window_active(host_window)` teste `host_window.isActiveWindow()` et retourne `False` lorsqu'une boîte de dialogue modale/secondaire d'AnkiForge détient le focus. Inversement, `ToastManager.show()` instancie et affiche systématiquement un widget `Toast` (`Qt.WindowType.ToolTip`) et démarre son minuteur de 4 s même lorsque la fenêtre est minimisée, masquée ou en arrière-plan.
+2. **Détection inexacte du premier plan & toasts parasites hors app :** `is_window_active(host_window)` teste `host_window.isActiveWindow()` et retourne `False` lorsqu'une boîte de dialogue modale/secondaire d'AnkiDraft détient le focus. Inversement, `ToastManager.show()` instancie et affiche systématiquement un widget `Toast` (`Qt.WindowType.ToolTip`) et démarre son minuteur de 4 s même lorsque la fenêtre est minimisée, masquée ou en arrière-plan.
 3. **Absence d'effet visuel empilé dans l'app :** `ToastManager` positionne jusqu'à 3 toasts en colonne plate et détruit immédiatement le plus ancien dès qu'un 4e arrive. Il n'existe ni effet de cartes superposées (cartes les unes derrière les autres), ni dépliage interactif au survol, ni file d'attente FIFO de débordement.
 4. **Absence de filtrage sémantique vers l'OS :** `ToastManager.show()` transfère sans distinction les ~600 appels `show_toast()` vers `SystemNotificationService`, y compris les micro-confirmations synchrones locales (« Copié dans le presse-papiers »), risquant un spam du Centre de notifications OS.
 
@@ -22,8 +22,8 @@ Le système actuel de notifications d'AnkiForge (`ToastManager` dans `src/ankidr
 Refondre l'architecture de notification en deux couches complémentaires et strictement cloisonnées entre **in-app** et **OS natif** :
 
 1. **Frontière stricte Dans l'app vs Hors app visible (`is_app_foreground`) :**
-   - Détecter si AnkiForge est actif au premier plan via `QApplication.activeWindow()` (englobant la fenêtre principale et ses dialogues) et l'état non minimisé/non masqué de la fenêtre cible.
-   - Lorsque AnkiForge n'est **pas** actif au premier plan : **zéro toast flottant Qt** et **zéro file de replay** au retour ; délégation exclusive à `SystemNotificationService` (si l'événement est éligible `notify_os`) et mise à jour de la pastille compteur Dock/barre des tâches (remise à zéro automatique sur `QEvent.ApplicationActivate`).
+   - Détecter si AnkiDraft est actif au premier plan via `QApplication.activeWindow()` (englobant la fenêtre principale et ses dialogues) et l'état non minimisé/non masqué de la fenêtre cible.
+   - Lorsque AnkiDraft n'est **pas** actif au premier plan : **zéro toast flottant Qt** et **zéro file de replay** au retour ; délégation exclusive à `SystemNotificationService` (si l'événement est éligible `notify_os`) et mise à jour de la pastille compteur Dock/barre des tâches (remise à zéro automatique sur `QEvent.ApplicationActivate`).
 2. **Pile de cartes superposées in-app (`Stacked Toast Deck` dans `ToastManager`) :**
    - Afficher jusqu'à **3 cartes superposées en Z-index** en bas à droite (la plus récente au premier plan en pleine taille/opacité, les 2 précédentes légèrement décalées vers le haut avec échelle réduite et ombre de profondeur).
    - Au survol de la pile : déplier fluidement les cartes en colonne lisible, mettre en pause tous les minuteurs d'expiration et afficher un bouton **« Tout fermer »** dès 2 cartes présentes.
@@ -41,12 +41,12 @@ Refondre l'architecture de notification en deux couches complémentaires et stri
 
 ## User Stories (Extensives)
 
-1. **En tant qu'utilisateur travaillant dans AnkiForge**, lorsque 4 ou 5 notifications surviennent en rafale, je veux voir un paquet de cartes empilées les unes derrière les autres avec un badge `+2` (sans perte ni fermeture brutale), et pouvoir les déplier en colonne au survol pour toutes les lire ou cliquer « Tout fermer ».
+1. **En tant qu'utilisateur travaillant dans AnkiDraft**, lorsque 4 ou 5 notifications surviennent en rafale, je veux voir un paquet de cartes empilées les unes derrière les autres avec un badge `+2` (sans perte ni fermeture brutale), et pouvoir les déplier en colonne au survol pour toutes les lire ou cliquer « Tout fermer ».
 2. **En tant qu'utilisateur survolant une notification in-app**, je veux que le compte à rebours de toute la pile se mette en pause tant que mon curseur reste sur la zone des notifications.
-3. **En tant qu'utilisateur ayant minimisé AnkiForge ou basculé vers un autre logiciel (navigateur, Obsidian, terminal)**, lorsqu'un pipeline DAG se termine, échoue ou lorsqu'un agent MCP propose un patch, je veux recevoir une vraie notification native de mon OS (Centre de notifications macOS / Windows / Linux) sans qu'aucun toast Qt fantôme ne flotte ni ne s'accumule pour me submerger à mon retour.
-4. **En tant qu'utilisateur recevant plusieurs alertes pendant mon absence**, je veux qu'elles se regroupent proprement dans le Centre de notifications de mon OS par catégorie (ex. MCP, Pipelines, Import/Export) et voir une pastille compteur sur l'icône du Dock / barre des tâches qui disparaît dès que je reviens sur AnkiForge.
-5. **En tant qu'utilisateur cliquant sur une notification OS native**, je veux qu'AnkiForge revienne au premier plan (même s'il était minimisé) et m'amène directement dans la vue concernée (ex. Garde-Fou MCP ou vue Pipelines).
-6. **En tant qu'utilisateur exécutant AnkiForge en développement (`uv run ankidraft`) sur macOS**, je veux recevoir les notifications natives via `osascript` sans erreur `UNUserNotificationCenter` ni création d'une icône de barre de menus vide sans menu.
+3. **En tant qu'utilisateur ayant minimisé AnkiDraft ou basculé vers un autre logiciel (navigateur, Obsidian, terminal)**, lorsqu'un pipeline DAG se termine, échoue ou lorsqu'un agent MCP propose un patch, je veux recevoir une vraie notification native de mon OS (Centre de notifications macOS / Windows / Linux) sans qu'aucun toast Qt fantôme ne flotte ni ne s'accumule pour me submerger à mon retour.
+4. **En tant qu'utilisateur recevant plusieurs alertes pendant mon absence**, je veux qu'elles se regroupent proprement dans le Centre de notifications de mon OS par catégorie (ex. MCP, Pipelines, Import/Export) et voir une pastille compteur sur l'icône du Dock / barre des tâches qui disparaît dès que je reviens sur AnkiDraft.
+5. **En tant qu'utilisateur cliquant sur une notification OS native**, je veux qu'AnkiDraft revienne au premier plan (même s'il était minimisé) et m'amène directement dans la vue concernée (ex. Garde-Fou MCP ou vue Pipelines).
+6. **En tant qu'utilisateur exécutant AnkiDraft en développement (`uv run ankidraft`) sur macOS**, je veux recevoir les notifications natives via `osascript` sans erreur `UNUserNotificationCenter` ni création d'une icône de barre de menus vide sans menu.
 7. **En tant qu'utilisateur dans *Réglages → Général***, je veux pouvoir tester l'envoi d'une notification OS (et déclencher l'autorisation système macOS sur demande si nécessaire) sans être interrompu par une popup d'autorisation au premier démarrage de l'application.
 
 ---
@@ -146,7 +146,7 @@ class OSNotificationPayload(TypedDict, total=False):
 1. **Détection premier plan (`is_app_foreground(host_window: QWidget | None = None) -> bool`) :**
    - Retourne `False` si `QApplication.instance()` est `None`.
    - Si `host_window is not None` et `(host_window.isMinimized() or not host_window.isVisible())` : si `app.activeWindow()` est `None` ou égale à `host_window`, retourne `False`.
-   - Retourne `app.activeWindow() is not None` (couvrant ainsi `MainWindow` et toute modale/fenêtre secondaire active d'AnkiForge).
+   - Retourne `app.activeWindow() is not None` (couvrant ainsi `MainWindow` et toute modale/fenêtre secondaire active d'AnkiDraft).
    - Conserver `is_window_active(host_window)` en délégation rétrocompatible vers `is_app_foreground(host_window)` (ou comportement attendu par les tests existants — vérifier que `test_system_notification_service.py` reste 100 % vert ou mis à jour explicitement selon le nouveau contrat).
 2. **Sélection du backend natif (`_resolve_backend()`) :**
    - `sys.platform == "darwin"` :
@@ -230,5 +230,5 @@ Stratégie de test exclusivement **déterministe et headless (`pytest` / `pytest
 ## Hors Périmètre (Out of Scope)
 
 - Enregistrement d'un historique complet des toasts éphémères dans `NotificationMenuPopup` (la cloche TopBar reste dédiée aux diagnostics proactifs de la collection ; les notifications hors app sont gérées nativement par le Centre de notifications de l'OS).
-- Notifications push distantes, synchronisation multi-appareils ou service d'arrière-plan persistant après fermeture complète du processus AnkiForge (`quit`).
+- Notifications push distantes, synchronisation multi-appareils ou service d'arrière-plan persistant après fermeture complète du processus AnkiDraft (`quit`).
 - Signature notarisation Apple Developer ID / certificats Authenticode Windows (déjà couverts par la chaîne de release existante).

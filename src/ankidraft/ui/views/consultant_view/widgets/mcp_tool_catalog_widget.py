@@ -1,7 +1,7 @@
 """Sous-onglet interactif Catalogue des Outils MCP (Model Context Protocol).
 
 Permet d'explorer, de filtrer par catégorie et de rechercher parmi les 65 outils
-exposés par le serveur MCP local d'AnkiForge, avec affichage détaillé des schémas
+exposés par le serveur MCP local d'AnkiDraft, avec affichage détaillé des schémas
 JSON de paramètres, des règles de Two-Phase Commit et des garde-fous associés.
 """
 

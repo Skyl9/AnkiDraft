@@ -1,7 +1,7 @@
 """Réexport de CoverageAlignmentService pour le domaine RAG et Smart Coverage.
 
 Permet l'accès unifié à CoverageAlignmentService depuis le package rag ou audit
-conformément à l'architecture modulaire AnkiForge et l'ADR 0009.
+conformément à l'architecture modulaire AnkiDraft et l'ADR 0009.
 """
 
 from __future__ import annotations

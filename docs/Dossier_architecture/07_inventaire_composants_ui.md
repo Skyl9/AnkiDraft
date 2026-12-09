@@ -107,7 +107,7 @@ Ce document maintient la liste détaillée des widgets, composants et dialogues 
 
 ## 4. Outils Développeur (`src/ankidraft/ui/widget_gallery/`)
 
-La galerie de widgets est un banc d'observation visuel réservé au mode développement (`ANKIFORGE_ENV=development`), accessible depuis **Paramètres → onglet Développeur → Galerie de widgets**.
+La galerie de widgets est un banc d'observation visuel réservé au mode développement (`ANKIDRAFT_ENV=development`), accessible depuis **Paramètres → onglet Développeur → Galerie de widgets**.
 
 * **`widget_gallery_window.py` :** `WidgetGalleryWindow`, dialogue 1000×700px (recherche plein texte, arbre des familles, volet d'aperçu, sélecteur de thème, sélecteur de disposition et bouton « Ouvrir en modal »).
 * **`registry.py` :** registre déclaratif des entrées (`GalleryEntry`, décorateur `gallery_widget`, `WidgetGalleryRegistry`), avec le drapeau `modal`.

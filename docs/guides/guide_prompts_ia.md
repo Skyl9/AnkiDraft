@@ -1,6 +1,6 @@
 # Ingénierie de Prompts & Jinja2 🧠
 
-Les prompts utilisés dans AnkiForge ne sont pas de simples chaînes de texte statiques. Ils reposent sur le moteur de templating **Jinja2** couplé à un **bouclier anti-hallucination** pour garantir des flashcards pédagogiquement irréprochables et techniquement exploitables.
+Les prompts utilisés dans AnkiDraft ne sont pas de simples chaînes de texte statiques. Ils reposent sur le moteur de templating **Jinja2** couplé à un **bouclier anti-hallucination** pour garantir des flashcards pédagogiquement irréprochables et techniquement exploitables.
 
 ---
 
@@ -42,7 +42,7 @@ Format de sortie attendu : Rends un objet JSON valide conforme au schéma demand
 
 ## 🛡️ 2. Le Bouclier Anti-Hallucination & Sorties Structurées
 
-L'intelligence artificielle générative peut parfois dévier des consignes de format. AnkiForge déploie une triple barrière défensive :
+L'intelligence artificielle générative peut parfois dévier des consignes de format. AnkiDraft déploie une triple barrière défensive :
 
 ```mermaid
 graph TD
@@ -55,4 +55,4 @@ graph TD
 
 1. **Extraction par Regex Multi-Lignes** : Même si le modèle ajoute des phrases de politesse ("*Voici les cartes au format JSON :*"), le parseur isole chirurgicalement le bloc JSON principal.
 2. **Validation Schématique Stricte** : Chaque carte générée est inspectée : présence des champs `front` et `back`, cohérence des indices de cloze (`{{c1::...}}`), absence de balises HTML non autorisées.
-3. **Boucle d'Auto-Guérison (*Self-Healing*)** : En cas de syntaxe JSON brisée (accolade manquante, virgule traînante), AnkiForge renvoie automatiquement l'erreur au modèle dans une requête corrective ultra-courte pour réparation immédiate sans intervention de l'utilisateur.
+3. **Boucle d'Auto-Guérison (*Self-Healing*)** : En cas de syntaxe JSON brisée (accolade manquante, virgule traînante), AnkiDraft renvoie automatiquement l'erreur au modèle dans une requête corrective ultra-courte pour réparation immédiate sans intervention de l'utilisateur.

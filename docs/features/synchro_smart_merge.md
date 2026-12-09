@@ -1,14 +1,14 @@
 # Synchronisation & Fusion 3 Voies (Smart Merge) 🔄
 
-AnkiForge fonctionne selon un modèle déconnecté (*air-gapped*) vis-à-vis d'Anki : il possède sa propre base SQLite isolée et communique via l'import de paquets `.apkg` ou de collections `.colpkg` et l'export de paquets `.apkg`.
+AnkiDraft fonctionne selon un modèle déconnecté (*air-gapped*) vis-à-vis d'Anki : il possède sa propre base SQLite isolée et communique via l'import de paquets `.apkg` ou de collections `.colpkg` et l'export de paquets `.apkg`.
 
-Pour éviter toute perte de données ou écrasement intempestif de vos révisions, AnkiForge intègre un moteur de **fusion intelligente 3 voies (*Smart Merge*)**.
+Pour éviter toute perte de données ou écrasement intempestif de vos révisions, AnkiDraft intègre un moteur de **fusion intelligente 3 voies (*Smart Merge*)**.
 
 ---
 
 ## 🛡️ 1. La Règle d'Or de la Fusion
 
-Lors de la synchronisation entre AnkiForge et votre profil Anki, la politique de fusion repose sur un principe fondamental :
+Lors de la synchronisation entre AnkiDraft et votre profil Anki, la politique de fusion repose sur un principe fondamental :
 
 !!! warning "Règle d'Or"
     Seules les modifications concurrentes du **contenu textuel brut** d'une note (Question ou Réponse) déclenchent un conflit nécessitant un arbitrage humain.
@@ -24,7 +24,7 @@ Inspiré des outils de merge différentiel des IDEs professionnels (JetBrains In
 ```text
 ┌──────────────────────┬──────────────────────┬──────────────────────┐
 │  VERSION LOCALE      │   RÉSULTAT FUSION    │   VERSION DISTANTE   │
-│   (AnkiForge)        │     (Interactif)     │    (Paquet Anki)     │
+│   (AnkiDraft)        │     (Interactif)     │    (Paquet Anki)     │
 ├──────────────────────┼──────────────────────┼──────────────────────┤
 │ Recto:               │ Recto:               │ Recto:               │
 │ "Qu'est-ce que FSRS?"│ "Qu'est-ce que FSRS?"│ "Définition de FSRS ?"│
@@ -40,7 +40,7 @@ Inspiré des outils de merge différentiel des IDEs professionnels (JetBrains In
 - **Coloration Différentielle** : Les portions de texte ajoutées, supprimées ou modifiées sont surlignées en temps réel.
 - **Flèches d'Arbitrage en 1-Clic** : Cliquez sur les chevrons `<<<` ou `>>>` pour injecter immédiatement la version locale ou distante dans le résultat final.
 - **Édition Manuelle Live** : Le panneau central reste un éditeur de texte complet dans lequel vous pouvez combiner ou reformuler librement les deux versions.
-- **Validation Globale** : Un bouton "Tout résoudre automatiquement" permet d'appliquer la stratégie par défaut (ex: donner priorité à la version AnkiForge pour les cartes modifiées récemment).
+- **Validation Globale** : Un bouton "Tout résoudre automatiquement" permet d'appliquer la stratégie par défaut (ex: donner priorité à la version AnkiDraft pour les cartes modifiées récemment).
 
 ---
 

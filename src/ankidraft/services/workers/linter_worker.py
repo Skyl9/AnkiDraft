@@ -1,4 +1,4 @@
-"""Worker asynchrone pour l'Audit et le Linter Wozniak AnkiForge.
+"""Worker asynchrone pour l'Audit et le Linter Wozniak AnkiDraft.
 
 Orchestre l'analyse par lots des cartes en arrière-plan et gère la persistance de l'audit en base.
 """

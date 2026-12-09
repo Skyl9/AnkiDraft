@@ -1,4 +1,4 @@
-"""Paquet des dépôts d'AnkiForge (couche d'accès aux données).
+"""Paquet des dépôts d'AnkiDraft (couche d'accès aux données).
 
 Encapsule les requêtes Peewee ORM et garantit l'isolation des transactions.
 """

@@ -197,7 +197,7 @@
   <!-- Bottom foundation bar: Agent Workspace & Skills (y=322..398) -->
   <g transform="translate(22, 322)">
     <rect class="base-box" x="0" y="0" width="916" height="76" rx="8" />
-    <text class="base-kicker" x="18" y="22">FOUNDATION · AGENT WORKSPACE &amp; SKILLS (~/ankiforge_agentique)</text>
+    <text class="base-kicker" x="18" y="22">FOUNDATION · AGENT WORKSPACE &amp; SKILLS (~/ankidraft_agentique)</text>
     <text class="base-muted" x="898" y="22" text-anchor="end">MCP Server (Alt+5) › Guides &amp; Workspaces</text>
     <text class="base-title" x="18" y="44">13 general Skills + protected profile rules</text>
     <text class="base-text" x="18" y="63">Your assistant loads the active profile and exact workflow (courses, OCR, leeches, duplicates) · Resynced without ever overwriting your rules.</text>

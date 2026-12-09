@@ -86,7 +86,7 @@ class TaxonomyRepairResult:
 
 
 class TaxonomyService:
-    """Service d'administration globale de la taxonomie des tags AnkiForge."""
+    """Service d'administration globale de la taxonomie des tags AnkiDraft."""
 
     @classmethod
     def _get_target_notes(cls, deck_id: int | None = None) -> list[NoteModel]:

@@ -14,7 +14,7 @@ Ce fonctionnement présentait plusieurs limitations majeures :
 1. **Absence de contrôle de portée** : Impossible en code ou en test de restreindre l'extraction à quelques pages d'un PDF volumineux (`--page_range`), obligeant à traiter 100 % du document.
 2. **Impossibilité de moduler l'OCR** : Impossible de forcer la reconnaissance optique (`--force_ocr`) sur des scans dégradés, ni de désactiver l'OCR (`--disable_ocr`) pour une extraction vectorielle ultra-rapide.
 3. **Opacité matérielle** : Le sous-processus `marker_single` héritait de l'environnement sans consigne de périphérique (`TORCH_DEVICE`). Sur Apple Silicon (macOS ARM64), cela pouvait entraîner des replis CPU inefficaces ; en environnement de test CI, l'absence de contrôle sur le GPU pouvait provoquer des fuites mémoire.
-4. **Risque de dérive LLM interne** : Marker 1.8+ propose un drapeau `--use_llm` avec services distants (OpenAI, Gemini, Claude). Laisser un outil externe exécuter des requêtes réseau non supervisées violerait la traçabilité des coûts, des tokens et des clés d'API sanctuarisée par le moteur DAG d'AnkiForge.
+4. **Risque de dérive LLM interne** : Marker 1.8+ propose un drapeau `--use_llm` avec services distants (OpenAI, Gemini, Claude). Laisser un outil externe exécuter des requêtes réseau non supervisées violerait la traçabilité des coûts, des tokens et des clés d'API sanctuarisée par le moteur DAG d'AnkiDraft.
 
 ## Options considérées
 
@@ -43,7 +43,7 @@ Le module `src/ankidraft/services/parsing/marker_service.py` héberge la datacla
   - `device: str | None = None` : périphérique d'exécution cible.
   - `extra_cli_args: list[str] = field(default_factory=list)` : trappe de fuite pour arguments CLI additionnels.
 - **Paramètre sanctuarisé** : `--paginate_output` est **toujours** injecté dans la ligne de commande, car `ChunkingService._MARKER_PAGE_RE` en dépend pour la pagination des fragments.
-- **Interdiction formelle de `--use_llm`** : Le contrat d'options n'expose aucun service LLM tiers pour Marker. L'enrichissement sémantique relève exclusivement des pipelines d'AnkiForge.
+- **Interdiction formelle de `--use_llm`** : Le contrat d'options n'expose aucun service LLM tiers pour Marker. L'enrichissement sémantique relève exclusivement des pipelines d'AnkiDraft.
 
 ### 2. Accélération matérielle et périphérique cible
 La méthode de génération CLI configure l'environnement du sous-processus :
@@ -53,13 +53,13 @@ La méthode de génération CLI configure l'environnement du sous-processus :
   - `cuda` si plateforme avec GPU Nvidia compatible.
   - `cpu` par défaut ou en environnement headless / CI.
 
-### 3. Surcharge de développement local (`ANKIFORGE_MARKER_*`)
+### 3. Surcharge de développement local (`ANKIDRAFT_MARKER_*`)
 Une fabrique `MarkerOptions.from_env()` (ou l'initialisation par défaut) prend en compte les variables d'environnement de commodité :
-- `ANKIFORGE_MARKER_PAGE_RANGE` (ex: `"1-5"`)
-- `ANKIFORGE_MARKER_DISABLE_OCR` (`"1"` / `"true"`)
-- `ANKIFORGE_MARKER_FORCE_OCR` (`"1"` / `"true"`)
-- `ANKIFORGE_MARKER_DEVICE` (`"cpu"`, `"mps"`)
-Permet au développeur de lancer `ANKIFORGE_MARKER_PAGE_RANGE=1-3 uv run ankiforge --dev` pour tester instantanément un document sans toucher au code.
+- `ANKIDRAFT_MARKER_PAGE_RANGE` (ex: `"1-5"`)
+- `ANKIDRAFT_MARKER_DISABLE_OCR` (`"1"` / `"true"`)
+- `ANKIDRAFT_MARKER_FORCE_OCR` (`"1"` / `"true"`)
+- `ANKIDRAFT_MARKER_DEVICE` (`"cpu"`, `"mps"`)
+Permet au développeur de lancer `ANKIDRAFT_MARKER_PAGE_RANGE=1-3 uv run ankidraft --dev` pour tester instantanément un document sans toucher au code.
 
 ### 4. Injection par argument optionnel
 - `DocumentParser.parse_document` et `_parse_pdf_with_marker` acceptent `marker_options: MarkerOptions | None = None`.

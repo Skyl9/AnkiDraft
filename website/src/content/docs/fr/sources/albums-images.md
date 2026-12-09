@@ -32,5 +32,5 @@ Vous avez pris en photo le tableau de l’amphithéâtre, photographié des fich
 - **Forger des cartes** : envoie l’album directement vers le Studio de Création (<kbd>Alt+2</kbd>) ou lancez une **occlusion d’image** depuis l’inspecteur pour masquer des légendes de schémas.
 
 :::tip
-Vous travaillez sans clé API avec Claude Code, Cursor ou Antigravity ? Le Skill `ingestion-albums-visuels` de votre espace `~/ankiforge_agentique` sait inspecter et structurer vos planches avant de les soumettre au **Garde-Fou & Validation** (<kbd>Alt+5</kbd>).
+Vous travaillez sans clé API avec Claude Code, Cursor ou Antigravity ? Le Skill `ingestion-albums-visuels` de votre espace `~/ankidraft_agentique` sait inspecter et structurer vos planches avant de les soumettre au **Garde-Fou & Validation** (<kbd>Alt+5</kbd>).
 :::

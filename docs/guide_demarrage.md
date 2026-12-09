@@ -1,6 +1,6 @@
 # Prise en Main Rapide ⚡
 
-Ce tutoriel pas-à-pas vous guide dans la création, la validation et l'export de votre tout premier paquet de flashcards Anki avec AnkiForge en moins de 5 minutes.
+Ce tutoriel pas-à-pas vous guide dans la création, la validation et l'export de votre tout premier paquet de flashcards Anki avec AnkiDraft en moins de 5 minutes.
 
 ---
 
@@ -24,7 +24,7 @@ flowchart LR
 
 ## 1. Premier Lancement & Gestion des Profils
 
-Lorsque vous démarrez AnkiForge (`uv run ankiforge`) :
+Lorsque vous démarrez AnkiDraft (`uv run ankidraft`) :
 1. L'application charge le profil par défaut (`default`). Chaque profil dispose d'une base SQLite étanche (`~/.ankiforge/profiles/<nom>/ankiforge.db`) et d'un dossier de médias dédié.
 2. L'interface s'ouvre dans un environnement multi-dock inspiré des IDEs JetBrains : les panneaux sont redimensionnables et détachables en fenêtres indépendantes.
 
@@ -35,7 +35,7 @@ Lorsque vous démarrez AnkiForge (`uv run ankiforge`) :
 1. Rendez-vous dans la vue **Hub Documentaire** (icône dossier dans la barre latérale).
 2. Cliquez sur **Importer un document** :
    - **PDF** : Sélectionnez un fichier de cours ou un article de recherche. Le moteur `Marker` procède au découpage sémantique et extrait les formules mathématiques en LaTeX natif. (Note : la première utilisation télécharge les poids du modèle localement et requiert une connexion Internet active ; `pdfplumber` reste disponible en repli hors-ligne).
-   - **Vidéo YouTube** : Collez simplement l'URL de la vidéo. AnkiForge télécharge les sous-titres officiels ou lance une transcription locale via Whisper.
+   - **Vidéo YouTube** : Collez simplement l'URL de la vidéo. AnkiDraft télécharge les sous-titres officiels ou lance une transcription locale via Whisper.
    - **Page Web** : Entrez l'URL d'un article Wikipédia ou d'un blog technique pour en extraire un texte épuré sans publicités.
 3. Le document apparaît dans votre bibliothèque avec son taux de couverture documentaire (*Smart Coverage*).
 

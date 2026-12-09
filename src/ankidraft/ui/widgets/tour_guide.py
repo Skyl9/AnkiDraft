@@ -1,4 +1,4 @@
-"""Tour Guide & Onboarding interactif pour AnkiForge.
+"""Tour Guide & Onboarding interactif pour AnkiDraft.
 
 Fournit à la fois les bulles d'aide contextuelles par vue (``TourBubble``)
 et le moteur compagnon non bloquant piloté par événements (``InteractiveTourController``

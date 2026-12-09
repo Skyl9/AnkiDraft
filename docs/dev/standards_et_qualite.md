@@ -1,6 +1,6 @@
 # Standards de Code & Typage Strict 🛡️
 
-Le développement d'AnkiForge obéit à des standards de qualité logicielle de niveau industriel, formalisés dans `GEMINI.md`. Tout contributeur ou agent intervenant sur le projet est tenu de respecter scrupuleusement ces règles.
+Le développement d'AnkiDraft obéit à des standards de qualité logicielle de niveau industriel, formalisés dans `GEMINI.md`. Tout contributeur ou agent intervenant sur le projet est tenu de respecter scrupuleusement ces règles.
 
 ---
 
@@ -71,7 +71,7 @@ git config core.hooksPath .githooks
 ```
 Toute tentative de `git push` déclenche automatiquement la porte de vérification. En cas d'échec, le push est bloqué. Un contournement d'urgence explicite et journalisé au niveau `WARNING` reste possible :
 ```bash
-ANKIFORGE_BYPASS_PRE_PUSH=1 git push
+ANKIDRAFT_BYPASS_PRE_PUSH=1 git push
 ```
 
 ### Skill Agentique Associé (`verification-environnement`)

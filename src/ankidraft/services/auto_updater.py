@@ -1,4 +1,4 @@
-"""Service d'auto-mise à jour durci et sécurisé pour AnkiForge.
+"""Service d'auto-mise à jour durci et sécurisé pour AnkiDraft.
 
 Caractéristiques de sécurité :
 1. Confinement strict des fichiers dans ~/.ankidraft/updates/ (Protection Path Traversal).
@@ -62,7 +62,7 @@ def _find_current_macos_app_bundle() -> Path:
     """Résout dynamiquement le chemin du bundle .app courant sur macOS.
 
     Remonte depuis Contents/MacOS/<binary> vers le .app parent.
-    Retourne /Applications/AnkiForge.app comme fallback si non détectable.
+    Retourne /Applications/AnkiDraft.app comme fallback si non détectable.
     """
     fallback = Path("/Applications/AnkiDraft.app")
     exe = Path(sys.executable).resolve()

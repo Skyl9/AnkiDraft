@@ -13,9 +13,9 @@ Elle sert à trois choses :
 ## 1. Ouvrir la galerie
 
 ```bash
-uv run ankiforge --dev          # environnement isolé (~/.ankiforge-dev)
+uv run ankidraft --dev          # environnement isolé (~/.ankiforge-dev)
 # ou
-ANKIFORGE_ENV=development uv run ankiforge
+ANKIDRAFT_ENV=development uv run ankidraft
 ```
 
 Parcours : **Paramètres → onglet « Développeur » → bouton « Galerie de widgets »**.
@@ -133,16 +133,16 @@ Les ViewModels, modèles Qt et délégués ne sont pas des widgets. Trois conten
 ### Règles d'or d'un aperçu
 
 - **Zéro écriture en base** et **zéro appel réseau** : uniquement les factories de
-  `ankiforge/dev/fake_data.py`.
+  `ankidraft/dev/fake_data.py`.
 - **Aucun worker persistant** : si une construction en démarre un, l'aperçu doit attendre sa
   fin (les tests vérifient `worker.wait(...)`).
 - **Pas d'effet de bord de production** : ne jamais instancier `MainWindow`, un démon MCP ou
   un gestionnaire de profil réel.
 - **Déterminisme** : mêmes données à chaque ouverture, aucun aléatoire non maîtrisé.
 
-Les données factices vivent dans `ankiforge/dev/fake_data.py` (charges statiques),
-`ankiforge/dev/fake_services.py` (dépôts en mémoire, `FakeLLMProvider`) et
-`ankiforge/dev/fake_qt_models.py` (`FakeNoteTableModel`). Ce dernier substitue la conversion
+Les données factices vivent dans `ankidraft/dev/fake_data.py` (charges statiques),
+`ankidraft/dev/fake_services.py` (dépôts en mémoire, `FakeLLMProvider`) et
+`ankidraft/dev/fake_qt_models.py` (`FakeNoteTableModel`). Ce dernier substitue la conversion
 par lot du tableau de notes pour afficher des lignes nominales sans requête Peewee ; il est
 isolé de `fake_services.py` pour ne pas faire dépendre les faux services de la couche UI.
 

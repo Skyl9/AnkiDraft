@@ -7,13 +7,13 @@
 
 ## 1. Contexte & Problématique
 
-Dans AnkiForge, le changement de type de note pour des cartes existantes présentait plusieurs limitations critiques :
+Dans AnkiDraft, le changement de type de note pour des cartes existantes présentait plusieurs limitations critiques :
 
 1. **Absence de synchronisation des cartes physiques (`CardModel`)** :
-   - L'implémentation historique de [`NoteTypeService.change_note_type`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankiforge/services/cards/note_type_service.py) s'interdisait formellement de créer ou supprimer des cartes physiques, sous prétexte de « préserver l'historique SRS ».
+   - L'implémentation historique de [`NoteTypeService.change_note_type`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/services/cards/note_type_service.py) s'interdisait formellement de créer ou supprimer des cartes physiques, sous prétexte de « préserver l'historique SRS ».
    - **Conséquence directe** : si une note passait d'un modèle à 1 gabarit (ex: *Basique*) vers un modèle à 2 gabarits (ex: *Basique (carte inversée)*), la deuxième carte physique n'était jamais créée. Inversement, en passant d'un modèle à 2 gabarits vers un modèle à 1 gabarit, la carte physique d'indice `template_index = 1` restait orpheline en base avec un pointeur de gabarit inexistant, corrompant le rendu visuel et les requêtes de révision.
 2. **Remappage aveugle et perte silencieuse de données dans l'IHM** :
-   - Dans la vue d'Édition ([`EditionView`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankiforge/ui/views/edition_view/view.py)), l'action ouvrait un simple sélecteur de modèle ([`ModelSelectWindow`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankiforge/ui/dialogs/model_select_modal.py)) sans aucune étape de correspondance interactive.
+   - Dans la vue d'Édition ([`EditionView`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/ui/views/edition_view/view.py)), l'action ouvrait un simple sélecteur de modèle ([`ModelSelectWindow`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/ui/dialogs/model_select_modal.py)) sans aucune étape de correspondance interactive.
    - Les champs étaient assignés à l'aveugle par simple coïncidence de nom ou par ordre positionnel (`0 -> 0`, `1 -> 1`). Tout champ source non concordant était jeté sans préavis.
    - L'action ne supportait qu'une seule note à la fois et ignorait la sélection multiple.
 3. **Fragilité et hallucinations de l'IA via l'outil MCP (`change_note_type`)** :
@@ -35,9 +35,9 @@ Lors d'une migration de type de note :
    - Pour chaque carte physique existante liée à un gabarit cible valide : son `template_index` est mis à jour et l'ensemble de ses statistiques SRS FSRS (`ivl`, `reps`, `lapses`, `stability`, `difficulty`, `retrievability`, `flags`, `is_suspended`) est intégralement préservé.
    - Pour les cartes physiques surnuméraires (pointant vers un gabarit source non réassigné ou absent du modèle cible) : la carte physique est supprimée de façon transactionnelle dans la base SQLite, en stricte conformité avec le comportement officiel d'Anki.
 2. **Génération conditionnelle des nouveaux gabarits** :
-   - Pour tout gabarit cible qui n'était pas couvert par une ancienne carte physique : le moteur évalue la règle de génération conditionnelle Anki ([`should_generate_card`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankiforge/services/cards/note_manager.py)). Si le recto généré n'est pas vide, une nouvelle carte physique [`CardModel`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankiforge/database/models/cards.py) est créée pour cette note dans le paquet d'origine.
+   - Pour tout gabarit cible qui n'était pas couvert par une ancienne carte physique : le moteur évalue la règle de génération conditionnelle Anki ([`should_generate_card`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/services/cards/note_manager.py)). Si le recto généré n'est pas vide, une nouvelle carte physique [`CardModel`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/database/models/cards.py) est créée pour cette note dans le paquet d'origine.
 3. **Atomicité globale** :
-   - La migration du lot complet de notes et de l'ensemble de leurs cartes physiques s'exécute dans une transaction SQLite unique [`db.atomic()`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankiforge/database/base.py) : tout ou rien.
+   - La migration du lot complet de notes et de l'ensemble de leurs cartes physiques s'exécute dans une transaction SQLite unique [`db.atomic()`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/database/base.py) : tout ou rien.
 
 ### B. Dialogue Interactif Modal de Migration (`ChangeNoteTypeDialog`)
 

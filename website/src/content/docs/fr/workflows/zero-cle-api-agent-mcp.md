@@ -3,7 +3,7 @@ title: "Parcours Zéro Clé API : Piloter AnkiDraft avec Claude ou Cursor"
 description: "Connectez Claude, Cursor ou Antigravity au serveur MCP local d'AnkiDraft, synchronisez votre workspace et validez chaque lot dans Garde-Fou sans clé API."
 ---
 
-Vous avez déjà un abonnement **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf** ou **Antigravity (`agy`)** ? AnkiDraft intègre un serveur MCP local et un **espace de travail agentique** (`~/ankiforge_agentique`) qui vous permettent de créer des cartes, analyser vos cours et nettoyer vos paquets **sans aucune clé API payante**. Chaque modification attend votre validation manuelle avant d'être enregistrée.
+Vous avez déjà un abonnement **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf** ou **Antigravity (`agy`)** ? AnkiDraft intègre un serveur MCP local et un **espace de travail agentique** (`~/ankidraft_agentique`) qui vous permettent de créer des cartes, analyser vos cours et nettoyer vos paquets **sans aucune clé API payante**. Chaque modification attend votre validation manuelle avant d'être enregistrée.
 
 ![Validation humaine en deux temps dans AnkiDraft](assets/mcp_two_phase_commit.svg)
 
@@ -11,7 +11,7 @@ Vous avez déjà un abonnement **Claude Desktop**, **Claude Code**, **Cursor**, 
 
 1. Ouvrez **Serveur MCP & Agents** (<kbd>Alt+5</kbd>) dans la barre latérale.
 2. Dans **Supervision & Configuration**, vérifiez que le serveur est actif sur le port `8765` (sinon cliquez sur **Démarrer**), puis copiez la configuration JSON/CLI pour **Claude**, **Antigravity (agy)**, **Cursor** ou **cURL**.
-3. Dans l'onglet **Guides & Workspaces**, vérifiez votre dossier agentique (`~/ankiforge_agentique` par défaut) avec **Vérifier le drift** (ou créez-le avec **Amorcer le workspace**).
+3. Dans l'onglet **Guides & Workspaces**, vérifiez votre dossier agentique (`~/ankidraft_agentique` par défaut) avec **Vérifier le drift** (ou créez-le avec **Amorcer le workspace**).
 4. Ouvrez ce dossier dans Claude Code, Cursor ou Antigravity : l'assistant lit `AGENT.md`, `.agents/active-profile.md` et `.agents/mcp-catalog.md` pour connaître votre profil actif et les **93 outils MCP** ([détails du serveur MCP & workspace](/fr/ai-setup/consultant_mcp/)).
 
 ![Supervision et configuration du Serveur MCP AnkiDraft](assets/screen_consultant.png)

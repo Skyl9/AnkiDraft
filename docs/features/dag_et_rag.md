@@ -1,12 +1,12 @@
 # Moteur DAG & RAG Hybride ⚡
 
-L'automatisation avancée dans AnkiForge s'articule autour de deux briques architecturales majeures : le **Moteur de Pipelines DAG** pour orchestrer les flux de traitement multi-étapes et le **RAG Hybride** pour ancrer fidèlement les cartes dans vos documents sources.
+L'automatisation avancée dans AnkiDraft s'articule autour de deux briques architecturales majeures : le **Moteur de Pipelines DAG** pour orchestrer les flux de traitement multi-étapes et le **RAG Hybride** pour ancrer fidèlement les cartes dans vos documents sources.
 
 ---
 
 ## 🔄 1. L'Orchestrateur de Pipelines DAG
 
-Plutôt qu'un appel LLM monolithique en "boîte noire", AnkiForge utilise un **graphe acyclique dirigé (DAG)** piloté par `PipelineOrchestrator` et son état partagé `PipelineRunState`.
+Plutôt qu'un appel LLM monolithique en "boîte noire", AnkiDraft utilise un **graphe acyclique dirigé (DAG)** piloté par `PipelineOrchestrator` et son état partagé `PipelineRunState`.
 
 ```mermaid
 graph TD
@@ -63,14 +63,14 @@ stateDiagram-v2
 
 ## 🔍 2. RAG Hybride (FAISS + BM25 avec RRF)
 
-Le moteur de recherche documentaire d'AnkiForge combine deux approches complémentaires pour éliminer les hallucinations :
+Le moteur de recherche documentaire d'AnkiDraft combine deux approches complémentaires pour éliminer les hallucinations :
 
 ### La Double Indexation
 - **Recherche Dense (Vectorielle - FAISS / ChromaDB)** : Capture le sens sémantique profond, les analogies et les synonymes via des vecteurs d'embeddings locaux ou distants.
 - **Recherche Clairsemée (Lexicale - BM25)** : Garantit la correspondance exacte sur les termes techniques rares, les noms propres, les acronymes et la terminologie scientifique.
 
 ### Fusion de Rang Réciproque (*Reciprocal Rank Fusion* - RRF)
-Les scores bruts vectoriels et BM25 ne peuvent être simplement additionnés (leurs distributions statistiques sont divergentes). AnkiForge applique l'algorithme mathématique **RRF** pour classer les fragments :
+Les scores bruts vectoriels et BM25 ne peuvent être simplement additionnés (leurs distributions statistiques sont divergentes). AnkiDraft applique l'algorithme mathématique **RRF** pour classer les fragments :
 
 $$\text{Score RRF}(d) = \sum_{m \in \{\text{dense}, \text{lexical}\}} \frac{1}{k + r_m(d)}$$
 
@@ -80,7 +80,7 @@ où $r_m(d)$ est le rang du document dans la liste du modèle $m$ et $k=60$ est 
 
 ## 🧪 3. Modale de Test RAG (`RAGTestDialog`)
 
-Pour calibrer la recherche sans devoir lancer un pipeline complet, AnkiForge met à disposition la boîte de dialogue de test instantané :
+Pour calibrer la recherche sans devoir lancer un pipeline complet, AnkiDraft met à disposition la boîte de dialogue de test instantané :
 - Saisissez une requête utilisateur.
 - Obtenez en direct les chunks sélectionnés avec leurs scores RRF, la distance cosinus et les surlignages contextuels.
 - Ajustez le nombre de fragments (*Top-K*) et le seuil de similarité en direct.

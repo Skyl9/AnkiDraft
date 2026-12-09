@@ -1,4 +1,4 @@
-"""Moteur de vérification cryptographique Ed25519 et intégrité SHA-256 pour AnkiForge.
+"""Moteur de vérification cryptographique Ed25519 et intégrité SHA-256 pour AnkiDraft.
 
 Fournit la vérification asymétrique des manifestes de release (checksums.txt.sig)
 et la validation stricte des empreintes SHA-256 des binaires téléchargés.
@@ -16,12 +16,12 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 logger = logging.getLogger(__name__)
 
-# Trousseau immuable de clés publiques Ed25519 de confiance pour les releases officielles AnkiForge (hexadécimal 32 octets).
+# Trousseau immuable de clés publiques Ed25519 de confiance pour les releases officielles AnkiDraft (hexadécimal 32 octets).
 # La présence d'une liste permet une rotation transparente de clés : la version N accepte [clé_n, clé_n+1].
 TRUSTED_PUBLIC_KEYS: tuple[str, ...] = (
-    # Clé officielle primaire AnkiForge Release
+    # Clé officielle primaire AnkiDraft Release
     "2b9c99be006295b2b9ac8349dfb7fb66d01063b918335d1b9d0981bf800dd081",
-    # Clé officielle active de signature AnkiForge Release & Nightly (2026+)
+    # Clé officielle active de signature AnkiDraft Release & Nightly (2026+)
     "04e2b926e7bb5069118799aa85744ad4c6c5c691e018d6feee984d4d8aa2057a",
     # Clé officielle AnkiDraft Release (2026-12+)
     "29c03be1a73cbfd1cb980d3ec8da699d48b552dec2c2c57816cb2fdf07c08aaf",
@@ -62,7 +62,7 @@ def parse_checksums_manifest(manifest_text: str) -> dict[str, str]:
         if len(raw_hash) != 64 or not all(c in "0123456789abcdefABCDEF" for c in raw_hash):
             continue
 
-        # Suppression de l'éventuel astérisque du mode binaire (ex: "*AnkiForge.AppImage")
+        # Suppression de l'éventuel astérisque du mode binaire (ex: "*AnkiDraft.AppImage")
         filename_clean = raw_filename.lstrip("*").strip()
         basename = Path(filename_clean).name
 

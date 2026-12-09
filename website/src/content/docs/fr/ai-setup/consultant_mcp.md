@@ -1,11 +1,11 @@
 ---
 title: Serveur MCP, Agents Externes et Workspaces
-description: Connectez Claude, Cursor ou Antigravity au serveur MCP local d'AnkiDraft, synchronisez votre workspace ~/ankiforge_agentique et validez via Garde-Fou.
+description: Connectez Claude, Cursor ou Antigravity au serveur MCP local d'AnkiDraft, synchronisez votre workspace ~/ankidraft_agentique et validez via Garde-Fou.
 ---
 
 AnkiDraft intègre un **serveur MCP (Model Context Protocol)** local (`127.0.0.1:8765`, avec repli automatique sur un port libre si occupé) qui vous permet de piloter votre collection directement depuis **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf** ou **Antigravity (`agy`)**, sans aucune clé API supplémentaire.
 
-Pour donner à votre assistant le contexte de votre profil actif et le catalogue des outils disponibles, AnkiDraft gère également un **espace de travail agentique** dédié (`~/ankiforge_agentique` par défaut).
+Pour donner à votre assistant le contexte de votre profil actif et le catalogue des outils disponibles, AnkiDraft gère également un **espace de travail agentique** dédié (`~/ankidraft_agentique` par défaut).
 
 ## 1. Les 5 onglets de Serveur MCP & Agents (<kbd>Alt+5</kbd>)
 
@@ -15,9 +15,9 @@ La vue **Serveur MCP & Agents** (<kbd>Alt+5</kbd>) centralise toute la connexion
 2. **Garde-Fou & Validation** : sas humain obligatoire en deux phases (*Two-Phase Commit*). Chaque proposition individuelle ou lot multi-étapes (**Staged Bundle** verrouillé jusqu'à finalisation `commit_staged_bundle`) attend votre validation explicite (**Appliquer**, **Rejeter la proposition**, **Tout rejeter**).
 3. **Catalogue d'Outils** : inventaire interactif et filtrable par domaine des outils MCP exposés par le serveur local (consultation, cartes, paquets, tags, types de notes, albums, pipelines, agents, documents et audit de workspace).
 4. **Activité** : journal en temps réel des appels d'outils exécutés par votre assistant externe et de leur statut.
-5. **Guides & Workspaces** : gestion de votre workspace agentique local (`~/ankiforge_agentique` par défaut) avec matrice de conformité, inspecteur diff, **Vérifier le drift**, **Resynchroniser** et **Amorcer le workspace**.
+5. **Guides & Workspaces** : gestion de votre workspace agentique local (`~/ankidraft_agentique` par défaut) avec matrice de conformité, inspecteur diff, **Vérifier le drift**, **Resynchroniser** et **Amorcer le workspace**.
 
-## 2. L'espace de travail agentique (`~/ankiforge_agentique`)
+## 2. L'espace de travail agentique (`~/ankidraft_agentique`)
 
 Le workspace fournit des instructions à l’assistant. La collection active appartient au profil sélectionné dans AnkiDraft et contient les paquets, les notes, les cartes, les types de notes et les documents associés. Un même workspace peut documenter plusieurs profils.
 

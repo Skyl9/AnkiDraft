@@ -328,7 +328,7 @@ class DocumentParser:
 
     @staticmethod
     def get_marker_executable() -> str | None:
-        """Localise l'exécutable marker_single sur le système ou dans les dossiers d'outils AnkiForge."""
+        """Localise l'exécutable marker_single sur le système ou dans les dossiers d'outils AnkiDraft."""
         # 1. Recherche dans le PATH système
         exe = shutil.which("marker_single")
         if exe:
@@ -351,7 +351,7 @@ class DocumentParser:
                 if c.exists() and os.access(c, os.X_OK):
                     return str(c)
 
-        # 3. Recherche dans les dossiers d'outils AnkiForge (environnement actif + repli prod)
+        # 3. Recherche dans les dossiers d'outils AnkiDraft (environnement actif + repli prod)
         from ankidraft.services.parsing.marker_service import MarkerService
         from ankidraft.utils.paths import get_tools_search_dirs
 

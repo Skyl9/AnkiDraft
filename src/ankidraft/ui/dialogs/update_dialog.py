@@ -1,4 +1,4 @@
-"""Boîte de dialogue moderne de mise à jour 1-clic pour AnkiForge.
+"""Boîte de dialogue moderne de mise à jour 1-clic pour AnkiDraft.
 
 Permet le téléchargement en tâche de fond avec jauge de progression,
 la vérification d'intégrité SHA-256 et le redémarrage sécurisé multi-OS.

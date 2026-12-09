@@ -1,6 +1,6 @@
 # Adaptateurs d'instructions unifiés et source canonique par transclusion délimitée
 
-AnkiForge opère avec une multiplicité d'environnements et d'outils d'assistance agentique (Antigravity/Gemini CLI, Anthropic Claude Code, GitHub Copilot, runtimes open-source compatibles `AGENTS.md`). Jusqu'alors, les instructions étaient rédigées de manière éclatée et manuelle dans chaque fichier cible (`GEMINI.md`, `AGENTS.md`, `.github/copilot-instructions.md`, tandis que `CLAUDE.md` était absent). Cette duplication a produit une dérive documentaire silencieuse : commandes parallèles au lieu de la porte canonique `script/verify.py`, omissions des règles non négociables et des faits d'architecture récents, et contradictions de statuts.
+AnkiDraft opère avec une multiplicité d'environnements et d'outils d'assistance agentique (Antigravity/Gemini CLI, Anthropic Claude Code, GitHub Copilot, runtimes open-source compatibles `AGENTS.md`). Jusqu'alors, les instructions étaient rédigées de manière éclatée et manuelle dans chaque fichier cible (`GEMINI.md`, `AGENTS.md`, `.github/copilot-instructions.md`, tandis que `CLAUDE.md` était absent). Cette duplication a produit une dérive documentaire silencieuse : commandes parallèles au lieu de la porte canonique `script/verify.py`, omissions des règles non négociables et des faits d'architecture récents, et contradictions de statuts.
 
 Afin de garantir qu'aucun agent ne reçoive d'instructions périmées tout en préservant le format d'orchestration ou de persona propre à chaque outil, nous unifions les instructions du dépôt autour d'une source unique de fragments canoniques injectés par transclusion délimitée sous contrôle déterministe fail-fast.
 
@@ -21,8 +21,8 @@ Accepté
 La matière commune vit dans quatre fragments Markdown modulaires sous `.agents/instructions/` :
 - `commandes.md` : Les commandes fondamentales du projet (installation `uv`, lancement de l'application, suites de tests, compilation de l'extension C Levenshtein, documentation Zensical, et la porte de vérification canonique unique `script/verify.py`).
 - `regles_ingenierie.md` : Les règles d'ingénierie non négociables (restitution et communication exclusivement en français, typage statique strict mypy 100%, interdiction absolue de `print()`, isolation et mocks LLM dans les tests, pas de commit autonome sans validation utilisateur via `proposer-commits`, et internationalisation obligatoire via `tr()` selon l'ADR 0013).
-- `architecture_points_cles.md` : Les invariants d'architecture d'AnkiForge (multi-profils, traçabilité par section ADR 0009, adresses de région et exclusion non destructive ADR 0010, moteur de DAG IA `PipelineOrchestrator`, serveur MCP persistant in-process, layouts & miniatures statiques, et RAG déterministe).
-- `catalogue_skills.md` : L'inventaire consolidé des 50 compétences agentiques d'AnkiForge réparties par domaines d'ingénierie, avec leurs déclencheurs explicites et rôles canoniques.
+- `architecture_points_cles.md` : Les invariants d'architecture d'AnkiDraft (multi-profils, traçabilité par section ADR 0009, adresses de région et exclusion non destructive ADR 0010, moteur de DAG IA `PipelineOrchestrator`, serveur MCP persistant in-process, layouts & miniatures statiques, et RAG déterministe).
+- `catalogue_skills.md` : L'inventaire consolidé des 50 compétences agentiques d'AnkiDraft réparties par domaines d'ingénierie, avec leurs déclencheurs explicites et rôles canoniques.
 
 ### 2. Balises de transclusion délimitées et inviolabilité
 

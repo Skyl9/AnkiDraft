@@ -1,6 +1,6 @@
 # Fournisseurs LLM & Agnosticisme 🤖
 
-AnkiForge a été conçu selon un impératif d'**agnosticisme absolu** vis-à-vis des fournisseurs d'intelligence artificielle : aucune dépendance propriétaire n'est imposée, et le choix entre puissance du cloud et confidentialité totale du local reste entre vos mains.
+AnkiDraft a été conçu selon un impératif d'**agnosticisme absolu** vis-à-vis des fournisseurs d'intelligence artificielle : aucune dépendance propriétaire n'est imposée, et le choix entre puissance du cloud et confidentialité totale du local reste entre vos mains.
 
 ---
 
@@ -9,8 +9,8 @@ AnkiForge a été conçu selon un impératif d'**agnosticisme absolu** vis-à-vi
 L'utilisation de modèles locaux est la méthode recommandée pour le traitement de documents médicaux, juridiques ou confidentiels.
 
 ### Ollama (Standard par défaut)
-- **Fonctionnement** : AnkiForge communique directement avec le démon Ollama via son API REST locale (`http://localhost:11434`).
-- **Poids logiciel** : Aucune dépendance lourde Python (`torch`, `transformers`) n'est embarquée dans AnkiForge, ce qui permet à l'application de rester légère et rapide.
+- **Fonctionnement** : AnkiDraft communique directement avec le démon Ollama via son API REST locale (`http://localhost:11434`).
+- **Poids logiciel** : Aucune dépendance lourde Python (`torch`, `transformers`) n'est embarquée dans AnkiDraft, ce qui permet à l'application de rester légère et rapide.
 - **Modèles conseillés** :
   ```bash
   # Modèle polyvalent très rapide (recommandé pour machines légères) :
@@ -30,7 +30,7 @@ Tout serveur local exposant une interface conforme à la spécification standard
 
 ## ☁️ 2. Fournisseurs Cloud (Haute Vitesse & Raisonnement Avancé)
 
-Pour traiter de très volumineux corpus de texte ou générer des démonstrations mathématiques poussées, AnkiForge supporte nativement les leaders du marché via `FlexibleAIService` :
+Pour traiter de très volumineux corpus de texte ou générer des démonstrations mathématiques poussées, AnkiDraft supporte nativement les leaders du marché via `FlexibleAIService` :
 
 | Fournisseur | Modèles Supportés | Points Forts | Clé d'API Requise |
 | :--- | :--- | :--- | :--- |
@@ -45,13 +45,13 @@ Pour traiter de très volumineux corpus de texte ou générer des démonstration
     Toutes les clés d'API (OpenCode, OpenRouter, OpenAI, Anthropic, Gemini, Groq) sont stockées dans le **trousseau de clés sécurisé du système d'exploitation** (Keychain sur macOS, SecretService sur Linux, DPAPI sur Windows) et ne sont **jamais stockées en clair** dans la base SQLite. Les passerelles OpenCode et OpenRouter disposent également de points de terminaison configurables directement depuis l'onglet **Moteurs IA** des Préférences.
 
 !!! tip "Vérification des modèles"
-    La liste exhaustive et actualisée des `ModelSpec` (contexte, vitesse, coût, auto-détection des capacités vision) est disponible dans `src/ankidraft/services/ai/model_catalog.py`. Pour les modèles **Ollama locaux**, AnkiForge interroge `POST /api/show` et détecte automatiquement les capacités réelles du modèle présent sur votre machine.
+    La liste exhaustive et actualisée des `ModelSpec` (contexte, vitesse, coût, auto-détection des capacités vision) est disponible dans `src/ankidraft/services/ai/model_catalog.py`. Pour les modèles **Ollama locaux**, AnkiDraft interroge `POST /api/show` et détecte automatiquement les capacités réelles du modèle présent sur votre machine.
 
 ---
 
 ## 🔁 3. Résilience & Politique de Retry (`services/ai/retry.py`)
 
-Quel que soit le fournisseur, les appels réseau échouent inévitablement un jour (timeout, quotas 429, erreurs serveur 5xx). AnkiForge applique une **politique de retry unifiée** sur l'ensemble de ses appels LLM :
+Quel que soit le fournisseur, les appels réseau échouent inévitablement un jour (timeout, quotas 429, erreurs serveur 5xx). AnkiDraft applique une **politique de retry unifiée** sur l'ensemble de ses appels LLM :
 
 - **Codes transitoires retryables** : `408, 409, 425, 429, 500, 502, 503, 504` — les autres erreurs (JSON invalide, clé refusée `401/403`) sont propagées immédiatement.
 - **Backoff exponentiel borné** : délai initial `base_delay` doublé à chaque tentative, plafonné à `max_delay`, puis **jitter** pour éviter l'effet thundering-herd.
@@ -66,7 +66,7 @@ Quel que soit le fournisseur, les appels réseau échouent inévitablement un jo
 
 ## 💰 4. Suivi Budgétaire & Métrologie (`PricingService`)
 
-L'utilisation d'APIs payantes peut susciter des craintes de surcoût imprévu. AnkiForge intègre un dispositif de traçabilité financière temps réel :
+L'utilisation d'APIs payantes peut susciter des craintes de surcoût imprévu. AnkiDraft intègre un dispositif de traçabilité financière temps réel :
 - **Comptage Précis des Tokens** : Enregistrement de chaque requête (tokens d'entrée et tokens de sortie) via `TokenUsageModel`.
 - **Calcul Financier Dynamique** : Le service `PricingService` applique les grilles tarifaires officielles actualisées pour chaque fournisseur.
 - **Tableau de Bord & Cockpit** : Suivez à tout moment vos dépenses cumulées du jour, du mois ou par projet directement dans les paramètres de l'application.

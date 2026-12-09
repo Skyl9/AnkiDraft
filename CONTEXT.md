@@ -1,4 +1,4 @@
-# CONTEXT.md — Glossaire AnkiForge
+# CONTEXT.md — Glossaire AnkiDraft
 
 Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'implémentation : c'est un lexique partagé, pas un cahier des charges.
 
@@ -62,7 +62,7 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
   _Avoid_ : charge prévisionnelle, charge projetée, charge future, charge de travail future, workload
 
 - **Ordonnancement (propriété d'Anki)** : l'état de révision *actif* d'une carte — date d'échéance (`due`), facteur de facilité, journal de révision (`revlog`) et paramètres d'algorithme (FSRS/SM-2). Il relève **exclusivement d'Anki** : la Forge ne le modélise, ne le calcule ni ne le reconstitue. Un export ne fabrique jamais d'état d'ordonnancement ; les cartes exportées redémarrent leur flux dans Anki.
-  _Avoid_ : planification, scheduling, ordonnancement AnkiForge, SRS de la Forge
+  _Avoid_ : planification, scheduling, ordonnancement AnkiDraft, SRS de la Forge
 
 ## Génération IA
 
@@ -85,7 +85,7 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 - **Sous-paquet** : paquet rattaché à un paquet parent, dont le nom canonique est préfixé par le chemin hiérarchique du parent suivi du séparateur `::`.
   _Avoid_ : sous-deck, child deck, sous-dossier de cartes
 - **Dossier de documents** : conteneur logique permettant de classer et organiser les documents de la bibliothèque par matière, niveau ou thématique.
-- **Chemin hiérarchique (Séparateur `::`)** : convention standard d'Anki et d'AnkiForge séparant les niveaux arborescents (ex: `Faculté::Semestre 1::Biologie`). Chaque segment du chemin constitue un nœud d'arborescence ayant sa propre existence logique et son identité dans le modèle de données.
+- **Chemin hiérarchique (Séparateur `::`)** : convention standard d'Anki et d'AnkiDraft séparant les niveaux arborescents (ex: `Faculté::Semestre 1::Biologie`). Chaque segment du chemin constitue un nœud d'arborescence ayant sa propre existence logique et son identité dans le modèle de données.
 - **Sous-dossier** : dossier rattaché à un dossier parent, dont le nom canonique est préfixé par le chemin hiérarchique du parent suivi du séparateur `::`.
 - **État d'expansion de l'explorateur** : état plié ou déplié de chaque dossier de documents dans l'explorateur principal, conservé par profil entre les rafraîchissements, les recherches et les redémarrages (déplié par défaut en l'absence de repli explicite).
   _Avoid_ : reset d'arborescence, expansion forcée, état volatile
@@ -189,7 +189,7 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 - **Mode d'Apparence** : le régime visuel binaire de l'interface, **Sombre** ou **Clair**. C'est un axe indépendant de l'identité graphique choisie.
   _Avoid_ : thème sombre, thème clair, is_dark, palette
 
-- **Famille de Thème** : l'une des 12 identités graphiques d'AnkiForge. Chaque famille possède **exactement une variante sombre et une variante claire** — c'est une garantie structurelle, pas une convention. C'est le second axe, indépendant du Mode d'Apparence.
+- **Famille de Thème** : l'une des 12 identités graphiques d'AnkiDraft. Chaque famille possède **exactement une variante sombre et une variante claire** — c'est une garantie structurelle, pas une convention. C'est le second axe, indépendant du Mode d'Apparence.
   _Avoid_ : thème, preset, palette, style
 
 - **Variante** : un jeu concret de jetons de design, sombre ou clair, appartenant à une Famille. C'est la seule unité qui porte des valeurs de couleur.
@@ -244,8 +244,8 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 
 ## Protocole MCP & Agents externes
 
-- **Serveur MCP persistant** : service d'arrière-plan exposant l'outillage interne d'AnkiForge (audits, inspection, mutations de cartes) à des agents tiers via le protocole standardisé MCP.
-- **Agent externe (ou Agent CLI)** : agent d'intelligence artificielle autonome s'exécutant dans un processus distinct (terminal, éditeur tiers) et pilotant AnkiForge via les outils MCP.
+- **Serveur MCP persistant** : service d'arrière-plan exposant l'outillage interne d'AnkiDraft (audits, inspection, mutations de cartes) à des agents tiers via le protocole standardisé MCP.
+- **Agent externe (ou Agent CLI)** : agent d'intelligence artificielle autonome s'exécutant dans un processus distinct (terminal, éditeur tiers) et pilotant AnkiDraft via les outils MCP.
   _Avoid_ : consultant in-app, chat interne, assistant conversationnel intégré
 - **Jeton d'autorisation MCP** : secret d'authentification locale généré par session, requis pour autoriser les requêtes entrantes vers le serveur MCP persistant.
 - **Patch en attente (Staged Patch)** : proposition structurée de modification ou de refactorisation (diff avant/après) émise par l'IA ou un outil MCP, maintenue en attente d'une validation humaine explicite avant toute persistance définitive.
@@ -260,7 +260,7 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
   _Avoid_ : diff JSON, inspecteur textuel brut, raw diff viewer
 - **Cockpit de connexion MCP (ou Supervision MCP)** : surface opérationnelle de pilotage direct du serveur MCP local agencée en deux colonnes sans défilement, réunissant le cycle de vie du démon, les adresses des points de terminaison (Streamable HTTP, SSE), le jeton Bearer et la génération de snippets de configuration client prêts à copier.
   _Avoid_ : panneau serveur, config mcp, page mcp, onglet settings
-- **Catalogue interactif des outils MCP** : surface d'exploration des 58 outils exposés par le serveur MCP d'AnkiForge, organisés par domaine fonctionnel, permettant de rechercher et d'inspecter les schémas JSON, paramètres obligatoires et facultatifs, descriptions et règles de garde-fous.
+- **Catalogue interactif des outils MCP** : surface d'exploration des 58 outils exposés par le serveur MCP d'AnkiDraft, organisés par domaine fonctionnel, permettant de rechercher et d'inspecter les schémas JSON, paramètres obligatoires et facultatifs, descriptions et règles de garde-fous.
   _Avoid_ : liste des outils, registre des fonctions, menu outils
 - **Télémétrie d'activité MCP** : espace de supervision en temps réel des invocations d'outils par les agents externes, présentant les métriques d'exécution (durée, statut, fréquence) et un inspecteur maître-détail d'arguments et de retours JSON sans blocage modal.
   _Avoid_ : logs MCP, journal d'appels, historique brut
@@ -268,7 +268,7 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
   _Avoid_ : copie intégrale du workspace d’un profil existant
 - **Espace Guides & Workspaces MCP** : interface d'amorçage et de suivi des environnements de travail d'agents, permettant de générer les adaptateurs méthodologiques (`init_agent_workspace`), d'auditer la dérive de version des guides (`check_guide_version`) et de visualiser les personas MCP configurées.
   _Avoid_ : setup agents, dossier guides, onboarding mcp
-- **Vérificateur de Drift de Workspace (Workspace Drift Checker)** : moteur d'audit de conformité comparant l'arborescence d'un workspace agentique local aux gabarits canoniques Jinja2 d'AnkiForge, classifiant les anomalies par sévérité (`CRITICAL`, `DESYNC`, `OUTDATED`, `PROTECTED`), distinguant la conformité structurelle de la protection absolue du contenu utilisateur (`profiles/**`, `_shared_models/**`).
+- **Vérificateur de Drift de Workspace (Workspace Drift Checker)** : moteur d'audit de conformité comparant l'arborescence d'un workspace agentique local aux gabarits canoniques Jinja2 d'AnkiDraft, classifiant les anomalies par sévérité (`CRITICAL`, `DESYNC`, `OUTDATED`, `PROTECTED`), distinguant la conformité structurelle de la protection absolue du contenu utilisateur (`profiles/**`, `_shared_models/**`).
   _Avoid_ : linter de dossier, diff de fichiers brut, scan de workspace
 - **Remédiation semi-automatique à mémoire d'empreinte (3-Way Workspace Remediation)** : processus de synchronisation s'appuyant sur l'historique d'empreinte (base hash) pour détecter si l'utilisateur a personnalisé lui-même un fichier système ou métier, sanctuarisant le contenu des profils et des règles de modèles de cartes tout en alignant la structure et les fichiers système.
   _Avoid_ : écrasement complet, sync aveugle, restauration destructive
@@ -278,7 +278,7 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
   _Avoid_ : run direct, création non contrôlée, exécution sauvage de pipeline
 - **Chaîne de finition de pipeline (Pipeline Finishing Chain)** : sous-ensemble des étapes déterministes d'un pipeline DAG (nettoyage HTML/LaTeX, linter des 20 règles de Wozniak, déduplication Levenshtein, synthèse vocale AUDIO_TTS) appliqué aux cartes candidates soumises par un agent externe avant mise en StagedPatch.
   _Avoid_ : post-processing opaque, validation silencieuse
-- **Génération hors API (External Reasoning / Non-API Model)** : production de cartes ou de contenu par un agent externe exploitant son propre modèle de langage (forfait, abonnement CLI, modèle local avancé) sans solliciter les clés d'API configurées dans AnkiForge.
+- **Génération hors API (External Reasoning / Non-API Model)** : production de cartes ou de contenu par un agent externe exploitant son propre modèle de langage (forfait, abonnement CLI, modèle local avancé) sans solliciter les clés d'API configurées dans AnkiDraft.
   _Avoid_ : génération non officielle, modèle pirate
 - **Patch staged de suppression (Staged Deletion Patch)** : proposition de suppression chirurgicale d'une ou plusieurs notes ou d'un paquet émise par un agent MCP (`note_delete`, `batch_note_delete`, `deck_delete`), soumise obligatoirement au Two-Phase Commit pour interdire toute destruction accidentelle de collection.
   _Avoid_ : suppression directe mcp, drop note, delete immédiat
@@ -295,7 +295,7 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 - **Refactorisation par lot (Batch Cards Refactor)** : opération atomique permettant à un agent externe de soumettre en un seul appel MCP (`propose_cards_batch_refactor`) une campagne de refactorisation ciblant jusqu'à 100 cartes, matérialisée sous forme d'un `Staged Bundle` multi-étapes dont chaque note constitue une étape unitaire inspectable et éditable dans le Garde-Fou.
   _Avoid_ : refactor en masse direct, batch update sauvage, modification non-staged
 - **Troncature d'arguments tool-call** : altération d'un appel d'outil MCP se produisant en amont de la trame JSON-RPC, lorsque le modèle ou le client interrompt la génération de l'argument textuel (`notes_json`, `refactors_json`) avant sa fermeture ; l'outil reçoit alors un JSON incomplet et doit le refuser explicitement plutôt que tenter une réparation silencieuse.
-  _Avoid_ : buffer JSON-RPC plafonné à 10k, limite de transport, payload coupé par AnkiForge, requête tronquée côté serveur
+  _Avoid_ : buffer JSON-RPC plafonné à 10k, limite de transport, payload coupé par AnkiDraft, requête tronquée côté serveur
 - **Plafond volumétrique serveur (Garde-fou de lot)** : double borne appliquée par le serveur MCP avant toute mise en attente, combinant un nombre maximal de notes et un volume textuel maximal par appel (100 notes et 32 000 caractères) ; tout dépassement d'une seule des deux bornes produit un refus structuré et immédiat, sans état partiel.
   _Avoid_ : limite de buffer, quota de message, taille maximale du JSON-RPC
 - **Sous-lot de génération** : fraction d'un lot cible dimensionnée pour rester dans la fenêtre de génération fiable de l'agent appelant (recommandation de 5 à 8 notes et 8 000 caractères), successivement soumise via des appels MCP distincts sur un même Staged Bundle maintenu ouvert.
@@ -360,7 +360,7 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 - **Garde-fou de provenance taxonomique** : avertissement critique bloquant la modification ou la suppression d'un tag de traçabilité documentaire (`doc:`, `source:`, `section:`, `page:`), explicitant le recalcul ou la rupture des liens de couverture RAG associés.
   _Avoid_ : protection absolue, tag système non modifiable, read-only tag
 
-## Compétences agentiques & Flux d'ingénierie AnkiForge
+## Compétences agentiques & Flux d'ingénierie AnkiDraft
 
 - **Catalogue de compétences (Skill catalog)** : l'ensemble des modules d'expertise procédurale (`SKILL.md`) situés sous `.agents/skills/`, conformes au standard ouvert `agentskills.io` et chargés à la demande par divulgation progressive.
   _Avoid_ : plugins, prompts système, extensions, prompts agents
@@ -413,21 +413,21 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 
 ## Échanges, Imports & Synchronisation Anki
 
-- **Import de collection (`.colpkg`)** : opération de remplacement intégral et atomique du périmètre de cartes Anki d'un profil par le reflet exact d'une collection Anki, avec sanctuarisation stricte de la matière de travail propre à AnkiForge (documents sources, fragments RAG, personas, agents IA, prompts, pipelines).
+- **Import de collection (`.colpkg`)** : opération de remplacement intégral et atomique du périmètre de cartes Anki d'un profil par le reflet exact d'une collection Anki, avec sanctuarisation stricte de la matière de travail propre à AnkiDraft (documents sources, fragments RAG, personas, agents IA, prompts, pipelines).
   _Avoid_ : fusion de collection, merge colpkg, restore database
 - **Import de paquet (`.apkg`)** : apport partiel et fusionnel d'un sous-ensemble de notes, cartes et médias au sein de la collection existante, avec détection des conflits de contenu selon la Règle 11 et arbitrage éventuel dans le dialogue Smart Merge.
   _Avoid_ : import global, écrasement de paquet
 - **Périmètre Collection Anki** : sous-ensemble des entités de données directement issues du modèle Anki et gouvernées par la collection (`DeckModel`, `NoteTypeModel`, `CardModel`, `NoteModel`, `NoteVersionModel`, `MediaModel`), intégralement remplacé lors d'un import de collection `.colpkg`.
   _Avoid_ : données globales, base complète
-- **Périmètre Studio / Forge** : ensemble des entités d'authoring, d'indexation et d'orchestration créées dans AnkiForge (`DocumentModel`, `FolderModel`, `DocumentPageModel`, `DocumentChunkModel`, `PersonaModel`, `PromptModel`, `PipelineModel`, `SettingModel`), strictement préservées lors d'un remplacement de collection.
+- **Périmètre Studio / Forge** : ensemble des entités d'authoring, d'indexation et d'orchestration créées dans AnkiDraft (`DocumentModel`, `FolderModel`, `DocumentPageModel`, `DocumentChunkModel`, `PersonaModel`, `PromptModel`, `PipelineModel`, `SettingModel`), strictement préservées lors d'un remplacement de collection.
   _Avoid_ : configuration système, métadonnées
 - **Sauvegarde pré-importation** : instantané de sécurité de la base SQLite créé automatiquement et obligatoirement avant tout remplacement de collection par un `.colpkg`, exclu de la politique de rotation standard pour permettre un retour arrière immédiat.
   _Avoid_ : backup temporaire, snapshot volatile
 - **Réconciliation de types de note (Note Type Reconciliation)** : protocole d'alignement entre un type de note entrant et la base locale, privilégiant l'autorité d'`anki_id` (`mid`), reconnaissant l'isomorphisme structurel pour éviter les doublons et archivant les champs retranchés sans altérer les notes existantes.
   _Avoid_ : écrasement de schéma, copie systématique, suffixage infini
-- **Périmètre d'autorité distribuée (Distributed Authority Perimeter)** : frontière de responsabilité gouvernant les échanges entre Anki et AnkiForge — Anki détenant l'autorité sur l'ordonnancement SRS et l'état révisé des cartes, AnkiForge détenant l'autorité sur les sources, la traçabilité documentaire (RAG) et les cartes en cours de conception.
+- **Périmètre d'autorité distribuée (Distributed Authority Perimeter)** : frontière de responsabilité gouvernant les échanges entre Anki et AnkiDraft — Anki détenant l'autorité sur l'ordonnancement SRS et l'état révisé des cartes, AnkiDraft détenant l'autorité sur les sources, la traçabilité documentaire (RAG) et les cartes en cours de conception.
   _Avoid_ : maître-esclave rigide, base dupliquée sans rôle, sync bidirectionnelle naïve
-- **Guide visuel du cycle de vie distribué** : documentation pédagogique embarquée illustrée de 5 diagrammes vectoriels (SVG), guidant l'utilisateur dans l'articulation de ses sessions de travail entre la création dans le Studio AnkiForge et les révisions quotidiennes dans Anki, clarifiant la sanctuarisation des périmètres et l'élimination des cartes zombies sans jargon technique développeur.
+- **Guide visuel du cycle de vie distribué** : documentation pédagogique embarquée illustrée de 5 diagrammes vectoriels (SVG), guidant l'utilisateur dans l'articulation de ses sessions de travail entre la création dans le Studio AnkiDraft et les révisions quotidiennes dans Anki, clarifiant la sanctuarisation des périmètres et l'élimination des cartes zombies sans jargon technique développeur.
   _Avoid_ : manuel technique, spec cycle de vie, doc interne
 
 ## Navigation, Tableau virtuel & Système de Tri
@@ -484,7 +484,7 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 
 ## Composants d'Interface & Sélection Déroulante (Design System)
 
-- **Boîte de sélection stylisée (`StyledComboBox`)** : composant canonique de liste déroulante d'AnkiForge sous-classant `QComboBox`, intégrant obligatoirement la protection contre le défilement accidentel à la molette (`ComboBoxWheelFilter`), la gestion standardisée des densités (`normal` vs `compact`) et le rendu vectoriel des chevrons via `StyleEngine`.
+- **Boîte de sélection stylisée (`StyledComboBox`)** : composant canonique de liste déroulante d'AnkiDraft sous-classant `QComboBox`, intégrant obligatoirement la protection contre le défilement accidentel à la molette (`ComboBoxWheelFilter`), la gestion standardisée des densités (`normal` vs `compact`) et le rendu vectoriel des chevrons via `StyleEngine`.
   _Avoid_ : QComboBox brute, liste déroulante custom locale, combobox non protégée
 - **Densité de sélection (Selection Density)** : régime dimensionnel standardisé d'un contrôle de saisie ou de sélection, décliné en `normal` (36 px, pour formulaires et modales) et `compact` (28 px, pour barres d'outils et inspecteurs denses), piloté par la propriété dynamique Qt `density`.
   _Avoid_ : hauteur codée en dur, setFixedHeight arbitraire, style CSS inline
@@ -530,7 +530,7 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 
 - **Pile de cartes superposées (Stacked Toast Deck)** : présentation visuelle in-app de `ToastManager` où la notification la plus récente occupe le premier plan tandis que jusqu'à deux cartes suivantes s'affichent en retrait superposé derrière elle (décalage vertical, échelle réduite et profondeur), avec dépliage fluide en colonne et pause des minuteurs au survol, complétée par un bouton « Tout fermer » dès 2 cartes et une file d'attente FIFO avec compteur `+N` en cas de dépassement.
   _Avoid_ : empilement plat sans profondeur, suppression brutale des anciens toasts, file d'attente rejouée au retour hors app
-- **Critère d'activité applicative (`is_app_foreground`)** : détection unifiée considérant AnkiForge actif au premier plan dès que l'application détient le focus sur l'une quelconque de ses fenêtres visibles non minimisées (fenêtre principale ou boîte de dialogue modale/secondaire), et hors champ dès qu'une autre application OS est active ou que la fenêtre est minimisée/masquée.
+- **Critère d'activité applicative (`is_app_foreground`)** : détection unifiée considérant AnkiDraft actif au premier plan dès que l'application détient le focus sur l'une quelconque de ses fenêtres visibles non minimisées (fenêtre principale ou boîte de dialogue modale/secondaire), et hors champ dès qu'une autre application OS est active ou que la fenêtre est minimisée/masquée.
   _Avoid_ : test isolé `host_window.isActiveWindow()` ignorant les modales, émission de toasts flottants Qt lorsque la fenêtre est masquée
 - **Routage OS sélectif (`notify_os`)** : politique de diffusion vers le système d'exploitation réservant les notifications natives aux événements asynchrones ou critiques (fin ou échec de pipeline DAG, propositions du Garde-Fou MCP, import/export `.apkg`/`.colpkg`, ingestion/OCR, indexation RAG, alertes `WARNING`/`ERROR`), tout en excluant les micro-confirmations synchrones (`INFO`/`SUCCESS` locaux comme une copie presse-papiers).
   _Avoid_ : transfert aveugle des ~600 appels `show_toast()` vers l'OS, spam du Centre de notifications

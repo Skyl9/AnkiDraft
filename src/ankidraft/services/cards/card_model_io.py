@@ -1,4 +1,4 @@
-"""Service d'Exportation et d'Importation de Modèles de Cartes AnkiForge.
+"""Service d'Exportation et d'Importation de Modèles de Cartes AnkiDraft.
 
 Supporte le format de paquet bundle communautaire .afmodel (archive zip) et le format .json.
 """
@@ -34,7 +34,7 @@ class CardModelIO:
         tags: list[str] | None = None,
         demo_cards: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
-        """Convertit un NoteTypeModel en dictionnaire standardisé AnkiForge."""
+        """Convertit un NoteTypeModel en dictionnaire standardisé AnkiDraft."""
         try:
             fields = json.loads(str(model.fields_schema)) if model.fields_schema else ["Front", "Back"]
         except Exception:
@@ -150,7 +150,7 @@ class CardModelIO:
 
     @classmethod
     def validate_and_parse_json(cls, json_str: str) -> tuple[bool, dict[str, Any] | None, str]:
-        """Valide et normalise la structure d'un modèle JSON AnkiForge."""
+        """Valide et normalise la structure d'un modèle JSON AnkiDraft."""
         try:
             data = json.loads(json_str)
         except Exception as e:

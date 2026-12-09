@@ -373,7 +373,7 @@ class VisionCategoryService:
 
     @classmethod
     def reset_to_defaults(cls) -> list[VisionCategory]:
-        """Rétablit les 4 catégories par défaut d'AnkiForge."""
+        """Rétablit les 4 catégories par défaut d'AnkiDraft."""
         defaults = cls.get_default_categories()
         cls.save_all_categories(defaults)
         logger.info("Catégories de vision réinitialisées aux préréglages d'usine.")

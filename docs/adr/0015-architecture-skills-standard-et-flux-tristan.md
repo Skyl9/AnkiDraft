@@ -1,6 +1,6 @@
-# Architecture du parc de skills, standard agentskills.io et flux d'ingénierie AnkiForge
+# Architecture du parc de skills, standard agentskills.io et flux d'ingénierie AnkiDraft
 
-Le pilotage agentique d'AnkiForge repose sur un parc de 50 compétences autonomes (`.agents/skills/`). Afin de garantir la fiabilité du routage Just-In-Time (JIT), la modularité du code et l'absence de saturation de contexte pour les modèles, nous unifions la gouvernance de ces compétences autour du standard international **agentskills.io**, nous scindons les compétences à responsabilités multiples, nous comblons les angles morts structurels du projet, et nous alignons les flux d'ingénierie sur le gestionnaire de tâches Obsidian du dépôt avec une restitution obligatoirement francophone.
+Le pilotage agentique d'AnkiDraft repose sur un parc de 50 compétences autonomes (`.agents/skills/`). Afin de garantir la fiabilité du routage Just-In-Time (JIT), la modularité du code et l'absence de saturation de contexte pour les modèles, nous unifions la gouvernance de ces compétences autour du standard international **agentskills.io**, nous scindons les compétences à responsabilités multiples, nous comblons les angles morts structurels du projet, et nous alignons les flux d'ingénierie sur le gestionnaire de tâches Obsidian du dépôt avec une restitution obligatoirement francophone.
 
 ## Statut
 Accepté
@@ -18,11 +18,11 @@ Accepté
    - Le skill **`rag-smart-coverage`** prend en charge le découpage sémantique (`ChunkingService`), les vecteurs FAISS/ChromaDB et l'alignement de couverture déterministe (ADR 0009 et ADR 0010).
    - `mise-a-jour-metadonnees` est recentré sur la synchronisation des 15 fichiers de documentation et de configuration du dépôt post-feature.
    - Le skill **`gouvernance-skills`** hérite du méta-audit automatisé (`auditer_coherence_skills.py`), de la grille de maturité 5 axes, de la détection de collisions Jaccard et de la politique d'admission/scission.
-5. **Couverture des trois piliers d'AnkiForge non couverts** :
+5. **Couverture des trois piliers d'AnkiDraft non couverts** :
    - **`ui-pyside6-design`** : développement d'interface PySide6, docking multi-fenêtré, tokens `DESIGN.md`, internationalisation `tr()` (ADR 0013) et tests headless `pytest-qt`.
    - **`pipeline-dag-ia`** : moteur d'orchestration `PipelineOrchestrator`, budgets de tokens, surcharge locale `persona_override.py` et intégration des outils du serveur MCP.
    - **`modeles-cartes-jinja`** : cycle de vie `NoteTypeModel`, atelier de styles Jinja2/HTML/CSS, occlusions et linter Wozniak des 20 règles.
-6. **Flux d'ingénierie AnkiForge & Intégration native Obsidian** :
+6. **Flux d'ingénierie AnkiDraft & Intégration native Obsidian** :
    - Le routeur et l'installateur de flux sont baptisés **`ask-forge`** et **`setup-forge-workflow`**.
    - Suppression totale des artefacts éphémères non versionnés (`.scratch/`) dans les compétences de flux au profit direct des tickets Obsidian sous `ankiforge_obsidian/Tickets/` et du Kanban `Avancement du projet.md`.
    - Application stricte de la **règle anti-boucle** (one-shot pass) : un agent lit et écrit dans Obsidian de manière atomique, sans jamais relire circulairement une note qu'il vient de créer ou mettre à jour.

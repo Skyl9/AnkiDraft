@@ -1,4 +1,4 @@
-"""Layout IDE (JetBrains / Power-User style) pour AnkiForge.
+"""Layout IDE (JetBrains / Power-User style) pour AnkiDraft.
 
 Sidebar latérale sombre rétractable (260px <-> 68px), Topbar avec Omnibox et zone centrale pour QStackedWidget.
 """

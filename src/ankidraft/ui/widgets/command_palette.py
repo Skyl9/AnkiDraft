@@ -1,6 +1,6 @@
 """Palette de commandes ⌘K style VS Code / Raycast / JetBrains Search Everywhere.
 
-Permet la recherche globale et la navigation rapide entre toutes les vues d'AnkiForge.
+Permet la recherche globale et la navigation rapide entre toutes les vues d'AnkiDraft.
 """
 
 from typing import Any, cast

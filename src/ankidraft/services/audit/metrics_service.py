@@ -1,4 +1,4 @@
-"""Service de calcul des métriques métier, de télémétrie et des diagnostics proactifs pour AnkiForge."""
+"""Service de calcul des métriques métier, de télémétrie et des diagnostics proactifs pour AnkiDraft."""
 
 import logging
 from datetime import datetime, time, timedelta
@@ -23,7 +23,7 @@ DAY_NAMES_FR = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
 
 
 class MetricsService:
-    """Calcul optimisé et asynchrone des métriques du Cockpit Global d'AnkiForge."""
+    """Calcul optimisé et asynchrone des métriques du Cockpit Global d'AnkiDraft."""
 
     @classmethod
     def get_wozniak_health_score(cls) -> dict[str, Any]:

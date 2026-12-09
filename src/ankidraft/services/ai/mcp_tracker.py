@@ -1,4 +1,4 @@
-"""Gestionnaire de télémétrie en temps réel pour le serveur MCP d'AnkiForge.
+"""Gestionnaire de télémétrie en temps réel pour le serveur MCP d'AnkiDraft.
 
 Fournit un tampon circulaire en mémoire pour l'historique des invocations d'outils,
 assure le masquage systématique des secrets et clés d'API (via SecretRedactionFilter),

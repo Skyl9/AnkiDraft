@@ -1,6 +1,6 @@
 """Utilitaires centralisés pour la gestion des hiérarchies séparées par double-deux-points.
 
-AnkiForge représente les hiérarchies de paquets (decks), de dossiers de documents et de
+AnkiDraft représente les hiérarchies de paquets (decks), de dossiers de documents et de
 tags à l'aide du séparateur ``::`` (ex: ``Science::Physique::Thermodynamique``).
 
 Ce module centralise la découpe, la reconstitution, la recherche de descendants et les

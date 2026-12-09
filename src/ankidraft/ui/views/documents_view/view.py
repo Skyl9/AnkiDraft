@@ -130,7 +130,7 @@ class MarkerInstallerWorker(QThread):
 
 
 class DocumentsView(FileDropMixin, QWidget):
-    """Vue My Documents / Library — 100% Conforme au Design System AnkiForge."""
+    """Vue My Documents / Library — 100% Conforme au Design System AnkiDraft."""
 
     request_navigation = Signal(str, object)
 

@@ -42,7 +42,7 @@ Pour des documents médicaux confidentiels ou pour travailler sans aucune limite
 
 ## 3. Sécurité des clés API et du serveur MCP
 
-- **Trousseau OS chiffré obligatoire** : vos clés API sont conservées dans le **trousseau sécurisé de votre système** (service `AnkiForge` : macOS Keychain, Gestionnaire d'identification Windows, Secret Service Linux). Si aucun trousseau système n'est disponible, la clé n'est jamais écrite en clair sur le disque.
+- **Trousseau OS chiffré obligatoire** : vos clés API sont conservées dans le **trousseau sécurisé de votre système** (service `AnkiDraft` : macOS Keychain, Gestionnaire d'identification Windows, Secret Service Linux). Si aucun trousseau système n'est disponible, la clé n'est jamais écrite en clair sur le disque.
 - **Connexion directe sans intermédiaire** : aucune clé ne transite par un serveur tiers AnkiDraft ; votre ordinateur dialogue directement avec le fournisseur choisi.
 - **Masquage automatique dans les logs** : le pipeline de journalisation filtre automatiquement les clés d'API (`sk-*`, `AIza*`) et jetons `Bearer` avant toute écriture disque.
 - **Serveur MCP local (`SERVEUR MCP LOCAL`)** : depuis le même onglet **Moteurs IA**, activez ou désactivez le serveur en arrière-plan, choisissez le **Port d'écoute** (`8765` par défaut) sous **Avancé MCP & diagnostic**, régénérez le jeton Bearer 256 bits (**Renouveler le jeton**) et définissez l'onglet et la cible des demandes contextuelles.

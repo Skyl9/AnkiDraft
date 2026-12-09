@@ -1,12 +1,12 @@
 # Hub Documentaire & Multimodalité 📚
 
-Le **Hub Documentaire** d'AnkiForge centralise et valorise toutes vos sources d'apprentissage. Il ne s'agit pas d'un simple gestionnaire de fichiers, mais d'une infrastructure complète d'ingestion sémantique, d'indexation multimodale et de suivi de couverture des connaissances.
+Le **Hub Documentaire** d'AnkiDraft centralise et valorise toutes vos sources d'apprentissage. Il ne s'agit pas d'un simple gestionnaire de fichiers, mais d'une infrastructure complète d'ingestion sémantique, d'indexation multimodale et de suivi de couverture des connaissances.
 
 ---
 
 ## 📥 1. Sources Documentaires Prises en Charge
 
-AnkiForge supporte une grande diversité de formats bruts grâce à des moteurs d'extraction spécialisés :
+AnkiDraft supporte une grande diversité de formats bruts grâce à des moteurs d'extraction spécialisés :
 
 | Type de Source | Moteur Principal | Fonctionnalités & Spécificités |
 | :--- | :--- | :--- |
@@ -15,7 +15,7 @@ AnkiForge supporte une grande diversité de formats bruts grâce à des moteurs 
 | **Pages Web** | **Trafilatura / BeautifulSoup + Rendu JS** | Extraction épurée du corps d'article, suppression automatique des bannières, menus et publicités, préservation des balises de code et des titres. Le **Web Importer** sait déclencher un **rendu JavaScript headless** pour les pages dynamiques (SPA, contenus chargés après interaction), avec retombée automatique sur le HTML statique en cas d'échec. |
 
 !!! note "Formats récents"
-    Le support des **notebooks Jupyter (`.ipynb`)** et des **fichiers source Python (`.py`)** a été ajouté pour rapprocher AnkiForge de la documentation technique et scientifique vivante : vos notebooks d'expérimentation deviennent directement des sources de flashcards.
+    Le support des **notebooks Jupyter (`.ipynb`)** et des **fichiers source Python (`.py`)** a été ajouté pour rapprocher AnkiDraft de la documentation technique et scientifique vivante : vos notebooks d'expérimentation deviennent directement des sources de flashcards.
 | **Bureautique** | **python-docx / python-pptx** | Parsing structuré des documents Word (`.docx`) et présentations PowerPoint (`.pptx`), extraction des diapositives et des notes du présentateur. |
 | **Notebooks Jupyter (`.ipynb`)** | **Parser Natif** | Conversion des cellules Markdown, code et sorties textuelles en Markdown structuré, en préservant les blocs exécutables. |
 | **Code Source Python (`.py`)** | **Parser AST (`ast`)** | Génération d'une documentation Markdown structurée par arbre syntaxique (docstrings, fonctions, classes, constantes). |
@@ -35,7 +35,7 @@ Lors de l'ingestion, le service `ChunkingService` découpe les textes longs selo
 
 ## 🎯 3. Délimitation Documentaire Intelligente
 
-Pour éviter de surcharger vos modèles de langage ou de générer des cartes sur des sections inutiles (sommaire, bibliographie, remerciements), AnkiForge propose la modale de **Délimitation Documentaire** (`DocumentDelimitationDialog`) :
+Pour éviter de surcharger vos modèles de langage ou de générer des cartes sur des sections inutiles (sommaire, bibliographie, remerciements), AnkiDraft propose la modale de **Délimitation Documentaire** (`DocumentDelimitationDialog`) :
 - **Sélection par pagination** : Choisissez un intervalle précis de pages (ex. pages 14 à 42).
 - **Sélection par chapitres** : Cochez/décochez les sections dans l'arborescence du document.
 - **Estimation des coûts & tokens** : Visualisez en direct le volume de tokens estimé et le coût associé selon le modèle LLM sélectionné.
@@ -46,7 +46,7 @@ Pour éviter de surcharger vos modèles de langage ou de générer des cartes su
 
 ## 📊 4. Couverture Intelligente (*Smart Coverage*) & Gap Analysis
 
-L'une des innovations majeures d'AnkiForge est la traçabilité continue entre les flashcards créées et leurs sources documentaires d'origine :
+L'une des innovations majeures d'AnkiDraft est la traçabilité continue entre les flashcards créées et leurs sources documentaires d'origine :
 - **Liaison déterministe `NoteChunkLinkModel`** : Chaque carte porte des tags de traçabilité (`doc:<id>`, `source:<slug>`, `page:<num>`, `section:<slug>`) ; une synchronisation par tags (`CoverageAlignmentService`) les associe au fragment (*chunk*) précis du document source — aucun matching lexical instable n'est utilisé.
 - **Jauge de Smart Coverage** : Pour chaque document de votre bibliothèque, un indicateur de pourcentage affiche la proportion du cours effectivement couverte par des flashcards. Le KPI global du Tableau de Bord est une **moyenne pondérée** par unités (pages/sections), le ratio brut chunks liés étant exposé séparément.
 - **Analyse des Lacunes (*Gap Analysis*)** : Un surlignage coloré dans la liseuse de documents met en valeur les passages du cours qui n'ont encore donné lieu à aucune carte, vous garantissant de ne laisser aucune impasse dans vos révisions.
@@ -55,7 +55,7 @@ L'une des innovations majeures d'AnkiForge est la traçabilité continue entre l
 
 ## 🖼️ 5. Galerie Visuelle & Albums d'Images
 
-AnkiForge extrait et organise les images, diagrammes, schémas anatomiques et planches scannées au sein d'albums dédiés :
+AnkiDraft extrait et organise les images, diagrammes, schémas anatomiques et planches scannées au sein d'albums dédiés :
 - **Visualiseur d'Albums & Planche-Contact** : Explorez l'ensemble des planches sous forme de grille interactive haute résolution, avec réordonnancement par glisser-déposer, réorientation (rotation 90°) et inspection détaillée.
 - **Recadrage Non Destructif par Image Source** : Isolez précisément une sous-région d'intérêt (schéma, formule, figure) directement depuis l'inspecteur de planche :
     - *Repère source invariant* : Le rectangle de recadrage `[x, y, w, h]` est calculé et mémorisé dans le repère natif de l'image source, survivant fidèlement à toute rotation ultérieure de la planche.

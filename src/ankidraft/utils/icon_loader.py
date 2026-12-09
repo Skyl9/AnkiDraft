@@ -106,7 +106,7 @@ def load_on_accent_icon(name: str, weight: str = "regular") -> QIcon:
 
 
 def load_logo_icon(color: str = DesignTokens.ACCENT_PRIMARY) -> QIcon:
-    """Charge le logo AnkiForge SVG et lui applique la couleur spécifiée."""
+    """Charge le logo AnkiDraft SVG et lui applique la couleur spécifiée."""
     if color in _logo_cache:
         return _logo_cache[color]
 

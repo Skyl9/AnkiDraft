@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 
 class MigrationReindexWorker(QThread):
-    """Re-indexe séquentiellement tous les documents stale d'un profil AnkiForge."""
+    """Re-indexe séquentiellement tous les documents stale d'un profil AnkiDraft."""
 
     progress = Signal(int, int, str)  # document_number (1-based), total, doc_title
     finished_processing = Signal(int, int, int)  # documents, fragments, errors

@@ -10,7 +10,7 @@ Lorsque vous travaillez à plusieurs sur un même paquet ou que vous modifiez un
 Lors d'un import `.apkg` ou `.txt`, lorsqu'une note entrante partage le même **GUID** qu'une note locale :
 - **Si aucune édition manuelle, fusion ou restauration locale n'a été faite sur la note** : l'archive entrante met à jour la note **silencieusement**, sans ouvrir de conflit.
 - **Si le contenu diffère et que la note possède des éditions locales** : la fenêtre **Smart Merge** s'ouvre avec un badge de **Similarité (%)** et **3 colonnes** :
-  1. À gauche (rouge, lecture seule) : **Base locale AnkiForge** ;
+  1. À gauche (rouge, lecture seule) : **Base locale AnkiDraft** ;
   2. Au centre (bleu, **éditable**) : **Résultat fusionné (interactif)**, avec boutons de transfert champ par champ (`◀` / `▶`) et indicateurs `Différent` / `Identique` ;
   3. À droite (vert, lecture seule) : **Base entrante (`.apkg`)**.
 

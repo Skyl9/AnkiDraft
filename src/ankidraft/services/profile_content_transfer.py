@@ -1,4 +1,4 @@
-"""Import de personas, pipelines et contenu (notes, cartes, médias) entre profils AnkiForge."""
+"""Import de personas, pipelines et contenu (notes, cartes, médias) entre profils AnkiDraft."""
 
 from __future__ import annotations
 

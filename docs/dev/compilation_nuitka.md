@@ -1,6 +1,6 @@
 # Compilation Binaire Autonome (Nuitka) 📦
 
-Pour distribuer AnkiForge sous forme d'application de bureau professionnelle ne nécessitant aucune installation préalable de Python ou de packages, le projet utilise le compilateur **Nuitka**.
+Pour distribuer AnkiDraft sous forme d'application de bureau professionnelle ne nécessitant aucune installation préalable de Python ou de packages, le projet utilise le compilateur **Nuitka**.
 
 ---
 
@@ -25,7 +25,7 @@ uv run python -m nuitka \
     --include-package=ankidraft \
     --include-data-dir=src/ankidraft/resources=resources \
     --macos-create-app-bundle \
-    --macos-app-name="AnkiForge" \
+    --macos-app-name="AnkiDraft" \
     --output-dir=dist \
     src/ankidraft/main.py
 ```
@@ -33,7 +33,7 @@ uv run python -m nuitka \
 ### Explications des Options Clés
 - `--standalone` : Génère un dossier autonome contenant toutes les bibliothèques dynamiques requises.
 - `--enable-plugin=pyside6` : Inclut automatiquement les bindings Qt nécessaires et exclut les modules Qt non utilisés (comme Qt3D ou QtSensors) pour alléger l'exécutable.
-- `--include-data-dir=src/ankiforge/resources=resources` : Embarque les assets statiques essentiels, notamment la bibliothèque **KaTeX** (`katex.min.js`, `katex.min.css`, polices mathématiques WOFF2).
+- `--include-data-dir=src/ankidraft/resources=resources` : Embarque les assets statiques essentiels, notamment la bibliothèque **KaTeX** (`katex.min.js`, `katex.min.css`, polices mathématiques WOFF2).
 - `--macos-create-app-bundle` : Produit un bundle `.app` natif macOS avec icône et métadonnées `Info.plist`.
 
 ---
@@ -43,4 +43,4 @@ uv run python -m nuitka \
 Pour maintenir un binaire d'une taille raisonnable (< 80 Mo) :
 - Les dépendances ultra-lourdes de Deep Learning (Marker OCR, PyTorch) et les moteurs de voix neuronaux (Piper TTS) ne sont **pas intégrés dans le binaire principal**.
 - Ils sont gérés sous forme de **sidecars** téléchargés à la demande dans le répertoire persistant de l'utilisateur (`~/.ankiforge/sidecars/`).
-- Ainsi, les mises à jour mineures d'AnkiForge n'obligent pas l'utilisateur à re-télécharger plusieurs gigaoctets d'actifs de calcul.
+- Ainsi, les mises à jour mineures d'AnkiDraft n'obligent pas l'utilisateur à re-télécharger plusieurs gigaoctets d'actifs de calcul.

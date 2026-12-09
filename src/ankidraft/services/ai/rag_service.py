@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 class RAGService:
-    """Façade de Service RAG Hybride pour l'ensemble d'AnkiForge."""
+    """Façade de Service RAG Hybride pour l'ensemble d'AnkiDraft."""
 
     def __init__(self, llm_config: LLMConfigModel | None = None) -> None:
         self.vector_manager = VectorManager(llm_config=llm_config)

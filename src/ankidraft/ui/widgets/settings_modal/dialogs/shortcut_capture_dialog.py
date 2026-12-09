@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 
 def key_event_to_sequence_str(event: QKeyEvent) -> str:
-    """Traduit un QKeyEvent en chaîne textuelle standardisée de raccourci AnkiForge.
+    """Traduit un QKeyEvent en chaîne textuelle standardisée de raccourci AnkiDraft.
 
     Gère les modificateurs (Ctrl, Alt, Shift, Meta), les touches mortes (^, `, ~, etc.)
     et les touches de contrôle spéciales.

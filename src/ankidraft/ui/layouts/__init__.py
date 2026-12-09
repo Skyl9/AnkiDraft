@@ -1,4 +1,4 @@
-"""Module des Layouts Enfichables pour AnkiForge."""
+"""Module des Layouts Enfichables pour AnkiDraft."""
 
 from ankidraft.ui.layouts.base_layout import BaseLayout
 from ankidraft.ui.layouts.dashboard_layout import DashboardLayout

@@ -1,4 +1,4 @@
-"""Modèle de tableau virtuel paginé pour l'explorateur de notes et la vue d'Édition (AnkiForge).
+"""Modèle de tableau virtuel paginé pour l'explorateur de notes et la vue d'Édition (AnkiDraft).
 
 Fournit un rendu instantané, un préchargement par lot (Batch Prefetch) des versions actives
 et une virtualisation totale compatible 100 000+ cartes à 60 FPS.

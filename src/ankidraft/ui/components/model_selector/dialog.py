@@ -295,7 +295,7 @@ class ModelCardWidget(QFrame):
 class ModelDiscoveryDialog(QDialog):
     """Modale complète d'exploration, de découverte et de comparaison des modèles IA.
 
-    Prend en charge le filtrage par fournisseur, capacités et cas d'usage AnkiForge.
+    Prend en charge le filtrage par fournisseur, capacités et cas d'usage AnkiDraft.
     """
 
     model_selected = Signal(object)  # ModelSpec or LLMConfigModel
@@ -466,7 +466,7 @@ class ModelDiscoveryDialog(QDialog):
 
         filter_layout.addWidget(fw_caps)
 
-        # Rangée 3 : Cas d'usage AnkiForge (Flow responsive)
+        # Rangée 3 : Cas d'usage AnkiDraft (Flow responsive)
         fw_tasks = FlowWidget(margin=0, h_spacing=6, v_spacing=4, parent=filter_card)
         fw_tasks.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         lbl_t = QLabel(self.tr("Cas d'usage :"))

@@ -1,4 +1,4 @@
-"""Onglet « Clavier » des Paramètres AnkiForge (KeyboardTab).
+"""Onglet « Clavier » des Paramètres AnkiDraft (KeyboardTab).
 
 Permet de visualiser l'ensemble des raccourcis déclaratifs de l'application,
 de rechercher par action ou séquence, de filtrer par catégorie, de remapper par appui réel,

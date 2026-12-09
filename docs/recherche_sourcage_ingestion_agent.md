@@ -1,6 +1,6 @@
-# Recherche Fondamentale : Sourcage d'Autorité et Ingestion Documentaire sans Friction par Agents Externes pour AnkiForge
+# Recherche Fondamentale : Sourcage d'Autorité et Ingestion Documentaire sans Friction par Agents Externes pour AnkiDraft
 
-**Auteur :** Sous-agent de Recherche Fondamentale AnkiForge  
+**Auteur :** Sous-agent de Recherche Fondamentale AnkiDraft  
 **Date :** 10 novembre 2026  
 **Statut :** Synthèse d'architecture et de recherche prospective  
 **Périmètre :** Protocole MCP persistant, Ingestion RAG locale, Qualification épistémique, Sécurité SSRF / Sandbox, Intégration PySide6 / SQLite  
@@ -11,11 +11,11 @@
 
 L'apprentissage par répétition espacée (SRS / Anki) n'a de valeur que si la matière mémorisée repose sur des **sources de vérité incontestables**. La génération de cartes mémoire à partir de connaissances implicites de modèles de langage (LLM) produit couramment des approximations, des formulations contraires aux 20 règles de formulation de Piotr Wozniak, voire des hallucinations factuelles indécelables sans ancrage formel.
 
-Le projet AnkiForge a résolu la traçabilité interne par le rattachement déterministe entre notes et fragments documentaires (`NoteChunkLinkModel`, [ADR 0009](adr/0009-provenance-par-section-et-paliers-de-resolution.md), [ADR 0057](adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)). Cependant, **l'approvisionnement en amont** de cette bibliothèque documentaire par des agents IA autonomes (Claude Code, agy, Cursor, Windsurf) se heurtait jusqu'ici à un fossé architectural : comment un agent externe, doté d'outils avancés de recherche web et d'analyse, peut-il identifier des sources académiques ou canoniques d'élite, certifier leur fiabilité, et les ingérer dans une application desktop locale (Qt6 / SQLite) **sans friction, sans saturer les fenêtres de tokens, et sans créer de brèche de sécurité (SSRF, Path Traversal)** ?
+Le projet AnkiDraft a résolu la traçabilité interne par le rattachement déterministe entre notes et fragments documentaires (`NoteChunkLinkModel`, [ADR 0009](adr/0009-provenance-par-section-et-paliers-de-resolution.md), [ADR 0057](adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)). Cependant, **l'approvisionnement en amont** de cette bibliothèque documentaire par des agents IA autonomes (Claude Code, agy, Cursor, Windsurf) se heurtait jusqu'ici à un fossé architectural : comment un agent externe, doté d'outils avancés de recherche web et d'analyse, peut-il identifier des sources académiques ou canoniques d'élite, certifier leur fiabilité, et les ingérer dans une application desktop locale (Qt6 / SQLite) **sans friction, sans saturer les fenêtres de tokens, et sans créer de brèche de sécurité (SSRF, Path Traversal)** ?
 
 Cette étude explore l'ensemble du spectre architectural à travers quatre approches archétypales (Push Markdown direct, Pull URL déporté, Bundle multimodal sur système de fichiers partagé, Curation interactive guidée). Après une analyse contradictoire impitoyable de leurs faiblesses respectives, elle formalise et recommande une cinquième architecture unifiée : **l'Ingestion Hybride Adaptative avec Certificat d'Autorité (Approche E)**. 
 
-Cette architecture combine un **Certificat d'Autorité** normalisé (`AuthorityCertificate`), un **canal de transport polymorphique** respectueux des limites volumétriques MCP ([ADR 0048](adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)), un **bouclier réseau anti-SSRF à triple vérification**, et une intégration directe avec le moteur de persistance transactionnelle d'AnkiForge (`DocumentRepository`, `ChunkingService`, Event Bus PySide6).
+Cette architecture combine un **Certificat d'Autorité** normalisé (`AuthorityCertificate`), un **canal de transport polymorphique** respectueux des limites volumétriques MCP ([ADR 0048](adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)), un **bouclier réseau anti-SSRF à triple vérification**, et une intégration directe avec le moteur de persistance transactionnelle d'AnkiDraft (`DocumentRepository`, `ChunkingService`, Event Bus PySide6).
 
 ---
 
@@ -28,7 +28,7 @@ Les agents de code et de recherche contemporains disposent d'une puissance d'inv
 - Moteurs de rendu headless complets (Playwright, Puppeteer, Chrome DevTools Protocol) capables d'exécuter le JavaScript des applications monopages (SPA), de gérer les sessions et d'extraire le DOM rendu.
 - Capacité d'évaluation sémantique permettant d'extraire la substantifique moelle d'un corpus technique.
 
-Pourtant, dès que cet agent doit transmettre ces connaissances à une application locale comme AnkiForge via le protocole MCP (*Model Context Protocol*), il se heurte à des contraintes physiques et protocolaires strictes :
+Pourtant, dès que cet agent doit transmettre ces connaissances à une application locale comme AnkiDraft via le protocole MCP (*Model Context Protocol*), il se heurte à des contraintes physiques et protocolaires strictes :
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,7 @@ flowchart LR
         JSONRPC["Trame JSON-RPC / Latence Transport"]
     end
 
-    subgraph Desktop["AnkiForge Desktop (Local-First)"]
+    subgraph Desktop["AnkiDraft Desktop (Local-First)"]
         SecFilter["Bouclier Anti-SSRF & Sandboxing"]
         DocRepo["DocumentRepository & SQLite"]
         RAG["ChunkingService & Indexation FAISS"]
@@ -61,12 +61,12 @@ flowchart LR
 ```
 
 1. **Le goulot d'étranglement de la génération de tokens (Token Egress Bottleneck) :** Si un document scientifique ou une documentation complète fait 80 pages (soit ~200 000 caractères), un LLM ne peut pas matérialiser ce contenu brut dans l'argument JSON d'un appel d'outil MCP sans saturer sa fenêtre de sortie (généralement plafonnée entre 4 096 et 16 384 tokens), exploser les coûts de calcul et risquer une troncature fatale `PAYLOAD_TOO_LARGE` / `INVALID_JSON` ([ADR 0048](adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)).
-2. **Le paradoxe du fetch local et des SPAs :** Si l'agent se contente de donner une URL à AnkiForge, l'application locale (exécutée sur la machine de l'utilisateur) se retrouve souvent bloquée par des protections anti-robots (Cloudflare Turnstile, CAPTCHA, WAF), par des murs de consentement de cookies ou par des sites modernes entièrement construits en React/Vue/Next.js ne renvoyant qu'un squelette HTML vide (`<div id="root"></div>`) à un client HTTP classique tel que `requests` ou `trafilatura`.
+2. **Le paradoxe du fetch local et des SPAs :** Si l'agent se contente de donner une URL à AnkiDraft, l'application locale (exécutée sur la machine de l'utilisateur) se retrouve souvent bloquée par des protections anti-robots (Cloudflare Turnstile, CAPTCHA, WAF), par des murs de consentement de cookies ou par des sites modernes entièrement construits en React/Vue/Next.js ne renvoyant qu'un squelette HTML vide (`<div id="root"></div>`) à un client HTTP classique tel que `requests` ou `trafilatura`.
 3. **Le vecteur d'attaque SSRF (Server-Side Request Forgery) :** Une application desktop disposant de droits réseau complets sur la machine hôte risque, si elle exécute aveuglément des requêtes vers des URLs fournies par un modèle (ou induites par un prompt malveillant), de sonder le réseau local de l'utilisateur (`192.168.1.1`), ses conteneurs Docker (`172.17.0.1`), ses services d'infrastructure internes (`169.254.169.254`) ou ses serveurs d'administration locaux (`127.0.0.1:8080`, `localhost:5432`).
 
-### 1.2 Le Mandat d'AnkiForge : Ancrage et Souveraineté
+### 1.2 Le Mandat d'AnkiDraft : Ancrage et Souveraineté
 
-AnkiForge refuse le modèle du « nuage opaque ». Ses principes cardinaux imposent :
+AnkiDraft refuse le modèle du « nuage opaque ». Ses principes cardinaux imposent :
 - **Local-first absolu :** Toutes les données (documents, fragments, métadonnées, embeddings, bases Peewee) résident sur le disque local dans le profil utilisateur (`~/.ankiforge/profiles/<nom>/`).
 - **Grounding déterministe ([ADR 0009](adr/0009-provenance-par-section-et-paliers-de-resolution.md)) :** Toute carte mémoire doit être traçable jusqu'à son fil d'Ariane (`heading_path`) et son document source.
 - **Préservation non destructive ([ADR 0010](adr/0010-adresse-de-region-et-exclusion-non-destructive.md)) :** Écarter une section d'un document ne détruit jamais la matière physique mais constitue une règle de portée (`node:`, `heading:`, `page:`).
@@ -80,7 +80,7 @@ Pour qu'un agent externe puisse agir comme un curateur académique rigoureux, il
 
 ### 2.1 La Pyramide de l'Autorité Cognitive
 
-Dans le cadre d'un apprentissage à long terme avec AnkiForge, les sources d'information se structurent selon la hiérarchie suivante :
+Dans le cadre d'un apprentissage à long terme avec AnkiDraft, les sources d'information se structurent selon la hiérarchie suivante :
 
 ```
                   ▲
@@ -112,7 +112,7 @@ L'agent externe doit évaluer systématiquement chaque candidat selon des signau
 
 ### 2.3 Modélisation Formelle : L'Authority Trust Score (ATS)
 
-Afin d'éliminer toute appréciation subjective du modèle de langage, nous définissons une fonction mathématique explicite calculée par l'agent ou par AnkiForge :
+Afin d'éliminer toute appréciation subjective du modèle de langage, nous définissons une fonction mathématique explicite calculée par l'agent ou par AnkiDraft :
 
 $$\text{ATS} = \min\left(100, \; \max\left(0, \; w_D \cdot S_{\text{domain}} + w_P \cdot S_{\text{peer}} + w_S \cdot S_{\text{struct}} + w_R \cdot S_{\text{recency}} - P_{\text{penalty}}\right)\right)$$
 
@@ -138,7 +138,7 @@ Nous examinons ci-après les quatre approches canoniques envisageables, suivies 
 
 ### 3.1 Approche A : Agent-driven Scraping & Markdown Push (Push Direct Inline)
 
-Dans cette approche, l'agent externe prend en charge l'intégralité du cycle de consultation et d'extraction web : il navigue sur la cible via ses outils internes (moteur headless, curl, Playwright), télécharge le HTML, convertit le contenu en Markdown normalisé (titres ATX, formules LaTeX protégées par des `$$`, tables GFM) et transmet ce texte brut à AnkiForge via un outil MCP dédié : `ingest_markdown_document(title, markdown_content, source_url, metadata)`.
+Dans cette approche, l'agent externe prend en charge l'intégralité du cycle de consultation et d'extraction web : il navigue sur la cible via ses outils internes (moteur headless, curl, Playwright), télécharge le HTML, convertit le contenu en Markdown normalisé (titres ATX, formules LaTeX protégées par des `$$`, tables GFM) et transmet ce texte brut à AnkiDraft via un outil MCP dédié : `ingest_markdown_document(title, markdown_content, source_url, metadata)`.
 
 ```mermaid
 sequenceDiagram
@@ -146,7 +146,7 @@ sequenceDiagram
     actor User as Utilisateur
     participant Agent as Agent IA (Claude Code / agy)
     participant Web as Web / Source Canonique
-    participant MCP as Serveur MCP AnkiForge
+    participant MCP as Serveur MCP AnkiDraft
     participant DB as SQLite (DocumentModel)
     participant RAG as ChunkingService & FAISS
 
@@ -169,7 +169,7 @@ sequenceDiagram
 #### Avantages Majeurs :
 1. **Immunité contre les blocages locaux :** L'agent utilise des environnements d'exécution avancés (navigateurs headless distribués, contournement de Cloudflare, exécution JS complète des SPAs React/Next.js) inaccessibles à une bibliothèque Python locale légère.
 2. **Nettoyage sémantique amont :** L'agent est capable d'éliminer chirurgicalement les menus de navigation, les encarts publicitaires, les bannières d'abonnement et de transformer les notations mathématiques hétérogènes en LaTeX strict.
-3. **Zéro requête HTTP sortante depuis AnkiForge :** Aucun risque de blocage réseau ou de configuration de proxy côté desktop.
+3. **Zéro requête HTTP sortante depuis AnkiDraft :** Aucun risque de blocage réseau ou de configuration de proxy côté desktop.
 
 #### Critique Contradictoire Sévère :
 > [!CAUTION]
@@ -183,15 +183,15 @@ sequenceDiagram
 
 ### 3.2 Approche B : Agent-driven URL Dispatch & Local Normalization (Pull Local Déporté)
 
-Dans cette approche, l'agent IA se comporte comme un simple dispatcher d'autorité : il effectue la recherche web, identifie l'URL canonique, calcule l'Indice de Confiance (ATS), prépare les métadonnées (titre recommandé, tags, auteurs) et appelle un outil MCP ultra-léger : `ingest_web_source_to_document(url: str, title: str = "", metadata_json: str = "{}")`. C'est le moteur interne d'AnkiForge (`WebImporter`, `trafilatura`, `BeautifulSoup`) qui effectue la requête HTTP, parse le contenu, le nettoie et le persiste.
+Dans cette approche, l'agent IA se comporte comme un simple dispatcher d'autorité : il effectue la recherche web, identifie l'URL canonique, calcule l'Indice de Confiance (ATS), prépare les métadonnées (titre recommandé, tags, auteurs) et appelle un outil MCP ultra-léger : `ingest_web_source_to_document(url: str, title: str = "", metadata_json: str = "{}")`. C'est le moteur interne d'AnkiDraft (`WebImporter`, `trafilatura`, `BeautifulSoup`) qui effectue la requête HTTP, parse le contenu, le nettoie et le persiste.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor User as Utilisateur
     participant Agent as Agent IA
-    participant MCP as Serveur MCP AnkiForge
-    participant Sec as Filtre Anti-SSRF AnkiForge
+    participant MCP as Serveur MCP AnkiDraft
+    participant Sec as Filtre Anti-SSRF AnkiDraft
     participant Web as Web / Source Canonique
     participant DB as DocumentRepository
 
@@ -219,8 +219,8 @@ sequenceDiagram
 #### Critique Contradictoire Sévère :
 > [!WARNING]
 > **Échecs massifs sur les architectures Web modernes & Risque SSRF critique :**
-> - **Incapacité face aux SPAs :** Comme documenté dans `WebImporter._extract_markdown` (`category="empty_dynamic"`), une part croissante de la documentation technique (React, Vue, Stripe docs, sites Docusaurus complexes) charge son contenu via JavaScript. Le client HTTP local d'AnkiForge ne recevra qu'un conteneur vide et échouera avec une exception bloquante.
-> - **Vulnérabilité aux attaques SSRF (Server-Side Request Forgery) :** Si l'agent IA (compromis par une injection de prompt indirecte dans une page web consultée) transmet une URL du type `http://127.0.0.1:8080/admin/delete` ou `http://169.254.169.254/latest/meta-data/`, AnkiForge exécutera cette requête avec les privilèges réseau de la machine locale. Bien qu'un filtre partiel existe (`_is_private_host`), il doit être durci pour parer au *DNS Rebinding* et aux raccourcisseurs d'URL.
+> - **Incapacité face aux SPAs :** Comme documenté dans `WebImporter._extract_markdown` (`category="empty_dynamic"`), une part croissante de la documentation technique (React, Vue, Stripe docs, sites Docusaurus complexes) charge son contenu via JavaScript. Le client HTTP local d'AnkiDraft ne recevra qu'un conteneur vide et échouera avec une exception bloquante.
+> - **Vulnérabilité aux attaques SSRF (Server-Side Request Forgery) :** Si l'agent IA (compromis par une injection de prompt indirecte dans une page web consultée) transmet une URL du type `http://127.0.0.1:8080/admin/delete` ou `http://169.254.169.254/latest/meta-data/`, AnkiDraft exécutera cette requête avec les privilèges réseau de la machine locale. Bien qu'un filtre partiel existe (`_is_private_host`), il doit être durci pour parer au *DNS Rebinding* et aux raccourcisseurs d'URL.
 > - **Blocages anti-scraping :** Les institutions universitaires et éditeurs scientifiques (ScienceDirect, IEEE, Cloudflare) bloquent quasi-systématiquement les User-Agents non-navigateurs dépourvus de pile cryptographique TLS complète et de cookies de session.
 
 ---
@@ -235,7 +235,7 @@ sequenceDiagram
     actor User as Utilisateur
     participant Agent as Agent IA (CLI / Local)
     participant FS as Disque Local (Staging Profil)
-    participant MCP as Serveur MCP AnkiForge
+    participant MCP as Serveur MCP AnkiDraft
     participant Marker as Marker OCR / PyMuPDF
     participant DB as DocumentRepository & MediaManager
 
@@ -253,17 +253,17 @@ sequenceDiagram
 
 #### Coutures MCP Requises :
 - Outil MCP : `ingest_document_from_file(file_path: str, title: str = "", metadata_json: str = "{}") -> str`.
-- Intégration dans AnkiForge : Appel de `DocumentParser.parse_document()` (qui active automatiquement Marker OCR selon l'[ADR 0028](adr/0028-encapsulation-options-marker-et-acceleration-materielle.md) pour les PDFs) et sauvegarde des figures via `MediaManager` ([ADR 0025](adr/0025-ingestion-figures-filtrage-et-liaison-par-le-chunking.md)).
+- Intégration dans AnkiDraft : Appel de `DocumentParser.parse_document()` (qui active automatiquement Marker OCR selon l'[ADR 0028](adr/0028-encapsulation-options-marker-et-acceleration-materielle.md) pour les PDFs) et sauvegarde des figures via `MediaManager` ([ADR 0025](adr/0025-ingestion-figures-filtrage-et-liaison-par-le-chunking.md)).
 
 #### Avantages Majeurs :
 1. **Élimination totale de la barrière volumétrique MCP :** Ni l'argument MCP ni la fenêtre de sortie de l'agent ne portent le contenu brut. Des ouvrages de 500 pages peuvent être transférés instantanément par une simple référence de chemin sur le disque.
-2. **Support indigène de la multimodalité académique :** Permet d'importer directement des PDFs natifs de recherche. AnkiForge prend en charge l'extraction des figures scientifiques ([ADR 0025](adr/0025-ingestion-figures-filtrage-et-liaison-par-le-chunking.md)) et les planches de cours ([ADR 0011](adr/0011-rotation-durelle-de-planche.md), [ADR 0012](adr/0012-modal-transcription-albums.md)).
+2. **Support indigène de la multimodalité académique :** Permet d'importer directement des PDFs natifs de recherche. AnkiDraft prend en charge l'extraction des figures scientifiques ([ADR 0025](adr/0025-ingestion-figures-filtrage-et-liaison-par-le-chunking.md)) et les planches de cours ([ADR 0011](adr/0011-rotation-durelle-de-planche.md), [ADR 0012](adr/0012-modal-transcription-albums.md)).
 3. **Extraction OCR professionnelle locale :** Exploite le moteur Marker OCR ou PyMuPDF déjà configuré et optimisé localement avec accélération matérielle ([ADR 0028](adr/0028-encapsulation-options-marker-et-acceleration-materielle.md)).
 
 #### Critique Contradictoire Sévère :
 > [!CAUTION]
 > **Rupture en environnement d'agent distant (Remote Agent Disconnect) & Risque Path Traversal :**
-> - **Inopérance pour les agents Cloud :** Cette approche repose sur l'hypothèse que l'agent s'exécute sur la même machine que l'application de bureau (cas de Claude Code en local, du CLI `agy`, ou de Cursor en mode workspace local). Si l'agent tourne dans un container distant (GitHub Codespaces, agent web hébergé, serveur MCP distant via SSE/HTTP), le chemin de fichier local sur l'hôte distant est rigoureusement inaccessible à l'application AnkiForge desktop !
+> - **Inopérance pour les agents Cloud :** Cette approche repose sur l'hypothèse que l'agent s'exécute sur la même machine que l'application de bureau (cas de Claude Code en local, du CLI `agy`, ou de Cursor en mode workspace local). Si l'agent tourne dans un container distant (GitHub Codespaces, agent web hébergé, serveur MCP distant via SSE/HTTP), le chemin de fichier local sur l'hôte distant est rigoureusement inaccessible à l'application AnkiDraft desktop !
 > - **Vulnérabilité critique de Traversée de Répertoire (Path Traversal) :** Si l'outil MCP accepte un chemin arbitraire sans contrôle strict, un attaquant pourrait passer `file_path="../../.ssh/id_rsa"` ou `file_path="/etc/shadow"` et tenter d'ingérer des fichiers sensibles dans la base SQLite locale consultable via RAG.
 > - **Pollution du disque :** Risque d'accumulation d'artefacts temporaires volumineux dans le dossier de staging sans politique d'éviction automatique.
 
@@ -279,7 +279,7 @@ sequenceDiagram
     actor User as Utilisateur
     participant Agent as Agent IA
     participant Tool as ask_question / UI Dialogue
-    participant MCP as Serveur MCP AnkiForge
+    participant MCP as Serveur MCP AnkiDraft
     participant DB as DocumentRepository
 
     User->>Agent: "Je veux apprendre la pharmacocinétique"
@@ -302,7 +302,7 @@ sequenceDiagram
 #### Avantages Majeurs :
 1. **Souveraineté pédagogique totale de l'utilisateur :** L'utilisateur garde le contrôle absolu sur son programme d'étude (syllabus). Il évite que l'agent ne pollue sa base de données avec 20 documents périphériques ou non désirés.
 2. **Alignement d'intention et clarté :** L'utilisateur comprend *pourquoi* une source a été choisie (score ATS explicité, provenance claire).
-3. **Prévention des dérives d'automatisation :** Empêche les boucles autonomes de submerger AnkiForge de cartes redondantes.
+3. **Prévention des dérives d'automatisation :** Empêche les boucles autonomes de submerger AnkiDraft de cartes redondantes.
 
 #### Critique Contradictoire Sévère :
 > [!WARNING]
@@ -314,7 +314,7 @@ sequenceDiagram
 
 ## 4. Matrice Comparative Multidimensionnelle (Benchmark)
 
-Le tableau suivant confronte de manière critique les quatre approches explorées selon 12 critères déterminants pour l'ingénierie d'AnkiForge :
+Le tableau suivant confronte de manière critique les quatre approches explorées selon 12 critères déterminants pour l'ingénierie d'AnkiDraft :
 
 | Critère d'Ingénierie | Approche A (Push Markdown) | Approche B (Pull URL Déporté) | Approche C (File Bundle FS) | Approche D (Curation HITL) | Approche E (Cible Unifiée) |
 |---|:---:|:---:|:---:|:---:|:---:|
@@ -335,7 +335,7 @@ Le tableau suivant confronte de manière critique les quatre approches explorée
 
 ## 5. Spécification Technique de l'Architecture Recommandée (Approche E) : "Dual-Channel Ingestion with Authority Certificate"
 
-Face aux faiblesses éliminatoires des approches isolées, nous concevons une architecture **hybride et résiliente**, tirant parti de la force respective de chaque acteur : **l'agent qualifie et pré-rend ; AnkiForge sécurise, persiste et indexe**.
+Face aux faiblesses éliminatoires des approches isolées, nous concevons une architecture **hybride et résiliente**, tirant parti de la force respective de chaque acteur : **l'agent qualifie et pré-rend ; AnkiDraft sécurise, persiste et indexe**.
 
 ```mermaid
 flowchart TD
@@ -353,7 +353,7 @@ flowchart TD
         Decision -- "Markdown Épuré < 32 000 chars" --> ModeInline["Mode A : Inline Push (ADR 0048)"]
     end
 
-    subgraph IngestionShield["3. Couche d'Ingestion Sécurisée (AnkiForge Backend)"]
+    subgraph IngestionShield["3. Couche d'Ingestion Sécurisée (AnkiDraft Backend)"]
         ModeFile --> GuardFS["Path Confinement Guard (Sandbox Profil)"]
         ModeURL --> GuardNet["Bouclier Anti-SSRF (Triple Résolution DNS/IP)"]
         ModeInline --> GuardVol["Garde-fou Volumétrique (< 32k chars)"]
@@ -453,14 +453,14 @@ def ingest_authority_source(
     inline_content: str = "",
     folder_name: str = "Sources d'Autorité",
 ) -> str:
-    """Ingère une source d'autorité qualifiée dans la bibliothèque locale d'AnkiForge.
+    """Ingère une source d'autorité qualifiée dans la bibliothèque locale d'AnkiDraft.
 
     Args:
         transport_mode: Mode de transport ('url_dispatch', 'staged_file', 'inline_markdown').
         locator: URL canonique (mode url_dispatch) ou chemin relatif dans staging (mode staged_file).
         certificate_json: Certificat d'autorité JSON normalisé attestant du score ATS.
         inline_content: Contenu Markdown brut (uniquement si transport_mode='inline_markdown', max 32 000 chars).
-        folder_name: Dossier cible dans la bibliothèque de documents AnkiForge.
+        folder_name: Dossier cible dans la bibliothèque de documents AnkiDraft.
 
     Returns:
         JSON structuré confirmant l'ingestion, le document_id, le nombre de fragments et les adresses de région.
@@ -494,7 +494,7 @@ def ingest_authority_source(
    - Découpage sémantique en fragments RAG par `ChunkingService.extract_chunks()`.
    - Indexation dans FAISS / SQLite FTS5 BM25.
 4. **Notification Réactive sur l'Event Bus Qt :**
-   - Émission du signal `document_imported` sur l'Event Bus central d'AnkiForge.
+   - Émission du signal `document_imported` sur l'Event Bus central d'AnkiDraft.
    - La vue `documents_view` rafraîchit immédiatement son arbre documentaire sans rechargement applicatif complet.
 5. **Restitution à l'Agent :**
    - L'agent reçoit l'identifiant `document_id`, le titre déduit, le nombre de fragments RAG générés (`chunks_count`), et la table des matières (`outline`). Il peut immédiatement enchaîner avec les compétences de couverture et de génération de cartes ([ADR 0057](adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)).
@@ -543,7 +543,7 @@ def assert_url_is_safe_public_web(url: str) -> None:
             or ip.is_reserved  # IETF réservé
             or ip.is_unspecified  # 0.0.0.0, ::
         ):
-            raise PermissionError(f"Sécurité SSRF : L'hôte '{hostname}' résout vers l'adresse protégée/interne {ip_str}. Requête strictement refusée par AnkiForge.")
+            raise PermissionError(f"Sécurité SSRF : L'hôte '{hostname}' résout vers l'adresse protégée/interne {ip_str}. Requête strictement refusée par AnkiDraft.")
 ```
 
 #### B. Confinement de Répertoire (Path Traversal Guard)
@@ -605,7 +605,7 @@ Grâce à cette infrastructure, le cycle complet de conception d'un deck d'appre
                                     │
                                     ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│                   AnkiForge Desktop (Local Backend)                    │
+│                   AnkiDraft Desktop (Local Backend)                    │
 │                                                                        │
 │  5. Validation Anti-SSRF / Path Confinement                            │
 │  6. Persistance DocumentModel + Découpage ChunkingService              │
@@ -629,4 +629,4 @@ Grâce à cette infrastructure, le cycle complet de conception d'un deck d'appre
 
 Cette recherche fondamentale démontre que l'ingestion documentaire par des agents IA ne peut être traitée ni comme un simple téléchargement d'URL (trop vulnérable aux SPAs et aux failles SSRF), ni comme un transfert textuel direct par arguments JSON-RPC (condamné par les plafonds volumétriques et les coûts en tokens, [ADR 0048](adr/0048-troncature-des-arguments-tool-call-et-plafonds-volumetriques-des-lots-mcp.md)).
 
-En articulant un **Certificat d'Autorité déterministe** et un **moteur de transport polymorphique (Approche E)**, AnkiForge dote les agents d'un canal d'alimentation haut débit, sécurisé et qualifié. Cette architecture scelle définitivement la promesse du produit : **offrir un apprentissage d'une efficacité clinique, ancré dans des sources de vérité irréfutables, avec la souveraineté totale du local-first.**
+En articulant un **Certificat d'Autorité déterministe** et un **moteur de transport polymorphique (Approche E)**, AnkiDraft dote les agents d'un canal d'alimentation haut débit, sécurisé et qualifié. Cette architecture scelle définitivement la promesse du produit : **offrir un apprentissage d'une efficacité clinique, ancré dans des sources de vérité irréfutables, avec la souveraineté totale du local-first.**

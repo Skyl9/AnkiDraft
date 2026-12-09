@@ -2,13 +2,13 @@
 
 **Statut :** Accepté
 
-Afin de permettre le diagnostic et la remédiation cognitive des cartes en échec répété de révision (« sangsues » ou *leeches*) tout en respectant le principe de « Forge pure » d'AnkiForge (IDE de création et d'audit, sans révision en direct), nous rejetons la gestion d'un statut de suspension locale non transitif vers Anki au profit d'un alignement sur le tag officiel `leech` posé par Anki, couplé à un mode de détection préventif et un pont modal vers le Linter Wozniak appliquant la validation en deux phases (*Two-Phase Commit* / `propose_card_split`).
+Afin de permettre le diagnostic et la remédiation cognitive des cartes en échec répété de révision (« sangsues » ou *leeches*) tout en respectant le principe de « Forge pure » d'AnkiDraft (IDE de création et d'audit, sans révision en direct), nous rejetons la gestion d'un statut de suspension locale non transitif vers Anki au profit d'un alignement sur le tag officiel `leech` posé par Anki, couplé à un mode de détection préventif et un pont modal vers le Linter Wozniak appliquant la validation en deux phases (*Two-Phase Commit* / `propose_card_split`).
 
 ## Options considérées
 
 1. **Option A — Statut de sangsue interne indépendant avec boutons de suspension locale** : Rejeté.
-   - **Non-transitivité vers Anki** : Modifier `CardModel.is_suspended` dans AnkiForge ne met pas à jour la file d'attente active des révisions Anki sans synchronisation descendante lourde. Proposer une suspension locale créerait une fausse promesse chez l'utilisateur qui continuerait de voir la carte apparaître dans Anki.
-   - **Rôle d'AnkiForge** : L'application n'est pas un réviseur de flashcards ; son apport à forte valeur ajoutée est la restructuration du contenu textuel défaillant selon les 20 règles de Piotr Wozniak.
+   - **Non-transitivité vers Anki** : Modifier `CardModel.is_suspended` dans AnkiDraft ne met pas à jour la file d'attente active des révisions Anki sans synchronisation descendante lourde. Proposer une suspension locale créerait une fausse promesse chez l'utilisateur qui continuerait de voir la carte apparaître dans Anki.
+   - **Rôle d'AnkiDraft** : L'application n'est pas un réviseur de flashcards ; son apport à forte valeur ajoutée est la restructuration du contenu textuel défaillant selon les 20 règles de Piotr Wozniak.
 
 2. **Option B — Détection strictement restreinte au tag `leech` d'Anki** : Partiellement retenu.
    - Conforme à la mécanique officielle d'Anki (qui ajoute le tag `leech` à la note lorsque le seuil d'échecs du paquet est franchi lors d'une révision).
@@ -23,6 +23,6 @@ Afin de permettre le diagnostic et la remédiation cognitive des cartes en éche
 
 ## Conséquences
 
-- **Respect de la philosophie de Forge** : AnkiForge se concentre sur sa valeur clé (remédiation cognitive et découpage atomique assisté par IA) plutôt que de dupliquer la mécanique de gestion de file d'Anki.
+- **Respect de la philosophie de Forge** : AnkiDraft se concentre sur sa valeur clé (remédiation cognitive et découpage atomique assisté par IA) plutôt que de dupliquer la mécanique de gestion de file d'Anki.
 - **Continuité de l'expérience utilisateur** : L'utilisateur identifie les faiblesses mémorielles dans son tableau de bord SRS et opère la chirurgie de découpage immédiatement sans rechargement ni bascule d'onglet.
 - **Traçabilité et non-régression** : La note sangsue originale est archivée avec ses versions antérieures préservées, et les sous-cartes générées héritent de la provenance documentaire et des tags du paquet.

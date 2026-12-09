@@ -24,7 +24,7 @@ Dans AnkiDraft, appuyez sur <kbd>Ctrl+Shift+I</kbd> et glissez votre fichier `.a
 
 ## 3. Nettoyer tout un paquet avec Claude ou Cursor (sans clé API)
 
-Pour traiter des centaines de cartes rapidement sur plusieurs paquets, connectez Claude, Cursor ou Antigravity dans **Serveur MCP & Agents** (<kbd>Alt+5</kbd>), ouvrez votre espace de travail (`~/ankiforge_agentique` depuis l'onglet **Guides & Workspaces**), et enchaînez ces quatre étapes via les outils MCP dédiés :
+Pour traiter des centaines de cartes rapidement sur plusieurs paquets, connectez Claude, Cursor ou Antigravity dans **Serveur MCP & Agents** (<kbd>Alt+5</kbd>), ouvrez votre espace de travail (`~/ankidraft_agentique` depuis l'onglet **Guides & Workspaces**), et enchaînez ces quatre étapes via les outils MCP dédiés :
 
 ### Étape A — Traiter les cartes marquées d'un drapeau pendant vos révisions
 Pendant vos révisions dans Anki, marquez les cartes pénibles d'un drapeau (Rouge = à découper, Orange = à vérifier), puis réimportez votre `.apkg` (exporté avec la planification incluse) ou votre `.colpkg` dans AnkiDraft :

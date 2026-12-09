@@ -1,4 +1,4 @@
-"""Catalogue central déclaratif des raccourcis clavier d'AnkiForge.
+"""Catalogue central déclaratif des raccourcis clavier d'AnkiDraft.
 
 Unique source de vérité pour tous les bindings, libellés et documentations.
 Conforme à l'ADR 0013 (zéro tr() à l'import, résolution paresseuse) et à l'ADR 0032.

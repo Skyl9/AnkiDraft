@@ -1,4 +1,4 @@
-"""Utilitaires de manipulation et normalisation des tags AnkiForge.
+"""Utilitaires de manipulation et normalisation des tags AnkiDraft.
 
 Fournit des fonctions pour parser les tags sérialisés (JSON ou séparés par des espaces),
 extraire les métadonnées de traçabilité documentaire (doc:ID, source:SLUG, page:NUM, section:SLUG)

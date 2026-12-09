@@ -1,4 +1,4 @@
-"""Layout Glassmorphism (Moderne / Semi-Translucide) pour AnkiForge.
+"""Layout Glassmorphism (Moderne / Semi-Translucide) pour AnkiDraft.
 
 Design contemporain avec panneaux semi-transparents, bordures lumineuses et esthétique futuriste.
 """

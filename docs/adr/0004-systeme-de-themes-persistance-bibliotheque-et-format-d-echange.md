@@ -2,7 +2,7 @@
 
 **Statut :** accepté (ADR consolidé unifiant les décisions thématiques sur la persistance, la bibliothèque et le format d'échange)
 
-Afin d'offrir une personnalisation graphique complète, partageable et robuste sans introduire de complexité inutile dans la base de données, nous unifions les fondations du système de thèmes d'AnkiForge autour de trois piliers :
+Afin d'offrir une personnalisation graphique complète, partageable et robuste sans introduire de complexité inutile dans la base de données, nous unifions les fondations du système de thèmes d'AnkiDraft autour de trois piliers :
 1. La séparation stricte de la persistance en deux axes indépendants (**Famille de Thème × Source du Mode**),
 2. Une **bibliothèque globale de fichiers JSON** sur disque comme source unique de vérité partagée entre profils,
 3. Un **format d'échange bivalent** au niveau de la Famille avec charge utile tolérante aux deltas de jetons.

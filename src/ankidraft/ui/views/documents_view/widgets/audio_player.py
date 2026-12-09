@@ -1,4 +1,4 @@
-"""Widget de lecture audio interactif et synchronisé pour AnkiForge.
+"""Widget de lecture audio interactif et synchronisé pour AnkiDraft.
 
 Permet d'écouter les enregistrements de cours, podcasts et amphis tout en suivant
 la transcription textuelle, avec navigation par clic sur les fragments horodatés.

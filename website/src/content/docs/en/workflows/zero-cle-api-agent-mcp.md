@@ -3,7 +3,7 @@ title: "Zero API Key Workflow: Drive AnkiDraft from Claude or Cursor"
 description: "Connect Claude, Cursor, or Antigravity to AnkiDraft's local MCP server, sync your agent workspace, and review every batch in Safeguard without API keys."
 ---
 
-Already using **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf**, or **Antigravity (`agy`)**? AnkiDraft pairs a local MCP server with an **agent workspace** (`~/ankiforge_agentique`) so you can generate flashcards, audit courses, and clean up decks with **zero additional API keys**. Every change waits for your manual approval before being saved.
+Already using **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf**, or **Antigravity (`agy`)**? AnkiDraft pairs a local MCP server with an **agent workspace** (`~/ankidraft_agentique`) so you can generate flashcards, audit courses, and clean up decks with **zero additional API keys**. Every change waits for your manual approval before being saved.
 
 ![Two-phase human approval in AnkiDraft](assets/mcp_two_phase_commit.svg)
 
@@ -11,7 +11,7 @@ Already using **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf**, or 
 
 1. Open **MCP Server & Agents** (<kbd>Alt+5</kbd>) from the sidebar.
 2. Under **Supervision & Configuration**, verify the server is active on port `8765` (or click **Start**), then copy the ready-to-use snippet for **Claude**, **Antigravity (agy)**, **Cursor**, or **cURL**.
-3. Switch to **Guides & Workspaces** to verify your agent workspace (`~/ankiforge_agentique` by default) with **Check Drift** (or create it via **Initialize Workspace**).
+3. Switch to **Guides & Workspaces** to verify your agent workspace (`~/ankidraft_agentique` by default) with **Check Drift** (or create it via **Initialize Workspace**).
 4. Open that folder in Claude Code, Cursor, or Antigravity: your assistant reads `AGENT.md`, `.agents/active-profile.md`, and `.agents/mcp-catalog.md` to discover your active profile and the **93 MCP tools** ([MCP Server & Workspaces guide](/en/ai-setup/consultant_mcp/)).
 
 ![AnkiDraft MCP Server Supervision and Config](assets/screen_consultant.png)

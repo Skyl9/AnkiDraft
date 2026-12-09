@@ -93,7 +93,7 @@ Le serveur MCP (`ankidraft.services.ai.mcp_server`) expose **29 outils**, **4 re
 
 ## 📡 Ressources MCP
 
-Ces ressources exposées via le protocole MCP permettent aux clients (Claude Desktop, Cursor) de lire directement la base de connaissances d'AnkiForge :
+Ces ressources exposées via le protocole MCP permettent aux clients (Claude Desktop, Cursor) de lire directement la base de connaissances d'AnkiDraft :
 
 | URI | Description |
 | :--- | :--- |
@@ -108,7 +108,7 @@ Ces ressources exposées via le protocole MCP permettent aux clients (Claude Des
 
 | Prompt | Description | Paramètres |
 | :--- | :--- | :--- |
-| `explain_ankidraft_feature` | Explique pas à pas une fonctionnalité d'AnkiForge avec extraits de la doc officielle. | `feature_name` |
+| `explain_ankidraft_feature` | Explique pas à pas une fonctionnalité d'AnkiDraft avec extraits de la doc officielle. | `feature_name` |
 | `audit_architecture_compliance` | Vérifie qu'un code respecte les principes architecturaux décrits dans le dossier d'architecture. | `target_code_or_rule` |
 | `run_with_agent` | Prépare une session de travail en adoptant la posture et les outils d'un agent dédié. | `agent_name`, `task` |
 

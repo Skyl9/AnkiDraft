@@ -1,6 +1,6 @@
 # Personas & Modèles d'Agents 🎭
 
-Dans AnkiForge, les agents ne sont pas de simples invites de commande génériques. Le système de **Personas** permet de structurer, spécialiser et tester un catalogue complet d'assistants pédagogiques adaptés à vos différents domaines d'étude.
+Dans AnkiDraft, les agents ne sont pas de simples invites de commande génériques. Le système de **Personas** permet de structurer, spécialiser et tester un catalogue complet d'assistants pédagogiques adaptés à vos différents domaines d'étude.
 
 ---
 
@@ -71,7 +71,7 @@ L'interface de gestion des agents (`AgentsView`) propose un sélecteur de preset
 
 ## ✨ 5. Galerie de Modèles & Assistant de Création Rapide (*Wizard*)
 
-Pour éviter le syndrome de la page blanche et permettre aux utilisateurs de démarrer instantanément, AnkiForge intègre un **Assistant de Création Visuel** (`PersonaCreationWizardDialog`) proposant 8 profils d'usine hautement calibrés :
+Pour éviter le syndrome de la page blanche et permettre aux utilisateurs de démarrer instantanément, AnkiDraft intègre un **Assistant de Création Visuel** (`PersonaCreationWizardDialog`) proposant 8 profils d'usine hautement calibrés :
 
 | Modèle Prêt à l'Emploi | Icône | Catégorie | Format | Spécialité Pédagogique |
 | :--- | :---: | :--- | :---: | :--- |

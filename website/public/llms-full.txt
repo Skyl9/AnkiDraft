@@ -45,11 +45,11 @@ Open **AI Lab › A/B Tests** to evaluate two setups objectively on the same sou
 
 # [EN] MCP Server, External Agents & Workspaces
 URL: https://ankidraft.app/en/ai-setup/consultant_mcp/
-Description: Connect Claude, Cursor, or Antigravity to AnkiDraft's local MCP server, sync your ~/ankiforge_agentique workspace, and review every batch in Safeguard.
+Description: Connect Claude, Cursor, or Antigravity to AnkiDraft's local MCP server, sync your ~/ankidraft_agentique workspace, and review every batch in Safeguard.
 
 AnkiDraft includes a built-in local **MCP (Model Context Protocol)** server (`127.0.0.1:8765`, automatically incrementing to a free port if occupied) so you can steer your collection directly from **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf**, or **Antigravity (`agy`)**, with **zero additional API keys**.
 
-To provide your assistant with your active profile context and the live tool list, AnkiDraft also manages a dedicated **agent workspace** (`~/ankiforge_agentique` by default).
+To provide your assistant with your active profile context and the live tool list, AnkiDraft also manages a dedicated **agent workspace** (`~/ankidraft_agentique` by default).
 
 ## 1. Inside MCP Server & Agents (<kbd>Alt+5</kbd>)
 
@@ -59,9 +59,9 @@ The **MCP Server & Agents** view (<kbd>Alt+5</kbd>) organizes everything across 
 2. **Safeguard & Validation**: mandatory two-phase human review gate. Individual proposals and multi-step **Staged Bundles** (locked until `commit_staged_bundle`) wait for your explicit approval (**Apply**, **Reject proposal**, **Reject all**).
 3. **Tool Catalog** shows the tools exposed by the local MCP server, with search and domain filters.
 4. **Activity**: live log of tool calls executed by your external assistant and their status.
-5. **Guides & Workspaces**: manages your local agent workspace (`~/ankiforge_agentique` by default) with a compliance matrix, diff inspector, **Check Drift**, **Resync**, and **Initialize Workspace**.
+5. **Guides & Workspaces**: manages your local agent workspace (`~/ankidraft_agentique` by default) with a compliance matrix, diff inspector, **Check Drift**, **Resync**, and **Initialize Workspace**.
 
-## 2. The Agent Workspace (`~/ankiforge_agentique`)
+## 2. The Agent Workspace (`~/ankidraft_agentique`)
 
 The workspace provides instructions for the assistant. The active collection belongs to the profile selected in AnkiDraft and contains decks, notes, cards, note types, and associated documents. One workspace can document several profiles.
 
@@ -153,7 +153,7 @@ For confidential medical notes or unlimited offline generation during exam seaso
 
 ## 3. API Key & MCP Server Security
 
-- **Strict OS Keychain Storage**: API keys are stored in your **operating system's secure keychain** (service `AnkiForge`: macOS Keychain, Windows Credential Manager, Linux Secret Service). If no OS keyring is available, keys are never saved in plaintext on disk.
+- **Strict OS Keychain Storage**: API keys are stored in your **operating system's secure keychain** (service `AnkiDraft`: macOS Keychain, Windows Credential Manager, Linux Secret Service). If no OS keyring is available, keys are never saved in plaintext on disk.
 - **Direct Connection**: keys never pass through any middleman server—AnkiDraft connects directly from your computer to your chosen provider.
 - **Automatic Log Redaction**: the async logging filter automatically masks secret keys (`sk-*`, `AIza*`) and `Bearer` tokens before writing logs to disk.
 - **Local MCP Server (`LOCAL MCP SERVER`)**: in the same **AI Engines** tab, toggle the background server, adjust its **Listening port** (`8765` by default) under **Advanced MCP & diagnostics**, rotate the 256-bit Bearer token (**Rotate token**), and pick the default destination for contextual prompts.
@@ -259,7 +259,7 @@ When collaborating on a shared deck or editing a flashcard in both Anki and Anki
 During an `.apkg` or `.txt` import, whenever an incoming note matches an existing **GUID** in AnkiDraft:
 - **If the note has no local manual edits, merges, or version restores**: the incoming update is applied **silently** with no conflict prompt.
 - **If content differs and the note has protected local edits**: **Smart Merge** opens with a **Similarity (%)** badge and **3 panes**:
-  1. Left (red, read-only): **Local AnkiForge Base**;
+  1. Left (red, read-only): **Local AnkiDraft Base**;
   2. Center (blue, **editable**): **Merged Result (Interactive)** with per-field transfer arrows (`◀` / `▶`) and `Different` / `Identical` badges;
   3. Right (green, read-only): **Incoming Base (`.apkg`)**.
 
@@ -1153,7 +1153,7 @@ Took photos of the lecture whiteboard, snapped handwritten study sheets, or coll
 - **Forge Cards**: opens the album directly in **Creation Studio** (<kbd>Alt+2</kbd>), or launch **Image Occlusion** from the inspector to mask diagram labels.
 
 :::tip
-Using Claude Code, Cursor, or Antigravity with zero API key? The `ingestion-albums-visuels` Skill in `~/ankiforge_agentique` can transcribe and structure album plates before staging flashcards in **Safeguard & Validation** (<kbd>Alt+5</kbd>).
+Using Claude Code, Cursor, or Antigravity with zero API key? The `ingestion-albums-visuels` Skill in `~/ankidraft_agentique` can transcribe and structure album plates before staging flashcards in **Safeguard & Validation** (<kbd>Alt+5</kbd>).
 :::
 
 ---
@@ -1457,7 +1457,7 @@ In AnkiDraft, press <kbd>Ctrl+Shift+I</kbd> and drop your `.apkg` or `.colpkg` f
 
 ## 3. Clean Up an Entire Deck with Claude or Cursor (Zero API Key)
 
-To clean hundreds of cards across multiple decks quickly, connect Claude, Cursor, or Antigravity under **MCP Server & Agents** (<kbd>Alt+5</kbd>), open your agent workspace (`~/ankiforge_agentique` from **Guides & Workspaces**), and follow these four stages using the dedicated MCP tools:
+To clean hundreds of cards across multiple decks quickly, connect Claude, Cursor, or Antigravity under **MCP Server & Agents** (<kbd>Alt+5</kbd>), open your agent workspace (`~/ankidraft_agentique` from **Guides & Workspaces**), and follow these four stages using the dedicated MCP tools:
 
 ### Stage A — Fix Cards Flagged During Daily Reviews
 While reviewing in Anki, flag painful cards (Red = split needed, Orange = fact-check), then re-import your `.apkg` (with scheduling included) or `.colpkg` into AnkiDraft:
@@ -1488,13 +1488,13 @@ While reviewing in Anki, flag painful cards (Red = split needed, Orange = fact-c
 URL: https://ankidraft.app/en/workflows/zero-cle-api-agent-mcp/
 Description: Connect Claude, Cursor, or Antigravity to AnkiDraft's local MCP server, sync your agent workspace, and review every batch in Safeguard without API keys.
 
-Already using **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf**, or **Antigravity (`agy`)**? AnkiDraft pairs a local MCP server with an **agent workspace** (`~/ankiforge_agentique`) so you can generate flashcards, audit courses, and clean up decks with **zero additional API keys**. Every change waits for your manual approval before being saved.
+Already using **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf**, or **Antigravity (`agy`)**? AnkiDraft pairs a local MCP server with an **agent workspace** (`~/ankidraft_agentique`) so you can generate flashcards, audit courses, and clean up decks with **zero additional API keys**. Every change waits for your manual approval before being saved.
 
 ## 1. Enable the Local Server and Agent Workspace
 
 1. Open **MCP Server & Agents** (<kbd>Alt+5</kbd>) from the sidebar.
 2. Under **Supervision & Configuration**, verify the server is active on port `8765` (or click **Start**), then copy the ready-to-use snippet for **Claude**, **Antigravity (agy)**, **Cursor**, or **cURL**.
-3. Switch to **Guides & Workspaces** to verify your agent workspace (`~/ankiforge_agentique` by default) with **Check Drift** (or create it via **Initialize Workspace**).
+3. Switch to **Guides & Workspaces** to verify your agent workspace (`~/ankidraft_agentique` by default) with **Check Drift** (or create it via **Initialize Workspace**).
 4. Open that folder in Claude Code, Cursor, or Antigravity: your assistant reads `AGENT.md`, `.agents/active-profile.md`, and `.agents/mcp-catalog.md` to discover your active profile and the **93 MCP tools** ([MCP Server & Workspaces guide](/en/ai-setup/consultant_mcp/)).
 
 ## 2. Five Everyday Prompts Using MCP Tools
@@ -1575,11 +1575,11 @@ Ouvrez **Laboratoire IA › Tests A/B** pour trancher objectivement entre deux c
 
 # [FR] Serveur MCP, Agents Externes et Workspaces
 URL: https://ankidraft.app/fr/ai-setup/consultant_mcp/
-Description: Connectez Claude, Cursor ou Antigravity au serveur MCP local d'AnkiDraft, synchronisez votre workspace ~/ankiforge_agentique et validez via Garde-Fou.
+Description: Connectez Claude, Cursor ou Antigravity au serveur MCP local d'AnkiDraft, synchronisez votre workspace ~/ankidraft_agentique et validez via Garde-Fou.
 
 AnkiDraft intègre un **serveur MCP (Model Context Protocol)** local (`127.0.0.1:8765`, avec repli automatique sur un port libre si occupé) qui vous permet de piloter votre collection directement depuis **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf** ou **Antigravity (`agy`)**, sans aucune clé API supplémentaire.
 
-Pour donner à votre assistant le contexte de votre profil actif et le catalogue des outils disponibles, AnkiDraft gère également un **espace de travail agentique** dédié (`~/ankiforge_agentique` par défaut).
+Pour donner à votre assistant le contexte de votre profil actif et le catalogue des outils disponibles, AnkiDraft gère également un **espace de travail agentique** dédié (`~/ankidraft_agentique` par défaut).
 
 ## 1. Les 5 onglets de Serveur MCP & Agents (<kbd>Alt+5</kbd>)
 
@@ -1589,9 +1589,9 @@ La vue **Serveur MCP & Agents** (<kbd>Alt+5</kbd>) centralise toute la connexion
 2. **Garde-Fou & Validation** : sas humain obligatoire en deux phases (*Two-Phase Commit*). Chaque proposition individuelle ou lot multi-étapes (**Staged Bundle** verrouillé jusqu'à finalisation `commit_staged_bundle`) attend votre validation explicite (**Appliquer**, **Rejeter la proposition**, **Tout rejeter**).
 3. **Catalogue d'Outils** : inventaire interactif et filtrable par domaine des outils MCP exposés par le serveur local (consultation, cartes, paquets, tags, types de notes, albums, pipelines, agents, documents et audit de workspace).
 4. **Activité** : journal en temps réel des appels d'outils exécutés par votre assistant externe et de leur statut.
-5. **Guides & Workspaces** : gestion de votre workspace agentique local (`~/ankiforge_agentique` par défaut) avec matrice de conformité, inspecteur diff, **Vérifier le drift**, **Resynchroniser** et **Amorcer le workspace**.
+5. **Guides & Workspaces** : gestion de votre workspace agentique local (`~/ankidraft_agentique` par défaut) avec matrice de conformité, inspecteur diff, **Vérifier le drift**, **Resynchroniser** et **Amorcer le workspace**.
 
-## 2. L'espace de travail agentique (`~/ankiforge_agentique`)
+## 2. L'espace de travail agentique (`~/ankidraft_agentique`)
 
 Le workspace fournit des instructions à l’assistant. La collection active appartient au profil sélectionné dans AnkiDraft et contient les paquets, les notes, les cartes, les types de notes et les documents associés. Un même workspace peut documenter plusieurs profils.
 
@@ -1683,7 +1683,7 @@ Pour des documents médicaux confidentiels ou pour travailler sans aucune limite
 
 ## 3. Sécurité des clés API et du serveur MCP
 
-- **Trousseau OS chiffré obligatoire** : vos clés API sont conservées dans le **trousseau sécurisé de votre système** (service `AnkiForge` : macOS Keychain, Gestionnaire d'identification Windows, Secret Service Linux). Si aucun trousseau système n'est disponible, la clé n'est jamais écrite en clair sur le disque.
+- **Trousseau OS chiffré obligatoire** : vos clés API sont conservées dans le **trousseau sécurisé de votre système** (service `AnkiDraft` : macOS Keychain, Gestionnaire d'identification Windows, Secret Service Linux). Si aucun trousseau système n'est disponible, la clé n'est jamais écrite en clair sur le disque.
 - **Connexion directe sans intermédiaire** : aucune clé ne transite par un serveur tiers AnkiDraft ; votre ordinateur dialogue directement avec le fournisseur choisi.
 - **Masquage automatique dans les logs** : le pipeline de journalisation filtre automatiquement les clés d'API (`sk-*`, `AIza*`) et jetons `Bearer` avant toute écriture disque.
 - **Serveur MCP local (`SERVEUR MCP LOCAL`)** : depuis le même onglet **Moteurs IA**, activez ou désactivez le serveur en arrière-plan, choisissez le **Port d'écoute** (`8765` par défaut) sous **Avancé MCP & diagnostic**, régénérez le jeton Bearer 256 bits (**Renouveler le jeton**) et définissez l'onglet et la cible des demandes contextuelles.
@@ -1789,7 +1789,7 @@ Lorsque vous travaillez à plusieurs sur un même paquet ou que vous modifiez un
 Lors d'un import `.apkg` ou `.txt`, lorsqu'une note entrante partage le même **GUID** qu'une note locale :
 - **Si aucune édition manuelle, fusion ou restauration locale n'a été faite sur la note** : l'archive entrante met à jour la note **silencieusement**, sans ouvrir de conflit.
 - **Si le contenu diffère et que la note possède des éditions locales** : la fenêtre **Smart Merge** s'ouvre avec un badge de **Similarité (%)** et **3 colonnes** :
-  1. À gauche (rouge, lecture seule) : **Base locale AnkiForge** ;
+  1. À gauche (rouge, lecture seule) : **Base locale AnkiDraft** ;
   2. Au centre (bleu, **éditable**) : **Résultat fusionné (interactif)**, avec boutons de transfert champ par champ (`◀` / `▶`) et indicateurs `Différent` / `Identique` ;
   3. À droite (vert, lecture seule) : **Base entrante (`.apkg`)**.
 
@@ -2701,7 +2701,7 @@ Vous avez pris en photo le tableau de l’amphithéâtre, photographié des fich
 - **Forger des cartes** : envoie l’album directement vers le Studio de Création (<kbd>Alt+2</kbd>) ou lancez une **occlusion d’image** depuis l’inspecteur pour masquer des légendes de schémas.
 
 :::tip
-Vous travaillez sans clé API avec Claude Code, Cursor ou Antigravity ? Le Skill `ingestion-albums-visuels` de votre espace `~/ankiforge_agentique` sait inspecter et structurer vos planches avant de les soumettre au **Garde-Fou & Validation** (<kbd>Alt+5</kbd>).
+Vous travaillez sans clé API avec Claude Code, Cursor ou Antigravity ? Le Skill `ingestion-albums-visuels` de votre espace `~/ankidraft_agentique` sait inspecter et structurer vos planches avant de les soumettre au **Garde-Fou & Validation** (<kbd>Alt+5</kbd>).
 :::
 
 ---
@@ -3012,7 +3012,7 @@ Dans AnkiDraft, appuyez sur <kbd>Ctrl+Shift+I</kbd> et glissez votre fichier `.a
 
 ## 3. Nettoyer tout un paquet avec Claude ou Cursor (sans clé API)
 
-Pour traiter des centaines de cartes rapidement sur plusieurs paquets, connectez Claude, Cursor ou Antigravity dans **Serveur MCP & Agents** (<kbd>Alt+5</kbd>), ouvrez votre espace de travail (`~/ankiforge_agentique` depuis l'onglet **Guides & Workspaces**), et enchaînez ces quatre étapes via les outils MCP dédiés :
+Pour traiter des centaines de cartes rapidement sur plusieurs paquets, connectez Claude, Cursor ou Antigravity dans **Serveur MCP & Agents** (<kbd>Alt+5</kbd>), ouvrez votre espace de travail (`~/ankidraft_agentique` depuis l'onglet **Guides & Workspaces**), et enchaînez ces quatre étapes via les outils MCP dédiés :
 
 ### Étape A — Traiter les cartes marquées d'un drapeau pendant vos révisions
 Pendant vos révisions dans Anki, marquez les cartes pénibles d'un drapeau (Rouge = à découper, Orange = à vérifier), puis réimportez votre `.apkg` (exporté avec la planification incluse) ou votre `.colpkg` dans AnkiDraft :
@@ -3043,13 +3043,13 @@ Pendant vos révisions dans Anki, marquez les cartes pénibles d'un drapeau (Rou
 URL: https://ankidraft.app/fr/workflows/zero-cle-api-agent-mcp/
 Description: Connectez Claude, Cursor ou Antigravity au serveur MCP local d'AnkiDraft, synchronisez votre workspace et validez chaque lot dans Garde-Fou sans clé API.
 
-Vous avez déjà un abonnement **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf** ou **Antigravity (`agy`)** ? AnkiDraft intègre un serveur MCP local et un **espace de travail agentique** (`~/ankiforge_agentique`) qui vous permettent de créer des cartes, analyser vos cours et nettoyer vos paquets **sans aucune clé API payante**. Chaque modification attend votre validation manuelle avant d'être enregistrée.
+Vous avez déjà un abonnement **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf** ou **Antigravity (`agy`)** ? AnkiDraft intègre un serveur MCP local et un **espace de travail agentique** (`~/ankidraft_agentique`) qui vous permettent de créer des cartes, analyser vos cours et nettoyer vos paquets **sans aucune clé API payante**. Chaque modification attend votre validation manuelle avant d'être enregistrée.
 
 ## 1. Activer le serveur local et le workspace agentique
 
 1. Ouvrez **Serveur MCP & Agents** (<kbd>Alt+5</kbd>) dans la barre latérale.
 2. Dans **Supervision & Configuration**, vérifiez que le serveur est actif sur le port `8765` (sinon cliquez sur **Démarrer**), puis copiez la configuration JSON/CLI pour **Claude**, **Antigravity (agy)**, **Cursor** ou **cURL**.
-3. Dans l'onglet **Guides & Workspaces**, vérifiez votre dossier agentique (`~/ankiforge_agentique` par défaut) avec **Vérifier le drift** (ou créez-le avec **Amorcer le workspace**).
+3. Dans l'onglet **Guides & Workspaces**, vérifiez votre dossier agentique (`~/ankidraft_agentique` par défaut) avec **Vérifier le drift** (ou créez-le avec **Amorcer le workspace**).
 4. Ouvrez ce dossier dans Claude Code, Cursor ou Antigravity : l'assistant lit `AGENT.md`, `.agents/active-profile.md` et `.agents/mcp-catalog.md` pour connaître votre profil actif et les **93 outils MCP** ([détails du serveur MCP & workspace](/fr/ai-setup/consultant_mcp/)).
 
 ## 2. Cinq demandes types avec vos outils MCP

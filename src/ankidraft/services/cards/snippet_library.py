@@ -1,6 +1,6 @@
 """Bibliothèque de Snippets Modulaires et Résolveur de Conflits CSS pour l'Atelier de Modèles de Cartes.
 
-Pilier 3 d'AnkiForge : Composants réutilisables HTML/CSS, détection AST/Regex et arbitrage de collisions.
+Pilier 3 d'AnkiDraft : Composants réutilisables HTML/CSS, détection AST/Regex et arbitrage de collisions.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ class SnippetItem:
 
 
 class SnippetLibrary:
-    """Catalogue des snippets HTML/CSS préconfigurés et personnalisés pour les modèles de cartes AnkiForge."""
+    """Catalogue des snippets HTML/CSS préconfigurés et personnalisés pour les modèles de cartes AnkiDraft."""
 
     @classmethod
     def get_builtin_snippets(cls) -> list[SnippetItem]:

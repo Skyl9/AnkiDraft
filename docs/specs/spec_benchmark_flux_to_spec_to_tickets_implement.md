@@ -2,7 +2,7 @@
 
 ## Problématique (Problem Statement)
 
-AnkiForge dispose de deux chemins de préparation avant implémentation, mais
+AnkiDraft dispose de deux chemins de préparation avant implémentation, mais
 leur effet relatif n’est pas établi :
 
 - cadrage formel par `/to-spec`, découpage par `/to-tickets`, puis
@@ -40,7 +40,7 @@ bloquant : régression de données, violation d’une contrainte de sécurité,
 ## User Stories (Extensives)
 
 1. En tant que responsable technique, je veux comparer objectivement deux
-   stratégies de cadrage afin de choisir le flux par défaut d’AnkiForge.
+   stratégies de cadrage afin de choisir le flux par défaut d’AnkiDraft.
 2. En tant qu’évaluateur, je veux figer les critères avant les runs afin
    d’éviter l’ajustement opportuniste des seuils après observation des sorties.
 3. En tant que mainteneur, je veux mesurer la complétude du cadrage et des
@@ -153,7 +153,7 @@ hybride fondée sur la complexité, les dépendances et le coût de cadrage.
   sortie non conforme, test caché en échec, workspace sale et run interrompu.
 - Tester la reproductibilité sur un même commit initial et vérifier que les
   deux bras ne partagent aucun artefact mutable.
-- Exécuter les validations AnkiForge prévues par le ticket : tests ciblés,
+- Exécuter les validations AnkiDraft prévues par le ticket : tests ciblés,
   `ruff`, `mypy` et la porte `script/verify.py` selon le périmètre.
 - Utiliser une revue humaine aveugle sur le diff et les rapports, avec deux
   évaluateurs lorsque la notation subjective intervient. Mesurer l’accord et

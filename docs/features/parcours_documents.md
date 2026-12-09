@@ -1,6 +1,6 @@
 # 📚 Fonctionnalités & Parcours Utilisateur (Documents)
 
-L'écosystème **AnkiForge** a été bâti autour de l'idée que le **Document Source** est la vérité absolue (Single Source of Truth). Voici la cartographie complète des fonctionnalités liées aux documents et les deux principaux parcours d'utilisation (Journeys).
+L'écosystème **AnkiDraft** a été bâti autour de l'idée que le **Document Source** est la vérité absolue (Single Source of Truth). Voici la cartographie complète des fonctionnalités liées aux documents et les deux principaux parcours d'utilisation (Journeys).
 
 ---
 
@@ -69,7 +69,7 @@ Lors de l'importation d'une version V2 d'un document (ex: mise à jour du cours)
 ### 🎓 Parcours "Étudiant Standard"
 *L'étudiant classique veut aller vite. Il a un cours de 20 pages en PDF et son examen est dans 2 semaines.*
 
-1. **Importation :** Il glisse-dépose son PDF de cours dans AnkiForge.
+1. **Importation :** Il glisse-dépose son PDF de cours dans AnkiDraft.
 2. **Lecture Rapide :** Il lit son cours via la **vue PDF** native.
 3. **Ciblage :** Il repère que les concepts clés sont sur les pages 12 à 15.
 4. **Génération (Forge) :** Il ouvre la Vue de Création, indique "Pages 12 à 15", et choisit un prompt simple.

@@ -7,13 +7,13 @@
 
 ## 1. Contexte & Problématique
 
-Dans la vue d'Édition (`EditionView`), l'explorateur central de cartes et de notes repose sur un tableau virtuel paginé ([`VirtualTableView`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankiforge/ui/components/tables.py) et [`NoteVirtualTableModel`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankiforge/ui/models/note_table_model.py)).
+Dans la vue d'Édition (`EditionView`), l'explorateur central de cartes et de notes repose sur un tableau virtuel paginé ([`VirtualTableView`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/ui/components/tables.py) et [`NoteVirtualTableModel`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/ui/models/note_table_model.py)).
 
 Jusqu'alors, cette vue souffrait de limitations majeures concernant l'ordonnancement :
 1. **Tri figé et statique en base** : Les requêtes Peewee étaient codées en dur avec `NoteModel.select().order_by(NoteModel.id.asc())` et `CardModel.select().order_by(CardModel.id.asc())`. L'utilisateur ne disposait d'aucun moyen pour réordonner sa collection.
 2. **Absence d'ergonomie de tri dans l'IHM** :
    - Aucun bouton ou menu de tri dans la barre de filtres supérieure.
-   - Le clic sur les en-têtes de colonnes ([`QHeaderView.sectionClicked`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankiforge/ui/views/edition_view/view.py)) ne traitait que la colonne 0 (sélection/désélection globale) et ignorait toutes les autres colonnes.
+   - Le clic sur les en-têtes de colonnes ([`QHeaderView.sectionClicked`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/ui/views/edition_view/view.py)) ne traitait que la colonne 0 (sélection/désélection globale) et ignorait toutes les autres colonnes.
    - Aucun sous-menu contextuel au clic droit n'offrait d'options de tri (contrairement à la vue des types de notes formalisée dans l'[ADR 0035](0035-menu-contextuel-et-tri-persistant-des-types-de-note.md)).
 3. **Verrou technique de pagination sur le contenu textuel** : Les champs de contenu (Question, Réponse, Recto, Verso) étaient sérialisés en JSON dans la table liée `NoteVersionModel.content`. Sans dénormalisation, un tri SQL natif paginé (`LIMIT/OFFSET`) à 60 FPS sur de grandes collections (100 000+ notes) était impossible sans saturer la mémoire vive ou bloquer la boucle d'événements Qt.
 
@@ -36,7 +36,7 @@ Le tri peut être déclenché indifféremment et de manière synchronisée depui
 ### C. Dénormalisation du Champ de Tri (`NoteModel.sort_field`)
 
 Afin de garantir un tri instantané en base de données SQLite sans charger les objets en mémoire :
-- Un champ textuel indexé `sort_field = CharField(max_length=512, default="", index=True)` est intégré au modèle [`NoteModel`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankiforge/database/models.py).
+- Un champ textuel indexé `sort_field = CharField(max_length=512, default="", index=True)` est intégré au modèle [`NoteModel`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/database/models.py).
 - **Contrat canonique Anki (`sfld`)** : `sort_field` contient le texte épuré de tout code HTML du premier champ non vide de la note active.
 - **Maintien automatique** : Ce champ est mis à jour de façon atomique et transparente lors de toute écriture :
   - Création et mise à jour de version dans `NoteRepository.save_note_version()`.
@@ -112,7 +112,7 @@ flowchart TD
 
 ## 4. Conséquences & Bénéfices
 
-- **Confort de navigation unifié** : Alignement de l'expérience d'exploration d'AnkiForge sur les standards reconnus de bureau et du navigateur Anki officiel.
+- **Confort de navigation unifié** : Alignement de l'expérience d'exploration d'AnkiDraft sur les standards reconnus de bureau et du navigateur Anki officiel.
 - **Haute performance démontrée** : Maintien strict du défilement 60 FPS sur des bases dépassant 100 000 cartes grâce à la dénormalisation indexée de `sort_field` et à la pagination SQL sans chargement mémoire anticipé.
 - **Détection immédiate des cartes critiques** : Possibilité de trier en un clic par nombre de chutes (`lapses`) ou difficulté FSRS pour lancer des opérations ciblées de refactorisation ou d'audit Wozniak.
 - **Isolement et intégrité des sessions** : Préservation fidèle des préférences de tri entre les lancements sans interférer entre les différents profils d'utilisateurs.

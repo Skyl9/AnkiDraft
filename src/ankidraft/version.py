@@ -1,4 +1,4 @@
-"""Module centralisé et dynamique de gestion des versions et métadonnées de build pour AnkiForge.
+"""Module centralisé et dynamique de gestion des versions et métadonnées de build pour AnkiDraft.
 
 Fournit une Source Unique de Vérité (SSOT) pour :
 1. La version sémantique de l'application (SemVer).
@@ -85,7 +85,7 @@ def _read_pyproject_version(project_root: Path) -> str:
 
 @dataclass(frozen=True)
 class AppVersionInfo:
-    """Structure immuable des métadonnées de version d'AnkiForge."""
+    """Structure immuable des métadonnées de version d'AnkiDraft."""
 
     version: str
     commit_hash: str

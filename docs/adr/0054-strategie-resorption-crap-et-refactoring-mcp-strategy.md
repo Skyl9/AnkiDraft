@@ -2,7 +2,7 @@
 
 - **Statut** : Accepté
 - **Date** : 2026-11-03
-- **Décideurs** : Équipe d'ingénierie AnkiForge & Tristan Rigaud-Humbert
+- **Décideurs** : Équipe d'ingénierie AnkiDraft & Tristan Rigaud-Humbert
 - **Périmètre** : Qualité logicielle (`script/verify.py`, `script/crap.py`), suite de tests (`tests/`), moteur MCP (`src/ankidraft/services/ai/staged_patch_registry.py`), vues UI.
 
 ---

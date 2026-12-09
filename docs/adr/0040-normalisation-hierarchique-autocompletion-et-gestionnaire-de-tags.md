@@ -8,7 +8,7 @@ Accepté (Issu du cadrage `/grill-with-docs`)
 
 ## Contexte
 
-Les étiquettes (tags) dans AnkiForge remplissent une double fonction :
+Les étiquettes (tags) dans AnkiDraft remplissent une double fonction :
 1. Une organisation taxonomique et thématique définie par l'utilisateur (pouvant exploiter la hiérarchie `::`).
 2. Une traçabilité documentaire fine générée par le pipeline d'ingestion et Smart Coverage (`doc:`, `source:`, `section:`, `page:`, `chunk:` selon l'ADR 0009 et l'ADR 0039).
 

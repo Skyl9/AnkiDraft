@@ -110,7 +110,7 @@ def generate_preview_mock_fields(raw_fields: list[str]) -> dict[str, str]:
 
 
 class CardModelsView(QWidget):
-    """Vue Card Models (Atelier de Modèles de Cartes) — Conforme Pilier 3 d'AnkiForge."""
+    """Vue Card Models (Atelier de Modèles de Cartes) — Conforme Pilier 3 d'AnkiDraft."""
 
     request_navigation = Signal(str, object)
 

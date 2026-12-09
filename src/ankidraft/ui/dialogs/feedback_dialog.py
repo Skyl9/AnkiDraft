@@ -1,4 +1,4 @@
-"""Boîte de dialogue moderne de Retours & Suggestions d'AnkiForge.
+"""Boîte de dialogue moderne de Retours & Suggestions d'AnkiDraft.
 
 Permet aux utilisateurs de signaler des anomalies avec diagnostics système anonymisés
 ou de proposer de nouvelles fonctionnalités, avec envoi GitHub Issues 1-clic et export Markdown.

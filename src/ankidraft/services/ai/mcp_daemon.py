@@ -1,4 +1,4 @@
-"""Service Daemon persistant pour le serveur MCP d'AnkiForge.
+"""Service Daemon persistant pour le serveur MCP d'AnkiDraft.
 
 Héberge un point de terminaison HTTP/SSE sur localhost (127.0.0.1) dans un thread
 de travail d'arrière-plan, sécurisé par authentification Bearer.
@@ -438,7 +438,7 @@ class MCPServerSignals(QObject):
 
 
 class MCPServerDaemon:
-    """Gestionnaire de cycle de vie du serveur MCP AnkiForge en arrière-plan.
+    """Gestionnaire de cycle de vie du serveur MCP AnkiDraft en arrière-plan.
 
     Démarre une application Starlette / Uvicorn SSE sur 127.0.0.1 dans un thread
     de travail dédié, avec repli de port automatique, authentification Bearer

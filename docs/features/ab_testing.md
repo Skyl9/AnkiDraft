@@ -1,6 +1,6 @@
 # Laboratoire de Tests A/B 🧪
 
-Choisir le bon modèle d'IA, calibrer la température ou affiner la formulation d'un prompt complexe peut rapidement devenir coûteux et fastidieux sans outil d'évaluation rigoureux. Le **Laboratoire de Tests A/B** d'AnkiForge offre un banc d'essai comparatif scientifique directement intégré à l'application.
+Choisir le bon modèle d'IA, calibrer la température ou affiner la formulation d'un prompt complexe peut rapidement devenir coûteux et fastidieux sans outil d'évaluation rigoureux. Le **Laboratoire de Tests A/B** d'AnkiDraft offre un banc d'essai comparatif scientifique directement intégré à l'application.
 
 ---
 
@@ -18,7 +18,7 @@ Le laboratoire propose trois modes d'évaluation symétriques en double aveugle 
 
 ## ⚡ 2. Exécution Concurrente et KPIs en Direct
 
-Dès le lancement du test, AnkiForge exécute les deux branches simultanément en arrière-plan via le pool de threads Qt (`QThreadPool`) sans jamais figer l'interface.
+Dès le lancement du test, AnkiDraft exécute les deux branches simultanément en arrière-plan via le pool de threads Qt (`QThreadPool`) sans jamais figer l'interface.
 
 Une bannière de métriques en direct (*Live KPIs*) compare instantanément les deux résultats :
 

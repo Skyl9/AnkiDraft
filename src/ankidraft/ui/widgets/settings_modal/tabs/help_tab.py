@@ -1,7 +1,7 @@
-"""Onglet « Aide & Guides » des Paramètres AnkiForge (HelpTab).
+"""Onglet « Aide & Guides » des Paramètres AnkiDraft (HelpTab).
 
 Présente les accès rapides aux documentations visuelles intégrées, notamment
-le Guide Visuel du Cycle de Vie Distribué (Anki ↔ AnkiForge), les raccourcis
+le Guide Visuel du Cycle de Vie Distribué (Anki ↔ AnkiDraft), les raccourcis
 clavier et l'assistance utilisateur. Conforme à l'ADR 0038.
 """
 

@@ -1,6 +1,6 @@
-"""Gestionnaire Visuel d'Addons & Extensions AnkiForge.
+"""Gestionnaire Visuel d'Addons & Extensions AnkiDraft.
 
-Conforme au Design System AnkiForge (DesignTokens, PySide6, Nuitka-Safe).
+Conforme au Design System AnkiDraft (DesignTokens, PySide6, Nuitka-Safe).
 Fournit un éditeur graphique automatique de configuration (config.json),
 un visualiseur de documentation (config.md) et un installateur d'archives ZIP.
 """

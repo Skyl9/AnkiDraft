@@ -1,12 +1,12 @@
 # FAQ & Dépannage ❓
 
-Questions fréquentes et résolutions des incidents les plus courants d'AnkiForge. En cas de problème persistant, ouvrez une issue sur le [dépôt GitHub](https://github.com/Skyl9/AnkiForge/issues) en y joignant le contenu de `~/.ankiforge/logs/`.
+Questions fréquentes et résolutions des incidents les plus courants d'AnkiDraft. En cas de problème persistant, ouvrez une issue sur le [dépôt GitHub](https://github.com/Skyl9/AnkiForge/issues) en y joignant le contenu de `~/.ankiforge/logs/`.
 
 ---
 
 ## 🤖 1. Connexion à Ollama
 
-### AnkiForge ne trouve pas Ollama (`localhost:11434`)
+### AnkiDraft ne trouve pas Ollama (`localhost:11434`)
 
 1. Vérifiez que le démon tourne : `ollama serve` (ou relancez l'application Ollama).
 2. Testez l'API : `curl http://localhost:11434/api/version` doit répondre `{"version":"..."}`.
@@ -14,7 +14,7 @@ Questions fréquentes et résolutions des incidents les plus courants d'AnkiForg
 4. Vérifiez que le modèle demandé existe bien : `ollama list`. Le modèle déclaré dans les paramètres doit correspondre exactement au nom de l'image présente localement.
 
 !!! tip "Anti-SSRF"
-    AnkiForge refuse de contacter des hôtes Ollama non locaux par sécurité (anti-SSRF) : une URL réseau externe est ignorée.
+    AnkiDraft refuse de contacter des hôtes Ollama non locaux par sécurité (anti-SSRF) : une URL réseau externe est ignorée.
 
 ### Le modèle local est lent ou génère un JSON invalide
 
@@ -27,7 +27,7 @@ Questions fréquentes et résolutions des incidents les plus courants d'AnkiForg
 
 ### L'OCR Marker ou la transcription Whisper ne s'installent pas
 
-- Marker embarque PyTorch : son installation est volumineuse (> 2 Go). AnkiForge le propose **à la demande** et fonctionne parfaitement sans lui grâce au fallback `pdfplumber` (extraction texte/tableaux).
+- Marker embarque PyTorch : son installation est volumineuse (> 2 Go). AnkiDraft le propose **à la demande** et fonctionne parfaitement sans lui grâce au fallback `pdfplumber` (extraction texte/tableaux).
 - En environnement restreint (offline, quotas disque), désactivez l'installation de Marker dans **Paramètres ➔ Ingestion** : l'extraction PDF de base reste disponible.
 
 !!! warning "Espace disque"
@@ -39,10 +39,10 @@ Questions fréquentes et résolutions des incidents les plus courants d'AnkiForg
 
 ### "database is locked" ou impossibilité d'ouvrir le profil
 
-Cette erreur signifie généralement qu'un **second processus AnkiForge** utilise déjà la base du profil courant :
+Cette erreur signifie généralement qu'un **second processus AnkiDraft** utilise déjà la base du profil courant :
 
-1. Fermez toutes les instances d'AnkiForge ouvertes.
-2. Vérifiez qu'aucun processus résiduel tourne : `pgrep -fl ankiforge` (macOS/Linux) puis terminez-le si besoin.
+1. Fermez toutes les instances d'AnkiDraft ouvertes.
+2. Vérifiez qu'aucun processus résiduel tourne : `pgrep -fl ankidraft` (macOS/Linux) puis terminez-le si besoin.
 3. Assurez-vous que le fichier n'est pas en lecture seule ou hébergé sur un montage réseau non fiable : copiez `~/.ankiforge/profiles/<nom>/ankiforge.db` sur le disque local.
 
 !!! tip "Isolation par profil"
@@ -54,7 +54,7 @@ Cette erreur signifie généralement qu'un **second processus AnkiForge** utilis
 
 ### L'extension Levenshtein ne compile pas
 
-- AnkiForge bascule automatiquement sur le **fallback pur Python** (`ankiforge.utils.c_bridge`) : aucun blocage.
+- AnkiDraft bascule automatiquement sur le **fallback pur Python** (`ankidraft.utils.c_bridge`) : aucun blocage.
 - Pour une compilation native, installez les outils de build : Xcode Command Line Tools (`xcode-select --install`), `gcc` ou MSVC.
 
 ### Quand utiliser le binaire Nuitka ? (Disponible dans les [releases GitHub](https://github.com/Skyl9/AnkiForge/releases))
@@ -68,7 +68,7 @@ Cette erreur signifie généralement qu'un **second processus AnkiForge** utilis
 
 ### Mes clés API sont-elles stockées en clair ?
 
-Non : AnkiForge confie les clés au **trousseau de l'OS** (Keychain macOS, Credential Manager Windows, Secret Service Linux) via `ankiforge.utils.secret_store`. Lire la section [Stockage sécurisé](../installation.md#stockage-securise-des-cles-api).
+Non : AnkiDraft confie les clés au **trousseau de l'OS** (Keychain macOS, Credential Manager Windows, Secret Service Linux) via `ankidraft.utils.secret_store`. Lire la section [Stockage sécurisé](../installation.md#stockage-securise-des-cles-api).
 
 ### Réinitialiser une clé API
 
@@ -82,13 +82,13 @@ Remplissez simplement la nouvelle clé dans **Paramètres ➔ Fournisseurs IA** 
 
 - Mettez à jour vos pilotes graphiques ; le rendu Qt 6 utilise l'accélération matérielle.
 - En environnement headless/VM, lancez avec le backend logiciel : `QT_QUICK_BACKEND=software` ou `QT_QPA_PLATFORM=offscreen`.
-- Si la WebEngine (Agent JS, rendu de pages) pose problème : `QTWEBENGINE_DISABLE_SANDBOX=1` est déjà activé dans les environnements de test d'AnkiForge ; sur un poste de travail, préférez le sandbox actif et vérifiez donc plutôt la présence d'`Xvfb` ou d'un environnement graphique complet.
+- Si la WebEngine (Agent JS, rendu de pages) pose problème : `QTWEBENGINE_DISABLE_SANDBOX=1` est déjà activé dans les environnements de test d'AnkiDraft ; sur un poste de travail, préférez le sandbox actif et vérifiez donc plutôt la présence d'`Xvfb` ou d'un environnement graphique complet.
 
 ---
 
 ## 🐛 7. Signaler un Bug
 
 Collez dans votre issue GitHub :
-- La version d'AnkiForge (`uv run ankiforge --dev` affiche la version au lancement).
-- Le contenu du journal : `~/.ankiforge/logs/ankiforge.log` (les secrets y sont automatiquement masqués).
+- La version d'AnkiDraft (`uv run ankidraft --dev` affiche la version au lancement).
+- Le contenu du journal : `~/.ankiforge/logs/ankidraft.log` (les secrets y sont automatiquement masqués).
 - La trace du crash éventuel : `~/.ankiforge/logs/crash.log`.

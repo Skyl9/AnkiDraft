@@ -1,4 +1,4 @@
-"""Dialogue interactif de changement de type de note pour AnkiForge (ADR 0045).
+"""Dialogue interactif de changement de type de note pour AnkiDraft (ADR 0045).
 
 Permet à l'utilisateur de :
 - Sélectionner un type de note cible pour une ou plusieurs notes.

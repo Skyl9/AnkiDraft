@@ -1,4 +1,4 @@
-Copyright (c) 2026 Skyl9 / AnkiForge Contributors
+Copyright (c) 2026 Skyl9 / AnkiDraft Contributors
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by

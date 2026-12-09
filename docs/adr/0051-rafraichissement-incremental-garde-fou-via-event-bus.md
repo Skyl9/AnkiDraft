@@ -2,7 +2,7 @@
 
 **Statut** : Accepté
 **Date** : 2026-10-27
-**Décideurs** : Architecture AnkiForge
+**Décideurs** : Architecture AnkiDraft
 **Contexte** : Interview `grill-with-docs` — Cadrage UI Garde-Fou réactif
 
 ---

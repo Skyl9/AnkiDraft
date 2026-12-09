@@ -1,4 +1,4 @@
-"""Package des raccourcis clavier déclaratifs d'AnkiForge (ADR 0032)."""
+"""Package des raccourcis clavier déclaratifs d'AnkiDraft (ADR 0032)."""
 
 from ankidraft.ui.shortcuts.catalog import (
     SHORTCUT_CATALOG,

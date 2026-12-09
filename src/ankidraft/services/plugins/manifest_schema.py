@@ -1,4 +1,4 @@
-"""Schémas de validation et modèles de données pour les addons AnkiForge."""
+"""Schémas de validation et modèles de données pour les addons AnkiDraft."""
 
 from __future__ import annotations
 

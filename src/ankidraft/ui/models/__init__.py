@@ -1,4 +1,4 @@
-"""Package des modèles de données Qt virtualisés (Model/View Architecture) pour AnkiForge.
+"""Package des modèles de données Qt virtualisés (Model/View Architecture) pour AnkiDraft.
 
 Fournit des implémentations de QAbstractTableModel et QAbstractListModel avec pagination
 intelligente (canFetchMore/fetchMore), requêtes Peewee optimisées (batch prefetch),

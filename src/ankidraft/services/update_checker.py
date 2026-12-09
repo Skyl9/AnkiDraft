@@ -1,4 +1,4 @@
-"""Service asynchrone de vérification des mises à jour d'AnkiForge via GitHub Releases API."""
+"""Service asynchrone de vérification des mises à jour d'AnkiDraft via GitHub Releases API."""
 
 from __future__ import annotations
 

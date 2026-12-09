@@ -1,4 +1,4 @@
-"""Boîte de dialogue d'hygiène et de fusion des tags pour AnkiForge.
+"""Boîte de dialogue d'hygiène et de fusion des tags pour AnkiDraft.
 
 Permet de détecter les grappes de tags proches ou sensibles à la casse,
 de sélectionner finement les variantes à fusionner et d'appliquer

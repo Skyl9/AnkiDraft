@@ -1,6 +1,6 @@
 # Internationalisation par Qt Linguist
 
-L'interface d'AnkiForge est écrite en français, ce qui la rend inutilisable pour un utilisateur anglophone sans être pour autant impossible à traduire. Nous adoptons la mécanique **Qt Linguist** — la même que celle de KDE, VLC ou Qt Designer — plutôt qu'un moteur maison : `pylupdate5` extrait, `lrelease` compile en binaire, `QTranslator` résout à l'exécution. L'écosystème est éprouvé, les catalogues s'éditent dans un outil graphique, et PySide6 est déjà le moteur d'interface.
+L'interface d'AnkiDraft est écrite en français, ce qui la rend inutilisable pour un utilisateur anglophone sans être pour autant impossible à traduire. Nous adoptons la mécanique **Qt Linguist** — la même que celle de KDE, VLC ou Qt Designer — plutôt qu'un moteur maison : `pylupdate5` extrait, `lrelease` compile en binaire, `QTranslator` résout à l'exécution. L'écosystème est éprouvé, les catalogues s'éditent dans un outil graphique, et PySide6 est déjà le moteur d'interface.
 
 ## Statut
 Accepté

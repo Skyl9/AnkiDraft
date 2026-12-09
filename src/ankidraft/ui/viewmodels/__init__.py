@@ -1,4 +1,4 @@
-"""Package for AnkiForge MVVM ViewModels.
+"""Package for AnkiDraft MVVM ViewModels.
 
 Provides pure reactive state containers decoupled from the UI rendering layer.
 """

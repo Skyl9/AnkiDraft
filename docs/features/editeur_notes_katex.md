@@ -1,12 +1,12 @@
 # Éditeur de Notes Natif & Mathématiques KaTeX ✍️
 
-L'**Éditeur de Notes** d'AnkiForge (`ForgeNoteEditor`) a été pensé comme un IDE de précision pour la rédaction de cartes de haut niveau. Contrairement aux éditeurs basés sur des textareas web lourdes, il est développé en **100% natif Qt (PySide6)** pour garantir une réactivité immédiate sans latence.
+L'**Éditeur de Notes** d'AnkiDraft (`ForgeNoteEditor`) a été pensé comme un IDE de précision pour la rédaction de cartes de haut niveau. Contrairement aux éditeurs basés sur des textareas web lourdes, il est développé en **100% natif Qt (PySide6)** pour garantir une réactivité immédiate sans latence.
 
 ---
 
 ## 📐 1. Moteur Mathématique KaTeX Live
 
-AnkiForge intègre un pipeline de rendu mathématique ultra-rapide s'appuyant sur **KaTeX** :
+AnkiDraft intègre un pipeline de rendu mathématique ultra-rapide s'appuyant sur **KaTeX** :
 
 ### Syntaxes Prises en Charge
 - **Formules En Ligne (*Inline*)** : Encadrées par `\( ... \)` ou `$ ... $` (ex: `\( f(x) = \frac{1}{1+x} \)`).
@@ -36,7 +36,7 @@ L'insertion de trous mnémotechniques s'effectue avec une fluidité maximale :
 
 ## 🚩 3. Drapeaux Anki (Flags 1 à 7)
 
-AnkiForge prend en charge la palette complète des **7 drapeaux de couleur** officiels d'Anki pour classifier vos cartes à la volée :
+AnkiDraft prend en charge la palette complète des **7 drapeaux de couleur** officiels d'Anki pour classifier vos cartes à la volée :
 
 | Drapeau | Couleur | Raccourci Clavier | Usage Conseillé |
 | :---: | :--- | :---: | :--- |
@@ -55,7 +55,7 @@ Les drapeaux sont synchronisés lors des imports `.apkg`/`.colpkg` et des export
 
 ## ⏳ 4. Time Machine & Historique de Versions
 
-Toute modification apportée à une carte dans AnkiForge fait l'objet d'un instantané versionné via `NoteVersionModel` :
+Toute modification apportée à une carte dans AnkiDraft fait l'objet d'un instantané versionné via `NoteVersionModel` :
 - **Boîte de Dialogue Time Machine** (`TimeMachineDialog`) : Explorez la chronologie complète des révisions d'une note.
 - **Différence Visuelle (Diff)** : Visualisez précisément les ajouts en vert et les suppressions en rouge entre deux dates.
 - **Restauration en 1 Clic** : Annulez une mauvaise manipulation de l'IA ou un mauvais prompt en restaurant un état antérieur en un seul clic.

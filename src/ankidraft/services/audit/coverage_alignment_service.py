@@ -858,7 +858,7 @@ class CoverageAlignmentService:
     ) -> tuple[DocumentChunkModel | None, str | None]:
         """Rattache une carte a un fragment de document, en remontant des paliers de preuve.
 
-        **Unique point de decision du rattachement** dans AnkiForge : la creation d'une carte
+        **Unique point de decision du rattachement** dans AnkiDraft : la creation d'une carte
         et la reconciliation d'un profil appellent tous deux cette fonction. Deux
         implementations de la meme question divergent inexorablement, et c'est precisement
         une divergence de ce genre qui laissait des notes portant une `section:` parfaitement

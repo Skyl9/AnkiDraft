@@ -8,7 +8,7 @@
 
 ## Problématique (Problem Statement)
 
-Le backend d'AnkiForge (`src/ankidraft/` hors `ui/` et `database/migrations/`) applique le typage strict (`disallow_untyped_defs = true`, `check_untyped_defs = true`, `warn_redundant_casts = true`, `warn_unused_ignores = true`). En revanche, `pyproject.toml` (lignes 140–154) maintient un passe-droit global sur `ankidraft.ui.*` qui :
+Le backend d'AnkiDraft (`src/ankidraft/` hors `ui/` et `database/migrations/`) applique le typage strict (`disallow_untyped_defs = true`, `check_untyped_defs = true`, `warn_redundant_casts = true`, `warn_unused_ignores = true`). En revanche, `pyproject.toml` (lignes 140–154) maintient un passe-droit global sur `ankidraft.ui.*` qui :
 
 1. Désactive `disallow_untyped_defs` sur l'intégralité des 318 fichiers UI ;
 2. Masque 8 codes d'erreur critiques (`attr-defined`, `assignment`, `method-assign`, `arg-type`, `union-attr`, `operator`, `call-arg`, `index`).
@@ -75,7 +75,7 @@ Mesure réalisée via `.venv/bin/mypy` avec la configuration stricte de `pyproje
 1. **En tant que** développeur ou agent intervenant sur un fichier UI déjà conforme (ou un nouveau widget), **je veux** que `mypy` m'empêche immédiatement d'introduire des fonctions non typées ou des erreurs de types, **afin de** bloquer toute nouvelle dette de typage dès l'exécution de `script/verify.py`.
 2. **En tant que** mainteneur des modèles Qt/Peewee (`ankidraft.ui.models`), **je veux** que les requêtes passées aux modèles virtuels et au moteur de tri soient typées avec `peewee.ModelSelect`, **afin d'** éliminer les faux positifs `attr-defined` sur `.join()`, `.group_by()`, `.count()` et `.switch()`.
 3. **En tant que** développeur travaillant sur les vues et dialogues PySide6, **je veux** disposer de conventions explicites et validées par `bandit` et `mypy` pour traiter les retours `| None`, `QLayoutItem`, `QTreeWidgetItem`, les `Protocol` de vues et les fallbacks `QtMultimedia`, **afin de** ne pas introduire de `# type: ignore` globaux ou de `assert` rejetés par la porte de sécurité.
-4. **En tant que** responsable qualité AnkiForge, **je veux** que le chantier soit découpé en lots atomiques et indépendants mettant au jour et corrigeant les bugs latents (imports cassés, appels de méthodes absentes, écrasement de `QWidget.scroll`), **afin de** sécuriser le runtime sans jamais paralyser le flux de livraison.
+4. **En tant que** responsable qualité AnkiDraft, **je veux** que le chantier soit découpé en lots atomiques et indépendants mettant au jour et corrigeant les bugs latents (imports cassés, appels de méthodes absentes, écrasement de `QWidget.scroll`), **afin de** sécuriser le runtime sans jamais paralyser le flux de livraison.
 
 ---
 
@@ -155,7 +155,7 @@ Mesure réalisée via `.venv/bin/mypy` avec la configuration stricte de `pyproje
 1. **Contrôle statique obligatoire après chaque modification :**
    - `uv run python script/verify.py --no-tests` (inclut `ruff-check`, `ruff-format`, `mypy src/ankidraft`, `bandit -c pyproject.toml -r src/`).
    - Vérification qu'aucun `# type: ignore` non justifié ni aucun `assert` n'a été introduit dans `src/ankidraft/ui/`.
-2. **Tests unitaires et headless Qt ciblés par lot** (`QT_QPA_PLATFORM=offscreen`, `ANKIFORGE_MOCK_WEBENGINE=1`) :
+2. **Tests unitaires et headless Qt ciblés par lot** (`QT_QPA_PLATFORM=offscreen`, `ANKIDRAFT_MOCK_WEBENGINE=1`) :
    - **Lot 1 :** `uv run pytest tests/ui/test_virtualization.py tests/ui/test_sorting_engine.py tests/ui/test_dual_mode_table.py tests/ui/test_layouts.py tests/ui/test_widget_gallery.py`
    - **Lot 2 :** `uv run pytest tests/ui/test_main_window.py tests/ui/test_doc_reader_dialog.py tests/ui/test_card_export_dialog.py tests/ui/test_change_note_type_dialog.py tests/ui/test_leech_wozniak_split_dialog.py tests/ui/test_smart_merge_dialog.py tests/ui/dialogs/test_tag_hygiene_dialog.py tests/ui/test_addon_settings.py`
    - **Lot 3 :** `uv run pytest tests/ui/test_settings_modal.py tests/ui/test_batch_views.py tests/ui/test_figures_gallery.py tests/ui/test_album_viewer_zoom_pan.py` (et suite `test_album_*.py`, `test_sidebar_crap_coverage.py`)

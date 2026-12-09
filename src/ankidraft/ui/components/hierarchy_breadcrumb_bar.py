@@ -5,7 +5,7 @@ dossier de documents ou tag), distingue visuellement les nœuds existants des n�
 nouveaux via des badges contrastés, et permet de tronquer interactivement le chemin
 par un simple clic sur un segment parent.
 
-Conforme à l'ADR 0027, DESIGN.md et aux Règles d'ingénierie AnkiForge (ADR 0013, typage strict).
+Conforme à l'ADR 0027, DESIGN.md et aux Règles d'ingénierie AnkiDraft (ADR 0013, typage strict).
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 # Tests Automatisés & Intégration Continue (CI/CD) 🧪
 
-AnkiForge dispose d'une suite de plus de **1700 tests automatisés** (1 702 tests collectés) garantissant la non-régression, la stabilité sous charge et la compatibilité multi-systèmes.
+AnkiDraft dispose d'une suite de plus de **1700 tests automatisés** (1 702 tests collectés) garantissant la non-régression, la stabilité sous charge et la compatibilité multi-systèmes.
 
 ---
 
@@ -69,7 +69,7 @@ uv run python script/verify.py
 Cette porte enchaîne de façon déterministe les 5 contrôles de conformité :
 1. `ruff check .`
 2. `ruff format --check .`
-3. `mypy src/ankiforge`
+3. `mypy src/ankidraft`
 4. `bandit -c pyproject.toml -r src/`
 5. `pytest -m "not slow"`
 
@@ -84,7 +84,7 @@ Chaque commit et pull request déclenche un pipeline d'intégration continue mul
 - **Compilation C Native** : Compilation de `levenshtein_distance.c` via le compilateur hôte.
 - **Jobs Bloquants** :
   1. `Linting` : `ruff check` et `ruff format --check`.
-  2. `Typage` : `mypy src/ankiforge` (stricte conformité exigée).
+  2. `Typage` : `mypy src/ankidraft` (stricte conformité exigée).
   3. `Sécurité` : Audit des vulnérabilités statiques avec `bandit`.
   4. `Tests` : Suite `pytest` complète avec rapport de couverture.
 

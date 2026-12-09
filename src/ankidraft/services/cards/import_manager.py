@@ -1,4 +1,4 @@
-"""Service d'Importation, Analyse Déterministe et Gestion des Conflits pour AnkiForge.
+"""Service d'Importation, Analyse Déterministe et Gestion des Conflits pour AnkiDraft.
 
 Supporte les archives .apkg, .colpkg (Zstandard collection.anki21b, SQLite collection.anki2)
 et les fichiers texte tabulés (.txt).

@@ -2,14 +2,14 @@
 
 - **Statut** : Accepté
 - **Date** : 2026-11-04
-- **Décideurs** : Équipe d'ingénierie AnkiForge & Tristan Rigaud-Humbert
+- **Décideurs** : Équipe d'ingénierie AnkiDraft & Tristan Rigaud-Humbert
 - **Périmètre** : `src/ankidraft/ui/widgets/settings_modal/`, `SettingsModal`, tous les onglets (`tabs/`), moteur de recherche, persistance (`SettingsService` & `QSettings`).
 
 ---
 
 ## 1. Contexte & Problématique
 
-La modale de paramètres (`SettingsModal`) centralise l'ensemble des réglages applicatifs d'AnkiForge à travers 9 onglets thématiques (`Général`, `Moteurs IA`, `Anki & Formats`, `Audio & TTS`, `Maintenance`, `Extensions`, `Soutien`, `Clavier`, `Aide & Guides`, plus `Développeur` en mode dev).
+La modale de paramètres (`SettingsModal`) centralise l'ensemble des réglages applicatifs d'AnkiDraft à travers 9 onglets thématiques (`Général`, `Moteurs IA`, `Anki & Formats`, `Audio & TTS`, `Maintenance`, `Extensions`, `Soutien`, `Clavier`, `Aide & Guides`, plus `Développeur` en mode dev).
 
 Avec l'évolution du produit, plusieurs limites ergonomiques et fonctionnelles sont apparues :
 1. **Densité d'information et surcharge cognitive** : certains onglets mélangent sans hiérarchie des options usuelles (ex. dossier d'exportation, thème) et des réglages pointus ou d'infrastructure (ex. taille max anti zip-bomb, algorithme de compression zstd, token MCP, purge avancée).

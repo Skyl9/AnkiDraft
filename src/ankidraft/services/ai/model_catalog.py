@@ -1,4 +1,4 @@
-"""Catalogue et registre des spécifications et capacités des modèles LLM pour AnkiForge.
+"""Catalogue et registre des spécifications et capacités des modèles LLM pour AnkiDraft.
 
 Fournit une base de connaissances exhaustive des capacités réelles (Vision, Thinking,
 Contexte, Vitesse, Coût, Recommandations) et l'auto-détection pour les modèles locaux Ollama.
@@ -283,7 +283,7 @@ CURATED_MODELS: dict[str, ModelSpec] = {
         ankiforge_use_case="Style de rédaction et clarté pédagogique incomparables pour reformuler des concepts littéraires, médicaux et juridiques.",
         description="Modèle de référence d'Anthropic pour la nuance d'écriture, l'analyse de code et la vision.",
     ),
-    # AnkiForge propose ce modèle comme moteur par défaut (cf. `_default_llm_configs`) : sans fiche
+    # AnkiDraft propose ce modèle comme moteur par défaut (cf. `_default_llm_configs`) : sans fiche
     # curatée, la politique d'écriture le déclarerait « texte seul » et lui retirerait la Vision.
     "anthropic:claude-3-5-sonnet-20240620": ModelSpec(
         provider="anthropic",
@@ -488,7 +488,7 @@ CURATED_MODELS: dict[str, ModelSpec] = {
     ),
 }
 
-# Tâches AnkiForge et leurs métadonnées
+# Tâches AnkiDraft et leurs métadonnées
 ANKIFORGE_TASKS: dict[str, dict[str, str]] = {
     "flashcards": {
         "label": "Génération Flashcards",

@@ -24,7 +24,7 @@ In AnkiDraft, press <kbd>Ctrl+Shift+I</kbd> and drop your `.apkg` or `.colpkg` f
 
 ## 3. Clean Up an Entire Deck with Claude or Cursor (Zero API Key)
 
-To clean hundreds of cards across multiple decks quickly, connect Claude, Cursor, or Antigravity under **MCP Server & Agents** (<kbd>Alt+5</kbd>), open your agent workspace (`~/ankiforge_agentique` from **Guides & Workspaces**), and follow these four stages using the dedicated MCP tools:
+To clean hundreds of cards across multiple decks quickly, connect Claude, Cursor, or Antigravity under **MCP Server & Agents** (<kbd>Alt+5</kbd>), open your agent workspace (`~/ankidraft_agentique` from **Guides & Workspaces**), and follow these four stages using the dedicated MCP tools:
 
 ### Stage A — Fix Cards Flagged During Daily Reviews
 While reviewing in Anki, flag painful cards (Red = split needed, Orange = fact-check), then re-import your `.apkg` (with scheduling included) or `.colpkg` into AnkiDraft:

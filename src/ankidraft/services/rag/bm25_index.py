@@ -1,4 +1,4 @@
-"""Indexation lexicale locale BM25 (Okapi BM25) pour le RAG Hybride d'AnkiForge.
+"""Indexation lexicale locale BM25 (Okapi BM25) pour le RAG Hybride d'AnkiDraft.
 
 Implémentation pure Python déterministe, ultra-légère et sans dépendance C lourde,
 optimisée pour Nuitka et compatible multi-plateformes.

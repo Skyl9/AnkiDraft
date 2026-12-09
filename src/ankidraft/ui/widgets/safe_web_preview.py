@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 class AnkiForgeWebProfile:
-    """Gestionnaire de profil Chromium singleton pour AnkiForge.
+    """Gestionnaire de profil Chromium singleton pour AnkiDraft.
 
     Garantit :
     - Un cache HTTP mémoire borné (50 Mo max par défaut) sans écritures disque inutiles.

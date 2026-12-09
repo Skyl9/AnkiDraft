@@ -1,4 +1,4 @@
-"""Composant universel de sélection de modèle LLM pour AnkiForge.
+"""Composant universel de sélection de modèle LLM pour AnkiDraft.
 
 Combine un menu déroulant enrichi, des badges de capacités dynamiques et un bouton d'inspection/découverte.
 """

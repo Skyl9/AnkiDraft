@@ -2,7 +2,7 @@
 
 Le plus grand danger lors de la création de flashcards avec l'IA est l'illusion de compétence : générer des centaines de cartes verbeuses, complexes ou interconnectées qui entraînent une saturation rapide de la mémoire et des échecs massifs lors des révisions espacées.
 
-AnkiForge intègre un outil unique : le **Linter Wozniak** et son **Hôpital d'Audit**, conçus pour diagnostiquer et soigner vos cartes.
+AnkiDraft intègre un outil unique : le **Linter Wozniak** et son **Hôpital d'Audit**, conçus pour diagnostiquer et soigner vos cartes.
 
 ---
 
@@ -55,5 +55,5 @@ Si la carte est valide mais formulée de manière trop lourde ou ambiguë :
 - L'IA propose une reformulation ultra-concise préservant la précision sémantique.
 - Un clic sur **Approuver la Mutation** met à jour la note dans la base SQLite locale.
 
-!!! tip "Philosophie d'AnkiForge"
+!!! tip "Philosophie d'AnkiDraft"
     Le système ne supprime jamais aveuglément vos cartes. Chaque diagnostic vise à réparer, enrichir et élever la qualité pédagogique de vos connaissances.

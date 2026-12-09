@@ -1,4 +1,4 @@
-"""Barre de titre globale AnkiForge.
+"""Barre de titre globale AnkiDraft.
 
 Barre 28px pour le drag macOS avec titre centré.
 """

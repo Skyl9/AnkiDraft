@@ -16,11 +16,11 @@ test('release assets resolve by architecture regardless of release order', () =>
     asset('AnkiDraft-Setup-arm64.exe'),
     asset('AnkiDraft-Setup-x64.exe'),
     asset('AnkiDraft-Setup-x64.exe.sha256'),
-    asset('AnkiForge-windows-x64.zip'),
+    asset('AnkiDraft-windows-x64.zip'),
     asset('AnkiDraft-linux-aarch64.tar.gz'),
     asset('AnkiDraft-aarch64.AppImage.sig'),
     asset('AnkiDraft-aarch64.AppImage'),
-    asset('AnkiForge-x86_64.AppImage'),
+    asset('AnkiDraft-x86_64.AppImage'),
     asset('AnkiDraft-macos-arm64.dmg'),
   ];
   const forward = resolveReleaseAssets(mixedAssets);
@@ -30,7 +30,7 @@ test('release assets resolve by architecture regardless of release order', () =>
   assert.equal(forward.macos.arm64?.name, 'AnkiDraft-macos-arm64.dmg');
   assert.equal(forward.windows.x64?.name, 'AnkiDraft-Setup-x64.exe');
   assert.equal(forward.windows.arm64?.name, 'AnkiDraft-Setup-arm64.exe');
-  assert.equal(forward.linux.x86_64?.name, 'AnkiForge-x86_64.AppImage');
+  assert.equal(forward.linux.x86_64?.name, 'AnkiDraft-x86_64.AppImage');
   assert.equal(forward.linux.aarch64?.name, 'AnkiDraft-aarch64.AppImage');
 });
 

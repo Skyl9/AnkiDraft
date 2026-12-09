@@ -1,4 +1,4 @@
-"""Package SettingsModal d'AnkiForge.
+"""Package SettingsModal d'AnkiDraft.
 
 Re-exporte l'ensemble des composants, onglets et dialogue principal pour rétrocompatibilité 100%.
 """

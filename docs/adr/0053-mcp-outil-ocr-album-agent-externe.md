@@ -4,7 +4,7 @@
 
 ## 1. Contexte
 
-L'agent externe (Claude Code, agy, Cursor) doit pouvoir transcrire lui-même les planches d'un album via son propre moteur VLM, sans que le serveur MCP d'AnkiForge n'orchestre l'OCR côté application. Aucun outil MCP n'exposait auparavant le contexte des planches d'album ni n'offrait de point d'entrée dédié à l'enregistrement d'un texte transcrit par un agent externe (seul `correct_plate_ocr`, piloté par l'UI locale, existait).
+L'agent externe (Claude Code, agy, Cursor) doit pouvoir transcrire lui-même les planches d'un album via son propre moteur VLM, sans que le serveur MCP d'AnkiDraft n'orchestre l'OCR côté application. Aucun outil MCP n'exposait auparavant le contexte des planches d'album ni n'offrait de point d'entrée dédié à l'enregistrement d'un texte transcrit par un agent externe (seul `correct_plate_ocr`, piloté par l'UI locale, existait).
 
 ## 2. Décision
 
@@ -31,7 +31,7 @@ Les deux outils passent par `MCPToolRegistry` et leurs schémas sont déclarés 
 
 ## 3. Raisons
 
-La séparation entre le contexte de lecture (à disposition de l'agent externe pour qu'il choisisse son moteur VLM) et l'enregistrement (mutation tracée) respecte le périmètre d'autorité distribuée : l'agent externe raisonne sur son propre modèle, et AnkiForge conserve la traçabilité de la couche textuelle résultante sans altérer le fichier image sous-jacent. Le garde-fou `confirm_vision` évite qu'un agent sans capacité Vision ne soumette une transcription imaginaire.
+La séparation entre le contexte de lecture (à disposition de l'agent externe pour qu'il choisisse son moteur VLM) et l'enregistrement (mutation tracée) respecte le périmètre d'autorité distribuée : l'agent externe raisonne sur son propre modèle, et AnkiDraft conserve la traçabilité de la couche textuelle résultante sans altérer le fichier image sous-jacent. Le garde-fou `confirm_vision` évite qu'un agent sans capacité Vision ne soumette une transcription imaginaire.
 
 ## 4. Conséquences
 

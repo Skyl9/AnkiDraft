@@ -38,7 +38,7 @@ class YtDlpService:
         """Retourne le chemin vers le binaire yt-dlp s'il existe dans les dossiers tools ou le PATH."""
         from ankidraft.utils.environment import is_testing
 
-        # 1. Recherche dans les répertoires d'outils déportés d'AnkiForge
+        # 1. Recherche dans les répertoires d'outils déportés d'AnkiDraft
         for tools_dir in get_tools_search_dirs():
             for venv_dir in (tools_dir / "yt-dlp" / "venv", tools_dir / "yt-dlp"):
                 executable = cls._venv_executable(venv_dir)

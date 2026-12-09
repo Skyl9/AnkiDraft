@@ -1,4 +1,4 @@
-"""Design System and Theme definitions for AnkiForge.
+"""Design System and Theme definitions for AnkiDraft.
 
 Single point of truth for all visual values and multi-layout theme profiles.
 """

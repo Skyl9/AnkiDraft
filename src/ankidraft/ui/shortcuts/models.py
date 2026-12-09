@@ -1,6 +1,6 @@
 """Modèles et structures de données du registre déclaratif des raccourcis clavier.
 
-Conforme à l'ADR 0032 et aux conventions d'architecture AnkiForge.
+Conforme à l'ADR 0032 et aux conventions d'architecture AnkiDraft.
 """
 
 from collections.abc import Callable

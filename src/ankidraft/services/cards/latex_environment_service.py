@@ -1,4 +1,4 @@
-"""Service de Détection et Validation de l'Environnement LaTeX Local pour AnkiForge.
+"""Service de Détection et Validation de l'Environnement LaTeX Local pour AnkiDraft.
 
 Détecte automatiquement les exécutables nécessaires (latex, dvisvgm, dvipng)
 sur les plateformes courantes (macOS, Linux, Windows) et certifie leur version.

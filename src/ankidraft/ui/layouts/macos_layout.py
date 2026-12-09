@@ -1,4 +1,4 @@
-"""Layout macOS (Apple Native Style) pour AnkiForge.
+"""Layout macOS (Apple Native Style) pour AnkiDraft.
 
 Barre supérieure unifiée (Unified Toolbar), contrôles segmentés arrondis, typographie épurée et affichage pleine largeur.
 """

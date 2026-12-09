@@ -1,4 +1,4 @@
-"""TopBar principale AnkiForge.
+"""TopBar principale AnkiDraft.
 
 Barre supérieure 60px pleine largeur : section marque (logo + toggle sidebar)
 alignée au pixel près avec la sidebar, fil d'Ariane, omnibox, token tracker,

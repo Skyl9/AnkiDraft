@@ -9,7 +9,7 @@
 
 ## Contexte & Problématique
 
-Jusqu'ici, les compétences agentiques d'AnkiForge couvraient exclusivement les opérations Git locales (`proposer-commits`, `resolving-merge-conflicts`), l'audit statique des workflows (`.github/workflows/` via `audit-tests-ci` et `audit-dependances`) et le suivi interne dans Obsidian (`obsidian-vault`, `triage`).
+Jusqu'ici, les compétences agentiques d'AnkiDraft couvraient exclusivement les opérations Git locales (`proposer-commits`, `resolving-merge-conflicts`), l'audit statique des workflows (`.github/workflows/` via `audit-tests-ci` et `audit-dependances`) et le suivi interne dans Obsidian (`obsidian-vault`, `triage`).
 
 Avec l'installation et l'authentification de GitHub CLI (`gh` sous `/opt/homebrew/bin/gh`, compte `Skyl9`), il devient possible d'observer et de piloter le dépôt distant `Skyl9/AnkiDraft` (workflows CI/CD, releases multi-OS Nuitka, Pull Requests, GitHub Issues externes, secrets et protections de branches). Toutefois, ouvrir des opérations distantes sans cadrage expose à quatre risques :
 1. **Dérive du backlog** : création de tickets internes en double entre `ankiforge_obsidian/` et GitHub Issues.

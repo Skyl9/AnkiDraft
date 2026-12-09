@@ -1,4 +1,4 @@
-"""Machine à Remonter le Temps (Time Machine) Unifiée d'AnkiForge.
+"""Machine à Remonter le Temps (Time Machine) Unifiée d'AnkiDraft.
 
 Permet d'explorer l'historique complet des versions d'une note (NoteVersionModel),
 de visualiser les différences textuelles colorées (rouge/vert) et de restaurer une version en 1 clic.

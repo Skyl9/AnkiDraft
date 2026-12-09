@@ -8,7 +8,7 @@ Le Cockpit expose une courbe de rétention projetée et une charge à l'équilib
 
 1. **Option A — Importer l'état mémoire FSRS réel** (colonne `data` d'Anki : `s`, `d`) et les dates d'échéance : Rejeté dans ce périmètre.
    - **Chantier distinct** : touche l'importeur, le modèle de données, une migration et sa suite de tests — un ticket à part entière.
-   - **Péremption immédiate** : AnkiForge est un IDE d'*authoring*, il ne révise pas. Un état FSRS importé serait faux dès la première révision dans Anki, produisant une précision trompeuse.
+   - **Péremption immédiate** : AnkiDraft est un IDE d'*authoring*, il ne révise pas. Un état FSRS importé serait faux dès la première révision dans Anki, produisant une précision trompeuse.
 
 2. **Option B — Dériver la stabilité de l'intervalle courant** (`S ≈ ivl`) : **Retenu**.
    - **Exactitude sous hypothèse explicite** : Anki dimensionne l'intervalle pour viser la rétention cible ; à 90 %, l'inversion de la loi de puissance donne `S ≈ ivl` (car `(19/81)/(0,9⁻² − 1) = 1`).

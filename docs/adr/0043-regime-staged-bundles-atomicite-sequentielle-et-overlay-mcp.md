@@ -99,7 +99,7 @@ Quatre capacités explicitement **rejetées** :
 sequenceDiagram
     autonumber
     actor Agent as Agent Externe MCP
-    participant MCP as Serveur MCP AnkiForge
+    participant MCP as Serveur MCP AnkiDraft
     participant Reg as StagedPatchRegistry (Overlay)
     participant BDD as Base SQLite Peewee
     actor User as Utilisateur (Garde-Fou IHM)

@@ -1,4 +1,4 @@
-"""Service de feedback et de diagnostic pour AnkiForge.
+"""Service de feedback et de diagnostic pour AnkiDraft.
 
 Gère la collecte des informations système anonymisées, la sanitisation des données sensibles,
 le formatage Markdown pour GitHub Issues et l'exportation de rapports.

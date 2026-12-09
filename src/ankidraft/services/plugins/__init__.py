@@ -1,4 +1,4 @@
-"""Package du Système d'Addons et Plugins pour AnkiForge."""
+"""Package du Système d'Addons et Plugins pour AnkiDraft."""
 
 from ankidraft.services.plugins.api import (
     AddonConfigAPI,

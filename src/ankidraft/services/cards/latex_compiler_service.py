@@ -1,4 +1,4 @@
-"""Service de Compilation LaTeX Sécurisé et Mise en Cache des Médias SVG pour AnkiForge.
+"""Service de Compilation LaTeX Sécurisé et Mise en Cache des Médias SVG pour AnkiDraft.
 
 Compile un fragment LaTeX en image vectorielle SVG (ou PNG) via la chaîne
 latex + dvisvgm, avec sandboxing, timeout strict et cache déterministe

@@ -1,6 +1,6 @@
 # Signature Ed25519 des mises à jour par manifeste d'intégrité et politique Fail-Closed
 
-Pour garantir l'authenticité et l'intégrité absolue des binaires téléchargés lors des auto-mises à jour sans dépendre exclusivement des certificats de plateformes tierces, AnkiForge adopte un modèle de signature asymétrique Ed25519 basé sur un manifeste consolidé (`checksums.txt` et `checksums.txt.sig`). Le client valide la signature du manifeste via un trousseau de clés publiques immuables embarqué, puis compare l'empreinte SHA-256 du binaire téléchargé. Toute incohérence, altération ou absence de signature entraîne le rejet immédiat du binaire, sa purge du disque et le blocage de l'installation (politique stricte Fail-Closed).
+Pour garantir l'authenticité et l'intégrité absolue des binaires téléchargés lors des auto-mises à jour sans dépendre exclusivement des certificats de plateformes tierces, AnkiDraft adopte un modèle de signature asymétrique Ed25519 basé sur un manifeste consolidé (`checksums.txt` et `checksums.txt.sig`). Le client valide la signature du manifeste via un trousseau de clés publiques immuables embarqué, puis compare l'empreinte SHA-256 du binaire téléchargé. Toute incohérence, altération ou absence de signature entraîne le rejet immédiat du binaire, sa purge du disque et le blocage de l'installation (politique stricte Fail-Closed).
 
 ## Statut
 Accepté

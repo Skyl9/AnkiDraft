@@ -1,4 +1,4 @@
-"""Lecteur de documentation applicatif autonome pour AnkiForge (DocReaderDialog).
+"""Lecteur de documentation applicatif autonome pour AnkiDraft (DocReaderDialog).
 
 Permet de consulter les guides et documentations de l'application hors-ligne,
 avec rendu natif des illustrations vectorielles SVG locales via QTextBrowser,

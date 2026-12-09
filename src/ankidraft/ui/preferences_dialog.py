@@ -1,4 +1,4 @@
-"""Alias de compatibilité pour le dialogue de préférences / paramètres AnkiForge."""
+"""Alias de compatibilité pour le dialogue de préférences / paramètres AnkiDraft."""
 
 from ankidraft.ui.widgets.settings_modal.modal import SettingsModal
 

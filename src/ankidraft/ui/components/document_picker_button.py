@@ -1,6 +1,6 @@
 """Composant bouton-sélecteur de document source (DocumentPickerButton).
 
-Miroir des sélecteurs de Paquets et Modèles d'AnkiForge, avec prévisualisation et métadonnées.
+Miroir des sélecteurs de Paquets et Modèles d'AnkiDraft, avec prévisualisation et métadonnées.
 """
 
 from __future__ import annotations

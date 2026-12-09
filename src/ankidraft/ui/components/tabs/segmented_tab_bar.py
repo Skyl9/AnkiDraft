@@ -1,4 +1,4 @@
-"""Composant d'onglets et de sous-onglets unifié pour AnkiForge.
+"""Composant d'onglets et de sous-onglets unifié pour AnkiDraft.
 
 Fournit une barre d'onglets segmentée ou de sous-panneaux avec gestion des styles
 sémantiques via DesignTokens, badges d'état et navigation au clavier.

@@ -1,4 +1,4 @@
-"""Manager central de liaison et de résolution des raccourcis clavier AnkiForge.
+"""Manager central de liaison et de résolution des raccourcis clavier AnkiDraft.
 
 Assure l'activation des bindings par vue affichée, la résolution hiérarchique
 (Dialogue > Widget > Vue > Application) et la priorité absolue de la saisie de texte.

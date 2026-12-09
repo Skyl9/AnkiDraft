@@ -1,4 +1,4 @@
-"""Services de traitement, formatage et structuration Markdown d'AnkiForge."""
+"""Services de traitement, formatage et structuration Markdown d'AnkiDraft."""
 
 from ankidraft.services.markdown.ai_structurer import (
     AIDocumentStructurer,

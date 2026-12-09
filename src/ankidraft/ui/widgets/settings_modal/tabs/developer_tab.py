@@ -1,4 +1,4 @@
-"""Onglet Développeur & Diagnostics des Paramètres AnkiForge (DeveloperTab).
+"""Onglet Développeur & Diagnostics des Paramètres AnkiDraft (DeveloperTab).
 
 Fournit un cockpit d'inspection de l'environnement actif (profil, BDD SQLite, versions)
 et intègre la Galerie des Boîtes de Dialogue avec lanceurs directs isolés.

@@ -6,7 +6,7 @@ Spécification P1 pour le ticket Obsidian « MCP : aligner l’amorçage sur le 
 
 Le bouton « Amorcer le workspace » passe par `WorkspaceSyncService.initialize_workspace`. Ce service peut réécrire un `AGENTS.md` personnalisé si `AGENT.md` suffit à reconnaître le dossier. Avec une destination explicite, l’outil MCP `init_agent_workspace` suit un autre chemin et écrit un guide plat adapté au client.
 
-L’audit compare les chemins aux gabarits embarqués. Les compétences distribuées sont actuellement des fichiers plats et leur inventaire diffère de celui de `~/ankiforge_agentique/`. Le modèle de référence organise chaque compétence dans un dossier contenant un `SKILL.md`. L’audit signale donc des absences sur une structure pourtant conforme au modèle.
+L’audit compare les chemins aux gabarits embarqués. Les compétences distribuées sont actuellement des fichiers plats et leur inventaire diffère de celui de `~/ankidraft_agentique/`. Le modèle de référence organise chaque compétence dans un dossier contenant un `SKILL.md`. L’audit signale donc des absences sur une structure pourtant conforme au modèle.
 
 ### Constats dans le dossier de référence
 
@@ -29,7 +29,7 @@ Faire de `WorkspaceSyncService` la couture commune de l’amorçage Qt et MCP. L
 5. En tant que client MCP, je veux toujours pouvoir demander le guide adapté à mon client sans destination afin de le consulter sans écrire sur disque.
 6. En tant qu’utilisateur, je veux retrouver une fiche de référence pour chaque type de note du profil actif afin de réutiliser mes règles de rédaction existantes et de compléter celles qui manquent.
 7. En tant qu’agent MCP, je veux un skill qui explique le parcours documentaire complet afin de retrouver les règles et les contrats de la version du serveur connecté.
-8. En tant qu’utilisateur, je veux parcourir et éditer les fichiers de mon workspace dans « Guides & Workspaces » afin de travailler depuis AnkiForge.
+8. En tant qu’utilisateur, je veux parcourir et éditer les fichiers de mon workspace dans « Guides & Workspaces » afin de travailler depuis AnkiDraft.
 
 ## Décisions d’implémentation
 
@@ -41,8 +41,8 @@ Faire de `WorkspaceSyncService` la couture commune de l’amorçage Qt et MCP. L
 
 | Groupe | Compétences communes du modèle |
 | --- | --- |
-| `general` | `amelioration-deck`, `audit-couverture-rag`, `audit-pertinence-modele`, `audit-qualite`, `chasse-sangsues`, `deduplication-consolidation`, `exploration-collection`, `generation-cours-markdown`, `hygiene-taxonomie-tags`, `ingestion-albums-visuels`, `refacto-modeles`, `refactorisation-cartes`, `synchronisation-ankiforge` |
-| `meta` | `evolution-skills`, `feedback-dev-ankiforge` |
+| `general` | `amelioration-deck`, `audit-couverture-rag`, `audit-pertinence-modele`, `audit-qualite`, `chasse-sangsues`, `deduplication-consolidation`, `exploration-collection`, `generation-cours-markdown`, `hygiene-taxonomie-tags`, `ingestion-albums-visuels`, `refacto-modeles`, `refactorisation-cartes`, `synchronisation-ankidraft` |
+| `meta` | `evolution-skills`, `feedback-dev-ankidraft` |
 
 - Capturer le profil actif de la session une seule fois par opération. Sur un workspace neuf, créer `.agents/profiles/<profil_actif>/profile-context.md` avec un contenu d’amorçage neutre, vide de données métier. Le pointeur `.agents/active-profile.md` désigne ce même profil. Le fichier de contexte appartient à l’utilisateur dès sa création. Les données, métriques, modèles et compétences propres aux profils du workspace de référence restent sur place.
 
@@ -110,7 +110,7 @@ La couture d’acceptation est le parcours utilisateur complet, du clic Qt ou de
 | Documentation MCP | Les deux modes d’amorçage livrent le skill documentaire. Vérifier son routage depuis le guide et exécuter ses exemples de sommaire, de recherche et de lecture via FastMCP. |
 | Vue du workspace | Depuis Qt, ouvrir une fiche à partir de l’arborescence et de la liste des références, modifier puis enregistrer. Vérifier le refus d’une cible symbolique et la protection du brouillon lors d’une modification externe ou d’une bascule de profil. |
 
-Exécuter les tests Qt en mode headless avec `QT_QPA_PLATFORM=offscreen`, `QTWEBENGINE_DISABLE_SANDBOX=1` et `ANKIFORGE_MOCK_WEBENGINE=1`. Vérifier en complément la présence des gabarits imbriqués dans l’artefact distribué.
+Exécuter les tests Qt en mode headless avec `QT_QPA_PLATFORM=offscreen`, `QTWEBENGINE_DISABLE_SANDBOX=1` et `ANKIDRAFT_MOCK_WEBENGINE=1`. Vérifier en complément la présence des gabarits imbriqués dans l’artefact distribué.
 
 ## Hors périmètre
 

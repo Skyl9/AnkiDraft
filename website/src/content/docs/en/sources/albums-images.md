@@ -32,5 +32,5 @@ Took photos of the lecture whiteboard, snapped handwritten study sheets, or coll
 - **Forge Cards**: opens the album directly in **Creation Studio** (<kbd>Alt+2</kbd>), or launch **Image Occlusion** from the inspector to mask diagram labels.
 
 :::tip
-Using Claude Code, Cursor, or Antigravity with zero API key? The `ingestion-albums-visuels` Skill in `~/ankiforge_agentique` can transcribe and structure album plates before staging flashcards in **Safeguard & Validation** (<kbd>Alt+5</kbd>).
+Using Claude Code, Cursor, or Antigravity with zero API key? The `ingestion-albums-visuels` Skill in `~/ankidraft_agentique` can transcribe and structure album plates before staging flashcards in **Safeguard & Validation** (<kbd>Alt+5</kbd>).
 :::

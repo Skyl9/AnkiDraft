@@ -1,6 +1,6 @@
 # Triage Labels & Cycle de Vie des Tickets Obsidian
 
-Les skills et agents d'AnkiForge s'articulent autour d'une machine à états de triage canonique. Ce document définit la correspondance entre les rôles de triage et la structure formelle des tickets dans le traqueur **Obsidian** (`ankiforge_obsidian/Tickets/` et `ankiforge_obsidian/Avancement du projet.md`).
+Les skills et agents d'AnkiDraft s'articulent autour d'une machine à états de triage canonique. Ce document définit la correspondance entre les rôles de triage et la structure formelle des tickets dans le traqueur **Obsidian** (`ankiforge_obsidian/Tickets/` et `ankiforge_obsidian/Avancement du projet.md`).
 
 Le traqueur n'utilise pas de labels natifs d'une forge distante (GitHub/GitLab) : l'état est matérialisé par l'en-tête `**Statut :**` de chaque fiche ticket et sa position dans le Kanban `Avancement du projet.md`. Les idées brutes restent des cartes du Kanban sans fiche ticket.
 

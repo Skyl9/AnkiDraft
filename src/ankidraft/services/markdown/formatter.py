@@ -1,4 +1,4 @@
-"""Moteur de formatage et de nettoyage Markdown haute fidélité pour AnkiForge."""
+"""Moteur de formatage et de nettoyage Markdown haute fidélité pour AnkiDraft."""
 
 import logging
 import re

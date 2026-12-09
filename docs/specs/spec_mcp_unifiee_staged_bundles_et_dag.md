@@ -10,12 +10,12 @@
 
 ## 1. Problématique (Problem Statement)
 
-L'architecture MCP actuelle d'AnkiForge présentait quatre limitations majeures bridant la collaboration homme-machine :
+L'architecture MCP actuelle d'AnkiDraft présentait quatre limitations majeures bridant la collaboration homme-machine :
 
 1. **Paralysie des flux d'agents autonomes** :
    En contraignant chaque mutation unitaire à un arrêt immédiat avec validation humaine, un agent externe (Claude Code, Antigravity CLI, Cursor) était incapable de dérouler un scénario cohérent d'authoring (ex. 1. créer une arborescence de paquets, 2. y créer 20 flashcards, 3. leur assigner des étiquettes taxonomiques). L'étape 2 échouait immédiatement car le paquet n'existait pas encore physiquement en base de données.
 2. **Gaspillage du potentiel des modèles d'IA hors API & Absence de chaîne de finition** :
-   Les modèles de raisonnement avancés (*extended thinking*) disponibles dans les forfaits des agents externes surpassent souvent les modèles d'API directe à un coût nul pour AnkiForge. Cependant, le moteur MCP interdisait le déclenchement des pipelines DAG, privant les cartes générées par l'agent des étapes à haute valeur ajoutée d'AnkiForge (nettoyage HTML/LaTeX, linter des 20 règles de Wozniak, déduplication Levenshtein, audio TTS).
+   Les modèles de raisonnement avancés (*extended thinking*) disponibles dans les forfaits des agents externes surpassent souvent les modèles d'API directe à un coût nul pour AnkiDraft. Cependant, le moteur MCP interdisait le déclenchement des pipelines DAG, privant les cartes générées par l'agent des étapes à haute valeur ajoutée d'AnkiDraft (nettoyage HTML/LaTeX, linter des 20 règles de Wozniak, déduplication Levenshtein, audio TTS).
 3. **Asymétrie perméable & Risques de suppressions non contrôlées** :
     Certains outils d'hygiène (`delete_empty_cards`, `move_cards_to_deck`, `set_tags_bulk`) effectuaient des mutations directes sans validation humaine, violant le principe de précaution du Two-Phase Commit (ADR 0043). Par ailleurs, des anomalies critiques subsistaient (`propose_css_tune` orphelin sans persistance, seuil arbitraire de 5 cartes sur `sanitize_fields_html`).
 4. **Interface du Garde-Fou inadaptée au multi-opérations** :
@@ -33,7 +33,7 @@ flowchart TD
         Agent[Modèle Hors API + Raisonnement]
     end
 
-    subgraph CoreMCP["Serveur MCP AnkiForge (mcp_server.py)"]
+    subgraph CoreMCP["Serveur MCP AnkiDraft (mcp_server.py)"]
         Router{Régime Opération}
         Session[Gestionnaire de Session Staged Bundle]
         Overlay[Staged Overlay : Contexte Virtuel Intra-Bundle]
@@ -113,7 +113,7 @@ flowchart TD
 ### B. Déclenchement de Pipelines DAG & Modèles Hors API
 4. **En tant qu'** utilisateur opérant depuis un agent CLI (Claude Code, Antigravity CLI),  
    **Je veux** utiliser les capacités de raisonnement de mon modèle de pointe abonné pour rédiger des cartes et appeler `trigger_pipeline_run(pipeline_id, deck_name, cards_json)`,  
-   **Afin de** faire exécuter automatiquement par AnkiForge la chaîne de finition (nettoyage LaTeX, linter Wozniak, synthèse vocale `AUDIO_TTS`) sans consommer de tokens d'API payante pour la génération initiale.
+   **Afin de** faire exécuter automatiquement par AnkiDraft la chaîne de finition (nettoyage LaTeX, linter Wozniak, synthèse vocale `AUDIO_TTS`) sans consommer de tokens d'API payante pour la génération initiale.
 5. **En tant qu'** agent MCP ayant déclenché un pipeline,  
    **Je veux** recevoir immédiatement un `run_id` et interroger la progression via `get_pipeline_run(run_id)` sans subir de timeout réseau,  
    **Afin d'** être informé lorsque le statut passe à `staged` avec l'identifiant du patch prêt pour validation.
@@ -261,7 +261,7 @@ class StagedPatchModel(BaseModel):
    - Raccourci global `Tout valider le bloc` et bouton `Tout rejeter`.
 2. **Zone de Détail Polymorphe (Droite)** :
    - `QStackedWidget` adaptatif piloté par la nature de l'étape courante :
-     - **Index 0 (Cartes & Diff)** : [`CardSemanticDiffWidget`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/src/ankiforge/ui/widgets/card_semantic_diff_widget.py) avec word-level diff KaTeX/HTML.
+     - **Index 0 (Cartes & Diff)** : [`CardSemanticDiffWidget`](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiDraft/src/ankidraft/ui/widgets/card_semantic_diff_widget.py) avec word-level diff KaTeX/HTML.
      - **Index 1 (Paquets & Arborescence)** : Visualiseur d'arborescence affichant l'ancien et le nouveau chemin hiérarchique, avec contrôle de collision de nom.
      - **Index 2 (Tags & Métadonnées)** : Tableau comparatif affichant les tags ajoutés (badges verts), retirés (badges rouges) et conservés.
      - **Index 3 (Avertissement de Suppression)** : Bannière rouge vif avec décompte d'impact (notes supprimées, cartes filles détruites, orphelins évités).

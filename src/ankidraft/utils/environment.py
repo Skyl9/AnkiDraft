@@ -1,4 +1,4 @@
-"""Gestion des Environnements d'Exécution d'AnkiForge (Développement vs Production vs Test).
+"""Gestion des Environnements d'Exécution d'AnkiDraft (Développement vs Production vs Test).
 
 Garantit le cloisonnement strict :
 - Base de données SQLite et profils
@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 
 class AppEnvironment(enum.StrEnum):
-    """Environnements d'exécution supportés par AnkiForge."""
+    """Environnements d'exécution supportés par AnkiDraft."""
 
     DEVELOPMENT = "development"
     PRODUCTION = "production"

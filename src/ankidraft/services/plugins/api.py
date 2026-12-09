@@ -1,4 +1,4 @@
-"""Contrat d'API Publique (AnkiForgeAPI) et points d'ancrage typés pour les addons AnkiForge.
+"""Contrat d'API Publique (AnkiDraftAPI) et points d'ancrage typés pour les addons AnkiDraft.
 
 Assure une séparation stricte entre les extensions et le cœur de l'application (Nuitka-Safe).
 """
@@ -58,7 +58,7 @@ class UIHooksAPI:
         icon_name: str,
         widget_factory: Callable[[], Any],
     ) -> None:
-        """Enregistre une vue personnalisée qui peut être injectée dans la navigation AnkiForge."""
+        """Enregistre une vue personnalisée qui peut être injectée dans la navigation AnkiDraft."""
         scoped_id = f"{self.addon_id}:{view_id}"
         self._registered_custom_views.append(
             {
@@ -296,7 +296,7 @@ class AddonConfigAPI:
 class AnkiForgeAPI:
     """Façade principale injectée dans chaque addon au démarrage.
 
-    def init_addon(api: AnkiForgeAPI) -> None.
+    def init_addon(api: AnkiDraftAPI) -> None.
     """
 
     def __init__(self, manifest: AddonManifest, addon_folder: Path) -> None:

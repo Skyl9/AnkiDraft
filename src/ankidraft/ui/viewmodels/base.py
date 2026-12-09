@@ -1,4 +1,4 @@
-"""ViewModel de base pour l'architecture MVVM d'AnkiForge.
+"""ViewModel de base pour l'architecture MVVM d'AnkiDraft.
 
 Hérite de QObject pour fournir des émissions de signaux réactives tout en maintenant l'état métier testable.
 """

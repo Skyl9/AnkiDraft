@@ -1,4 +1,4 @@
-"""Bus d'événements découplé et typé pour AnkiForge.
+"""Bus d'événements découplé et typé pour AnkiDraft.
 
 Permet aux addons et au cœur de l'application de communiquer sans dépendance circulaire.
 """

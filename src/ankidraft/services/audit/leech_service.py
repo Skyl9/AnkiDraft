@@ -1,4 +1,4 @@
-"""Service de diagnostic et détection des cartes sangsues (Leeches) pour AnkiForge (ADR 0019).
+"""Service de diagnostic et détection des cartes sangsues (Leeches) pour AnkiDraft (ADR 0019).
 
 Gère le filtrage dual (tag officiel Anki 'leech' et rechutes répétées) et la préparation
 des métriques FSRS pour la restructuration via le Linter Wozniak.

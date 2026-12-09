@@ -7,7 +7,7 @@ L'export bâti par `ExportManager` transporte le **contenu** — notes, types de
 ## Le défaut
 
 - `export_manager.py:88` accepte un argument `format_type='apkg'|'colpkg'` mais **ne l'utilise jamais** : la méthode termine toujours par `genanki.Package(...).write_to_file()`, c'est-à-dire un `.apkg` (`export_manager.py:407-411`).
-- `AnkiForgeCard.write_to_db` (`export_manager.py:41-65`) écrit en dur `ivl=0`, `factor=0`, `reps=0`, `lapses=0`, `type=0`, `due=0`, `left=0`, `odue=0`, `odid=0`, `data=""`. Seuls `flags` et la suspension (`queue=-1`) sont réels.
+- `AnkiDraftCard.write_to_db` (`export_manager.py:41-65`) écrit en dur `ivl=0`, `factor=0`, `reps=0`, `lapses=0`, `type=0`, `due=0`, `left=0`, `odue=0`, `odid=0`, `data=""`. Seuls `flags` et la suspension (`queue=-1`) sont réels.
 - Le dialogue d'export propose un filtre « Collections Anki (*.colpkg) » (`export_dialog.py:280`) tout en forçant le suffixe `.apkg` (`export_dialog.py:284-285, 302-303`) : l'interface **promet un artefact qu'elle ne produit pas**.
 - ADR 0020 a déjà acté que la Forge ne modélise ni date d'échéance, ni `revlog`, ni état mémoire FSRS — et que l'import s'en tient à `ivl/reps/lapses/flags/suspension` (`import_manager.py:756-765, 1077-1081`).
 - Aucun test n'ouvre le paquet produit par le moteur officiel : la sortie de `genanki` n'est inspectée que par des assertions ad hoc sur le zip et le SQLite.

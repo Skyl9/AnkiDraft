@@ -1,12 +1,12 @@
 # Design System & Thèmes 🎨
 
-L'interface graphique d'AnkiForge respecte une architecture de design rigoureuse inspirée des standards des éditeurs de code professionnels. Toute l'identité visuelle est gouvernée par le document de référence `DESIGN.md`.
+L'interface graphique d'AnkiDraft respecte une architecture de design rigoureuse inspirée des standards des éditeurs de code professionnels. Toute l'identité visuelle est gouvernée par le document de référence `DESIGN.md`.
 
 ---
 
 ## 🎭 1. Les 12 Thèmes Embarqués
 
-AnkiForge intègre 12 thèmes chromatiques méticuleusement calibrés pour respecter les contrastes d'accessibilité (WCAG AA/AAA) :
+AnkiDraft intègre 12 thèmes chromatiques méticuleusement calibrés pour respecter les contrastes d'accessibilité (WCAG AA/AAA) :
 
 ### Thèmes Sombres (Dark Modes)
 - **Tokyo Night** (Thème par défaut) : Palette néon bleu profond et violette, reposante pour de longues sessions nocturnes.
@@ -30,7 +30,7 @@ Le changement de thème s'effectue instantanément depuis la barre d'état ou le
 
 ## 🖥️ 2. Les 4 Agencements d'Interface (*Layouts*)
 
-Pour s'adapter à la taille de votre moniteur et à votre tâche en cours, AnkiForge propose 4 agencements pré-configurés :
+Pour s'adapter à la taille de votre moniteur et à votre tâche en cours, AnkiDraft propose 4 agencements pré-configurés :
 
 1. **Standard** : Configuration polyvalente avec panneau de navigation latéral, éditeur central et panneau d'inspection à droite.
 2. **Compact** : Marges et espacements réduits, optimisé pour les écrans d'ordinateurs portables 13 pouces.

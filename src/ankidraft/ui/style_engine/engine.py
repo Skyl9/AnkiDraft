@@ -1,4 +1,4 @@
-"""Moteur de Style Centralisé (StyleEngine) pour AnkiForge.
+"""Moteur de Style Centralisé (StyleEngine) pour AnkiDraft.
 
 Génère et applique dynamiquement les règles QSS sémantiques basées sur les sélecteurs de propriétés Qt.
 """

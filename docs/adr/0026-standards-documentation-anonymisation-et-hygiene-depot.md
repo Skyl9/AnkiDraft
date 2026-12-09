@@ -1,6 +1,6 @@
 # Standards de documentation, hygiène du dépôt et anonymisation intégrale
 
-Ce document formalise les standards de documentation du code source d'AnkiForge, la purge hygiénique des fichiers inutiles du dépôt Git, la politique d'épuration des commentaires et l'anonymisation intégrale du projet pour un partage ouvert.
+Ce document formalise les standards de documentation du code source d'AnkiDraft, la purge hygiénique des fichiers inutiles du dépôt Git, la politique d'épuration des commentaires et l'anonymisation intégrale du projet pour un partage ouvert.
 
 ## Statut
 Accepté
@@ -21,17 +21,17 @@ Accepté
 
 ### 3. Hygiène et assainissement du dépôt Git
 - **Suppression des journaux et résidus temporaires** : Retrait immédiat de `log.txt` de l'arbre Git et verrouillage dans `.gitignore` (`*.log`, `log.txt`).
-- **Purge des compétences orphelines du template externe** : Suppression intégrale du répertoire `.github/skills/` (contenant des compétences externes résiduelles et 36 liens symboliques brisés). La source unique de vérité des 50 compétences d'AnkiForge demeure `.agents/skills/`.
+- **Purge des compétences orphelines du template externe** : Suppression intégrale du répertoire `.github/skills/` (contenant des compétences externes résiduelles et 36 liens symboliques brisés). La source unique de vérité des 50 compétences d'AnkiDraft demeure `.agents/skills/`.
 - **Suppression des scripts jetables (Scratch)** : Élimination des scripts d'analyse de transcripts d'agents (`script/tools/parse_*.py`), des anciens utilitaires de refonte UI (`script/ui_rebuild/`), des tests jetables (`script/dev/`) et des scripts de patch partiels devenus obsolètes.
 - **Classement de la documentation racine** : Suppression des plans de refonte déjà intégralement livrés et testés (`plan_modaux_improvements.md`, `refonte_batch_factory.md`), et migration de `user_journeys_documents.md` vers `docs/features/parcours_documents.md` avec indexation dans `zensical.toml`.
 
 ### 4. Anonymisation intégrale et neutralité pour l'open-source
 - **Chemins absolus** : Élimination de tout chemin local en dur (`/Users/...`) au profit de chemins relatifs basés sur la racine du projet ou de chemins standards `platformdirs`.
-- **Mentions légales et maquettes** : Remplacement des mentions nominatives dans `LICENSE.md` par `Skyl9 / AnkiForge Contributors`, et anonymisation des maquettes de démonstration (`Utilisateur`).
+- **Mentions légales et maquettes** : Remplacement des mentions nominatives dans `LICENSE.md` par `Skyl9 / AnkiDraft Contributors`, et anonymisation des maquettes de démonstration (`Utilisateur`).
 - **Neutralisation des compétences d'ingénierie** : Renommage canonique des compétences d'aiguillage et de configuration du flux d'ingénierie :
   - `ask-tristan` devient **`ask-forge`**
   - `setup-tristan-workflow` devient **`setup-forge-workflow`**
-  - `Workflow Tristan` devient le **Flux d'ingénierie AnkiForge** (dans l'ADR 0015, le glossaire et la documentation).
+  - `Workflow Tristan` devient le **Flux d'ingénierie AnkiDraft** (dans l'ADR 0015, le glossaire et la documentation).
 
 ## Conséquences
 - La base de code devient autonome, propre, et prête à être auditée ou distribuée publiquement sans résidus locaux ni empreinte personnelle.

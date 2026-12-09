@@ -1,4 +1,4 @@
-"""Widget d'arborescence et de navigation structurelle Markdown (Outline) pour AnkiForge."""
+"""Widget d'arborescence et de navigation structurelle Markdown (Outline) pour AnkiDraft."""
 
 from __future__ import annotations
 

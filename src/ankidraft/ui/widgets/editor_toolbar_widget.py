@@ -1,4 +1,4 @@
-"""Barre d'outils d'édition modulaire et extensible pour AnkiForge.
+"""Barre d'outils d'édition modulaire et extensible pour AnkiDraft.
 
 Permet d'appliquer des enrichissements (Gras, Italique, Math KaTeX, Cloze, Liens, Images)
 sur le champ actif et de rajouter dynamiquement de nouvelles actions.

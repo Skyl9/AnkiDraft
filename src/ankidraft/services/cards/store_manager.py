@@ -1,4 +1,4 @@
-"""Gestionnaire de persistance et curation de notes pour AnkiForge.
+"""Gestionnaire de persistance et curation de notes pour AnkiDraft.
 
 Fournit les utilitaires d'approbation, suppression et délégation d'importation vers ImportManager.
 """

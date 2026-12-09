@@ -1,1 +1,1 @@
-"""UI Package for AnkiForge."""
+"""UI Package for AnkiDraft."""

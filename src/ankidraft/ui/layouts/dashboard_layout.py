@@ -1,4 +1,4 @@
-"""Layout Dashboard (Portail Moderne & Cartes) pour AnkiForge.
+"""Layout Dashboard (Portail Moderne & Cartes) pour AnkiDraft.
 
 Disposition aérée centrée sur les flux de travail avec barre de navigation élégante et conteneur façon carte.
 """

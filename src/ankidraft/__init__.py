@@ -1,4 +1,4 @@
-"""AnkiForge : générateur de cartes Anki assisté par IA."""
+"""AnkiDraft : générateur de cartes Anki assisté par IA."""
 
 import sys
 from pathlib import Path

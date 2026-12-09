@@ -1,6 +1,6 @@
 # Serveur MCP persistant externe pour agents CLI
 
-Pour permettre à des agents autonomes externes (comme `agy`, Claude Code ou OpenCode) d'interagir avec AnkiForge en direct pendant que l'utilisateur travaille dans l'IDE ou en mode headless, nous exposons un serveur d'écoute local en arrière-plan via le protocole MCP en dual-stack : transport principal **Streamable HTTP** standard MCP 2.x (`http://127.0.0.1:8765/mcp`) et transport legacy **SSE** (`http://127.0.0.1:8765/sse`).
+Pour permettre à des agents autonomes externes (comme `agy`, Claude Code ou OpenCode) d'interagir avec AnkiDraft en direct pendant que l'utilisateur travaille dans l'IDE ou en mode headless, nous exposons un serveur d'écoute local en arrière-plan via le protocole MCP en dual-stack : transport principal **Streamable HTTP** standard MCP 2.x (`http://127.0.0.1:8765/mcp`) et transport legacy **SSE** (`http://127.0.0.1:8765/sse`).
 
 ## Statut
 Accepté
@@ -14,5 +14,5 @@ Accepté
 ## Conséquences
 - L'application graphique Qt héberge un thread d'arrière-plan démarrant la boucle asynchrone `uvicorn` (FastMCP / MCPServer) montant les routes Streamable HTTP (`/mcp`) et SSE legacy (`/sse`, `/messages/`) sur le même port sans bloquer l'UI Qt.
 - La sécurité est garantie par un jeton Bearer aléatoire stocké à chaque session dans `~/.ankiforge/mcp_auth_token` (droits `0600`) et documenté dans `~/.ankiforge/mcp_server.json` (publiant `url` pour Streamable HTTP et `sse_url` pour SSE).
-- En mode graphique, le serveur utilise la base de données active de l'IDE. En mode CLI (`ankiforge --mcp-server`), un argument `--profile` permet de cibler un profil spécifique.
+- En mode graphique, le serveur utilise la base de données active de l'IDE. En mode CLI (`ankidraft --mcp-server`), un argument `--profile` permet de cibler un profil spécifique.
 - Les mutations de données (`apply_patch`) s'exécutent sous transaction SQLite WAL atomique et émettent un signal Qt pour synchroniser l'affichage de l'IDE en temps réel.

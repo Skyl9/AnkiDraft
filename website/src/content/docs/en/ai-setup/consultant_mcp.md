@@ -1,11 +1,11 @@
 ---
 title: MCP Server, External Agents & Workspaces
-description: Connect Claude, Cursor, or Antigravity to AnkiDraft's local MCP server, sync your ~/ankiforge_agentique workspace, and review every batch in Safeguard.
+description: Connect Claude, Cursor, or Antigravity to AnkiDraft's local MCP server, sync your ~/ankidraft_agentique workspace, and review every batch in Safeguard.
 ---
 
 AnkiDraft includes a built-in local **MCP (Model Context Protocol)** server (`127.0.0.1:8765`, automatically incrementing to a free port if occupied) so you can steer your collection directly from **Claude Desktop**, **Claude Code**, **Cursor**, **Windsurf**, or **Antigravity (`agy`)**, with **zero additional API keys**.
 
-To provide your assistant with your active profile context and the live tool list, AnkiDraft also manages a dedicated **agent workspace** (`~/ankiforge_agentique` by default).
+To provide your assistant with your active profile context and the live tool list, AnkiDraft also manages a dedicated **agent workspace** (`~/ankidraft_agentique` by default).
 
 ## 1. Inside MCP Server & Agents (<kbd>Alt+5</kbd>)
 
@@ -15,9 +15,9 @@ The **MCP Server & Agents** view (<kbd>Alt+5</kbd>) organizes everything across 
 2. **Safeguard & Validation**: mandatory two-phase human review gate. Individual proposals and multi-step **Staged Bundles** (locked until `commit_staged_bundle`) wait for your explicit approval (**Apply**, **Reject proposal**, **Reject all**).
 3. **Tool Catalog** shows the tools exposed by the local MCP server, with search and domain filters.
 4. **Activity**: live log of tool calls executed by your external assistant and their status.
-5. **Guides & Workspaces**: manages your local agent workspace (`~/ankiforge_agentique` by default) with a compliance matrix, diff inspector, **Check Drift**, **Resync**, and **Initialize Workspace**.
+5. **Guides & Workspaces**: manages your local agent workspace (`~/ankidraft_agentique` by default) with a compliance matrix, diff inspector, **Check Drift**, **Resync**, and **Initialize Workspace**.
 
-## 2. The Agent Workspace (`~/ankiforge_agentique`)
+## 2. The Agent Workspace (`~/ankidraft_agentique`)
 
 The workspace provides instructions for the assistant. The active collection belongs to the profile selected in AnkiDraft and contains decks, notes, cards, note types, and associated documents. One workspace can document several profiles.
 

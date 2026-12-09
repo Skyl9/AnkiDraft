@@ -1,4 +1,4 @@
-"""Gestion des médias AnkiForge : import, hachage, déduplication et formatage HTML.
+"""Gestion des médias AnkiDraft : import, hachage, déduplication et formatage HTML.
 
 Centralise l'ajout des images aux profils, la détection des doublons par empreinte MD5
 et la transformation des références en balises HTML exploitables par les cartes.

@@ -1,4 +1,4 @@
-"""Schémas Pydantic et moteur de validation auto-réparateur des sorties IA d'AnkiForge.
+"""Schémas Pydantic et moteur de validation auto-réparateur des sorties IA d'AnkiDraft.
 
 Fournit des contrats de types stricts, une sanitisation et une auto-réparation automatisée.
 """

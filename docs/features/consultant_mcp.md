@@ -1,13 +1,13 @@
 # Hub MCP & Agents : Consultant IA Autonome & Serveur MCP 🤝
 
-AnkiForge articule son outillage d'assistance autour d'un **Hub « MCP & Agents »** unifié privilégiant la délégation à vos agents externes sans surcoût d'API, tout en maintenant un studio de consultation intégré.
+AnkiDraft articule son outillage d'assistance autour d'un **Hub « MCP & Agents »** unifié privilégiant la délégation à vos agents externes sans surcoût d'API, tout en maintenant un studio de consultation intégré.
 
 ---
 
 ## 🌐 1. Hub MCP & Agents : La Voie Reine (Serveur MCP d'Abord)
 
-Le Consultant IA in-app est une fonctionnalité avancée où chaque appel d'inférence consomme des tokens. Le **serveur MCP**, quant à lui, permet à vos agents autonomes déjà installés (Claude Code, Antigravity CLI, Cursor, OpenCode) de piloter AnkiForge directement :
-- **Zéro surcoût d'API** : Le raisonnement s'exécute dans l'environnement de votre agent sans facturation supplémentaire côté AnkiForge.
+Le Consultant IA in-app est une fonctionnalité avancée où chaque appel d'inférence consomme des tokens. Le **serveur MCP**, quant à lui, permet à vos agents autonomes déjà installés (Claude Code, Antigravity CLI, Cursor, OpenCode) de piloter AnkiDraft directement :
+- **Zéro surcoût d'API** : Le raisonnement s'exécute dans l'environnement de votre agent sans facturation supplémentaire côté AnkiDraft.
 - **Deux onglets distincts** : L'interface IDE expose désormais en premier lieu l'onglet **« Serveur MCP »** (pleine largeur, monitoring, pilotage du démon et snippets clients) et en second lieu l'onglet **« Consultant IA »** (studio de chat avec historique de sessions et inspecteur de diffs).
 - **Snippets 1-clic** : Configuration immédiate pour Claude Desktop/Code, Antigravity CLI (`agy`), Cursor et commandes cURL.
 - **Demandes contextuelles externes** : Lorsqu'une action IDE déclenche une assistance contextuelle (« Demander au consultant » depuis une note ou une source), un bandeau prêt à copier pour votre agent externe s'affiche au sommet du tableau de bord MCP (comportement personnalisable dans les Préférences via `consultant/external_prompt_target`).
@@ -54,7 +54,7 @@ Dans l'interface du consultant, chaque étape est matérialisée par des widgets
 
 ## 🛠️ 2. Boîte à Outils MCP In-Process
 
-AnkiForge intègre un serveur MCP local (`ankiforge.services.ai.mcp_server`) exposant **29 outils**, **4 ressources** et **3 prompts** sécurisés. Le tableau ci-dessous présente les outils phares ; la référence exhaustive avec signatures est disponible dans le **[Catalogue des Outils MCP](../guides/catalogue_outils_mcp.md)** :
+AnkiDraft intègre un serveur MCP local (`ankidraft.services.ai.mcp_server`) exposant **29 outils**, **4 ressources** et **3 prompts** sécurisés. Le tableau ci-dessous présente les outils phares ; la référence exhaustive avec signatures est disponible dans le **[Catalogue des Outils MCP](../guides/catalogue_outils_mcp.md)** :
 
 | Outil MCP | Rôle & Capacités | Sécurité & Garde-fous |
 | :--- | :--- | :--- |
@@ -74,7 +74,7 @@ AnkiForge intègre un serveur MCP local (`ankiforge.services.ai.mcp_server`) exp
 
 ## 📚 3. Base de Connaissances Interne (Zensical & SQLite FTS5)
 
-Pour éviter les hallucinations et permettre au Consultant de guider l'utilisateur sur l'usage d'AnkiForge, le serveur MCP intègre une base de connaissances alimentée par la documentation Zensical :
+Pour éviter les hallucinations et permettre au Consultant de guider l'utilisateur sur l'usage d'AnkiDraft, le serveur MCP intègre une base de connaissances alimentée par la documentation Zensical :
 - **Indexation FTS5 Instantanée** : Ingestion des 30+ pages Markdown de `docs/` avec découpage sémantique par sections H1/H2/H3 et génération d'ancres en moins de 15 ms.
 - **Ressources MCP Directes** : Exposition des URI de ressources standard `docs://topics` (sommaire complet) et `docs://page/{doc_path}` (contenu brut Markdown) pour les clients externes comme Claude Desktop ou Cursor.
 - **Prompts MCP Contextuels** : Modèles d'assistance prédéfinis `explain_ankiforge_feature` et `audit_architecture_compliance`.
@@ -83,7 +83,7 @@ Pour éviter les hallucinations et permettre au Consultant de guider l'utilisate
 
 ## 🤖 4. Gestion des Agents Dédiés via le Protocole MCP
 
-AnkiForge permet désormais de gérer, d'explorer et d'invoquer des agents spécialisés directement depuis des clients MCP externes (Cursor, Claude Desktop) ou depuis le Consultant interne :
+AnkiDraft permet désormais de gérer, d'explorer et d'invoquer des agents spécialisés directement depuis des clients MCP externes (Cursor, Claude Desktop) ou depuis le Consultant interne :
 
 ### Outils de Gestion d'Agents
 - **`list_mcp_agents(include_all_scopes)`** : Retourne la liste complète des agents configurés avec leur type, modèle, description et nombre d'outils autorisés.

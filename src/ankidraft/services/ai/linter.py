@@ -1,4 +1,4 @@
-"""Moteur de Linter IA Wozniak, Diagnostic des Sources & Suivi Financier Jetons / FSRS pour AnkiForge.
+"""Moteur de Linter IA Wozniak, Diagnostic des Sources & Suivi Financier Jetons / FSRS pour AnkiDraft.
 
 Raccordement dynamique à la base de données Peewee ORM (NoteModel, DeckModel, NoteVersionModel).
 """

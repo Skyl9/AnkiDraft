@@ -1,4 +1,4 @@
-"""Moteur de Style Centralisé pour AnkiForge."""
+"""Moteur de Style Centralisé pour AnkiDraft."""
 
 from ankidraft.ui.style_engine.appearance import (
     AppearancePreference,

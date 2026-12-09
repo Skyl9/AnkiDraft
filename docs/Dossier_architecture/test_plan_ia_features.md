@@ -1,6 +1,6 @@
 # 🧪 Plan de Test IA - Fonctionnalités Générales (Hors Consultant)
 
-Ce document rassemble les scénarios de test manuel pour valider que tous les modules annexes d'AnkiForge utilisent l'IA correctement sans provoquer de crash.
+Ce document rassemble les scénarios de test manuel pour valider que tous les modules annexes d'AnkiDraft utilisent l'IA correctement sans provoquer de crash.
 
 ---
 

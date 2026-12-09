@@ -1,4 +1,4 @@
-"""Résolution des chemins de ressources et de données d'AnkiForge selon l'environnement d'exécution."""
+"""Résolution des chemins de ressources et de données d'AnkiDraft selon l'environnement d'exécution."""
 
 import logging
 import os

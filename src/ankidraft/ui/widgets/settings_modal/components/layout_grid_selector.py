@@ -1,6 +1,6 @@
 """Sélecteur visuel en grille de miniatures pour les dispositions d'interface (Layouts).
 
-Conforme aux tokens sémantiques AnkiForge et aux règles d'accessibilité WCAG.
+Conforme aux tokens sémantiques AnkiDraft et aux règles d'accessibilité WCAG.
 """
 
 import logging

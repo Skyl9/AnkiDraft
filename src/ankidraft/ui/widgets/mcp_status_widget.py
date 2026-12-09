@@ -1,4 +1,4 @@
-"""Bouton de navigation et supervision MCP pour la barre latérale (Sidebar) AnkiForge.
+"""Bouton de navigation et supervision MCP pour la barre latérale (Sidebar) AnkiDraft.
 
 Affiche en temps réel le statut d'écoute du démon MCP (actif, inactif, erreur, mutation)
 directement sous le bouton Paramètres de la barre latérale, en respectant la charte visuelle
