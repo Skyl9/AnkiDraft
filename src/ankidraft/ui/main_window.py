@@ -1,4 +1,4 @@
-"""Main Window & Navigation for AnkiForge."""
+"""Main Window & Navigation for AnkiDraft."""
 
 import contextlib
 import logging
@@ -7,8 +7,8 @@ import sys
 from collections.abc import Callable
 from typing import Any, ClassVar, cast
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QIcon
+from PySide6.QtCore import QMetaObject, QObject, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QGuiApplication, QIcon
 from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QMessageBox, QStackedWidget, QVBoxLayout, QWidget
 
 from ankidraft.services.ai.flexible_service import AIManager
@@ -264,9 +264,10 @@ class MainWindow(QMainWindow):
         event_bus.subscribe(OpenConsultantRequestedEvent, self._on_open_consultant_requested)
         event_bus.subscribe(OpenFeedbackRequestedEvent, self._on_open_feedback_requested)
         event_bus.subscribe(NotificationActivationRequestedEvent, self._on_notification_activation_requested)
+        self._app_state_connection: QMetaObject.Connection | None = None
         app = QApplication.instance()
-        if app is not None:
-            app.installEventFilter(self)
+        if isinstance(app, QGuiApplication):
+            self._app_state_connection = app.applicationStateChanged.connect(self._on_application_state_changed)
 
         # Configuration du serveur MCP et liaison avec le bouton de la sidebar
         self._wire_mcp_ui()
@@ -298,7 +299,7 @@ class MainWindow(QMainWindow):
         """Préchauffe silencieusement Chromium au démarrage pour éviter tout rechargement visuel lors de la première navigation vers un composant WebEngine."""
         import os
 
-        if os.environ.get("ANKIFORGE_MOCK_WEBENGINE") == "1":
+        if (os.environ.get("ANKIDRAFT_MOCK_WEBENGINE") or os.environ.get("ANKIFORGE_MOCK_WEBENGINE")) == "1":
             return
         try:
             from ankidraft.ui.widgets.safe_web_preview import SafeWebEngineView
@@ -941,13 +942,12 @@ class MainWindow(QMainWindow):
         if event.view_id:
             self._on_view_selected(event.view_id, event.data)
 
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+    def _on_application_state_changed(self, state: Qt.ApplicationState) -> None:
         """Efface le badge de notifications lorsque l'application repasse au premier plan."""
-        if event.type() == QEvent.Type.ApplicationActivate:
+        if state == Qt.ApplicationState.ApplicationActive:
             from ankidraft.services.system.notification_service import SystemNotificationService
 
             SystemNotificationService.get_instance().clear_unread_badge()
-        return super().eventFilter(watched, event)
 
     def _on_view_selected(self, view_id: str, data: dict | None = None) -> None:
         """Navigation: instancie la vue à la demande (Lazy Loading) et switch.
@@ -1604,6 +1604,11 @@ class MainWindow(QMainWindow):
 
         event_bus.unsubscribe(OpenConsultantRequestedEvent, self._on_open_consultant_requested)
         event_bus.unsubscribe(NotificationActivationRequestedEvent, self._on_notification_activation_requested)
+        conn = getattr(self, "_app_state_connection", None)
+        if conn is not None:
+            with contextlib.suppress(RuntimeError, TypeError):
+                QObject.disconnect(conn)
+            self._app_state_connection = None
         if getattr(self, "_mcp_startup_timer", None) is not None:
             self._mcp_startup_timer.stop()
         if getattr(self, "_intro_tour_timer", None) is not None:
@@ -1630,9 +1635,6 @@ class MainWindow(QMainWindow):
         clean_media = settings.value("storage/clean_media_on_exit", False, type=bool)
 
         if clean_media:
-            from PySide6.QtCore import Qt
-            from PySide6.QtWidgets import QApplication
-
             QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
             try:
                 execute_clean_shutdown(self.profile_name, clean_orphan_media=True)

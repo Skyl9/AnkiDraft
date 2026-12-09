@@ -285,3 +285,23 @@ def test_main_window_consultant_mcp_wiring_and_title(qtbot, mock_db):
         assert consultant_view.mcp_dashboard.current_status == "running"
         assert consultant_view.mcp_dashboard.port == 8999
         assert consultant_view.mcp_dashboard.token == "tok123"
+
+
+def test_main_window_clears_notification_badge_on_application_active(qtbot, mock_db):
+    """MainWindow efface le badge sur applicationStateChanged sans installer de filtre global QApplication."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QGuiApplication
+
+    with patch("ankidraft.ui.views.dashboard_view.StatsWorker.start"):
+        window = MainWindow(ai_manager=None)
+        qtbot.addWidget(window)
+
+        app = QGuiApplication.instance()
+        assert app is not None
+
+        with patch("ankidraft.services.system.notification_service.SystemNotificationService.clear_unread_badge") as mock_clear:
+            app.applicationStateChanged.emit(Qt.ApplicationState.ApplicationInactive)
+            mock_clear.assert_not_called()
+
+            app.applicationStateChanged.emit(Qt.ApplicationState.ApplicationActive)
+            mock_clear.assert_called_once()

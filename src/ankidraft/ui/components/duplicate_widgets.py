@@ -614,7 +614,7 @@ class DuplicateMergeInspector(QFrame):
         for field_name, field_val in content_dict.items():
             inject_btn_html = ""
             if btn_text:
-                url = f"ankiforge://inject/{source}/{urllib.parse.quote(str(field_name))}"
+                url = f"ankidraft://inject/{source}/{urllib.parse.quote(str(field_name))}"
                 inject_btn_html = f'<a href="{url}" class="inject-btn">{btn_text}</a>'
 
             val_str = str(field_val) if field_val is not None else ""
