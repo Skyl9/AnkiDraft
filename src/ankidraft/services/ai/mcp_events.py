@@ -190,25 +190,7 @@ def unregister_staged_bundle_listener(callback: Callable[[dict[str, Any]], None]
 
 
 def _notify_mcp_bundle_staged(data: dict[str, Any]) -> None:
-    """Notifie les écouteurs enregistrés et le bus d'événements lors du commit d'un Staged Bundle."""
-    from ankidraft.utils.event_bus import MCPBundleStagedEvent, event_bus
-
-    b_id = str(data.get("bundle_id", ""))
-    title = str(data.get("title", ""))
-    total_steps = int(data.get("total_steps", 0))
-
-    try:
-        event_bus.publish(
-            MCPBundleStagedEvent(
-                bundle_id=b_id,
-                title=title,
-                total_steps=total_steps,
-                details=data,
-            )
-        )
-    except Exception as e:
-        logger.debug("Erreur publication event_bus MCPBundleStagedEvent : %s", e)
-
+    """Notifie les écouteurs MCP lors du cycle de vie d'un Staged Bundle."""
     for listener in list(_staged_bundle_listeners):
         try:
             listener(data)

@@ -7,10 +7,13 @@ from typing import Any
 
 import pytest
 from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import QWidget
 
+from ankidraft.ui.views.consultant_view.widgets import mcp_dashboard_widget
 from ankidraft.ui.views.consultant_view.widgets.mcp_dashboard_widget import (
     MCPServerDashboardWidget,
 )
+from ankidraft.utils.event_bus import MCPPatchStagedEvent
 
 pytestmark = pytest.mark.ui
 
@@ -441,6 +444,31 @@ def test_mcp_dashboard_auto_selection_on_empty_queue(qtbot: Any) -> None:
 
     # Nettoyage
     StagedPatchModel.delete().execute()
+
+
+def test_mcp_dashboard_staged_toast_is_contextual_and_deduplicated(qtbot: Any, monkeypatch: Any) -> None:
+    calls: list[tuple[str, str]] = []
+    monkeypatch.setattr(mcp_dashboard_widget, "show_toast", lambda _parent, message, **kwargs: calls.append((message, kwargs["level"])))
+    parent = QWidget()
+    widget = MCPServerDashboardWidget(parent=parent)
+    qtbot.addWidget(parent)
+    parent.show()
+    widget.show()
+    widget.sub_tab_bar.setCurrentIndex(1)
+
+    widget.on_patch_staged({"patch_id": "patch-visible", "note_id": 1, "title": "Visible"})
+    assert calls == []
+
+    widget.hide()
+    widget.on_patch_staged({"patch_id": "patch-away", "note_id": 2, "title": "Ailleurs"})
+    widget._on_mcp_patch_staged_toast_only(MCPPatchStagedEvent(patch_id="patch-away", target_id=2, title="Ailleurs"))
+    assert len(calls) == 1
+    assert calls[0][1] == "info"
+
+    widget.show()
+    widget.sub_tab_bar.setCurrentIndex(0)
+    widget.on_patch_staged({"patch_id": "patch-other-tab", "title": "Autre onglet"})
+    assert len(calls) == 2
 
 
 def test_mcp_dashboard_full_contract_and_theme_propagation(qtbot: Any) -> None:

@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QLineEdit,
     QMessageBox,
     QSizePolicy,
@@ -72,11 +73,30 @@ class BundleHeaderItemWidget(QWidget):
     def __init__(self, bundle: StagedBundleModel, pending_count: int, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.bundle_id = bundle.bundle_id
+        self._layout = QVBoxLayout(self)
         self._setup_ui(bundle, pending_count)
+
+    def update_bundle(self, bundle: StagedBundleModel, pending_count: int) -> None:
+        """Actualise l'en-tête existant sans remplacer son layout racine."""
+        self._clear_layout(self._layout)
+        self._setup_ui(bundle, pending_count)
+
+    def _clear_layout(self, layout: QLayout) -> None:
+        while (item := layout.takeAt(0)) is not None:
+            child_layout = item.layout()
+            if child_layout is not None:
+                self._clear_layout(child_layout)
+                child_layout.setParent(None)
+                child_layout.deleteLater()
+            widget = item.widget()
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
 
     def _setup_ui(self, bundle: StagedBundleModel, pending_count: int) -> None:
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        layout = QVBoxLayout(self)
+        self._pending_count = pending_count
+        layout = self._layout
         layout.setContentsMargins(8, 6, 8, 6)
         layout.setSpacing(4)
 
@@ -519,6 +539,10 @@ class MCPGardeFouWidget(QWidget):
         if event.status == "aborted":
             self.reload_pending_patches()
             return
+        if self._current_status_filter == "aborted":
+            self._update_filter_chip_labels()
+            self.queue_updated.emit(self._pending_queue_count())
+            return
 
         # Récupérer le bundle depuis la BDD (nécessaire aussi pour mettre à jour un nœud existant)
         bundle = StagedBundleModel.get_or_none(StagedBundleModel.bundle_id == event.bundle_id)
@@ -534,9 +558,21 @@ class MCPGardeFouWidget(QWidget):
                 # Bundle déjà présent (ex: créé en building) -> mettre à jour l'en-tête et le statut
                 bundle_widget = self.patch_tree.itemWidget(item, 0)
                 if isinstance(bundle_widget, BundleHeaderItemWidget):
-                    bundle_widget._setup_ui(bundle, event.total_steps)
+                    bundle_widget.update_bundle(bundle, event.total_steps)
                     item.setSizeHint(0, bundle_widget.sizeHint())
+                for patch in self._patches:
+                    if patch.bundle_id == bundle.id:
+                        patch.bundle = bundle
+                bundle_patches = list(bundle.patches.where(StagedPatchModel.status.in_(["pending", "partial"])).order_by(StagedPatchModel.step_order.asc()))
+                for patch in bundle_patches:
+                    self._insert_bundle_patch(item, patch)
                 logger.debug(f"_on_mcp_bundle_staged: bundle mis à jour: {bundle_key}")
+                self._sync_action_states()
+                if self._current_patch is not None and self._current_patch.bundle_id == bundle.id:
+                    self._current_patch.bundle = bundle
+                    self._sync_detail_action_buttons(self._current_patch)
+                if self.patch_tree.currentItem() is None and self.patch_tree.count() > 0:
+                    self.patch_tree.setCurrentRow(0)
                 return
 
         bundle_item = QTreeWidgetItem()
@@ -550,22 +586,13 @@ class MCPGardeFouWidget(QWidget):
         # Charger et ajouter les étapes du bundle depuis la BDD
         bundle_patches = list(bundle.patches.where(StagedPatchModel.status == "pending").order_by(StagedPatchModel.step_order.asc()))
         for patch in bundle_patches:
-            if patch.patch_id in self._notified_patch_ids:
-                continue
-            self._notified_patch_ids.add(patch.patch_id)
-            self._patches.append(patch)
-            step_item = QTreeWidgetItem(bundle_item)
-            step_item.setData(0, Qt.ItemDataRole.UserRole, patch.patch_id)
-            step_widget = PatchListItemWidget(patch, is_step=True)
-            step_item.setSizeHint(0, step_widget.sizeHint())
-            self.patch_tree.setItemWidget(step_item, 0, step_widget)
-            self.patch_tree.register_selectable_item(step_item)
+            self._insert_bundle_patch(bundle_item, patch)
 
-        # Mise à jour des compteurs et badge
+        # Mise à jour des compteurs et actions
         total_count = len(self._patches)
-        self.badge_count.setText(str(total_count))
-        self.badge_count.set_variant("danger" if total_count else "neutral")
-        self.queue_updated.emit(total_count)
+        self._sync_action_states()
+        if self._current_patch is not None and self._current_patch.bundle_id == bundle.id:
+            self._sync_detail_action_buttons(self._current_patch)
 
         # Rafraîchir l'affichage de l'arbre pour garantir la mise à jour visuelle immédiate
         # Utiliser singleShot pour s'assurer que la mise à jour se fait après le traitement d'événements courant
@@ -584,10 +611,7 @@ class MCPGardeFouWidget(QWidget):
         """Retire immédiatement une proposition annulée de la liste en attente."""
         if not event.patch_id:
             return
-        if self._current_status_filter == "pending":
-            self.reload_pending_patches()
-        else:
-            self.reload_pending_patches()
+        self.reload_pending_patches()
 
     def _on_mcp_patch_staged(self, event: MCPPatchStagedEvent) -> None:
         """Insère incrémentalement un patch dans l'arborescence (standalone ou enfant d'un bundle)."""
@@ -596,14 +620,17 @@ class MCPGardeFouWidget(QWidget):
         if not event.patch_id or event.patch_id in self._notified_patch_ids:
             logger.debug(f"_on_mcp_patch_staged: skipping (duplicate or no id): {event.patch_id}")
             return
+        if self._current_status_filter == "aborted":
+            self._update_filter_chip_labels()
+            self.queue_updated.emit(self._pending_queue_count())
+            return
         self._notified_patch_ids.add(event.patch_id)
 
         # Vérifier si l'arbre était vide avant l'ajout
         was_empty = len(self._patches) == 0
 
-        # Récupérer le patch complet depuis la BDD
         patch = StagedPatchModel.get_or_none(StagedPatchModel.patch_id == event.patch_id)
-        if not patch:
+        if patch is None:
             return
 
         self._patches.append(patch)
@@ -626,6 +653,14 @@ class MCPGardeFouWidget(QWidget):
                 self.patch_tree.register_selectable_item(step_item)
                 # S'assurer que le parent est expandé
                 parent_item.setExpanded(True)
+                header_widget = self.patch_tree.itemWidget(parent_item, 0)
+                if isinstance(header_widget, BundleHeaderItemWidget):
+                    bundle_patch_count = 0
+                    for item_patch in self._patches:
+                        if item_patch.bundle_id == patch.bundle_id:
+                            bundle_patch_count += 1
+                    header_widget.update_bundle(patch.bundle, bundle_patch_count)
+                    parent_item.setSizeHint(0, header_widget.sizeHint())
             else:
                 # Bundle parent pas encore créé (événements hors ordre) -> ajouter en standalone temporaire
                 self._add_standalone_patch(patch)
@@ -633,11 +668,9 @@ class MCPGardeFouWidget(QWidget):
             # Patch standalone
             self._add_standalone_patch(patch)
 
-        # Mise à jour des compteurs et badge
+        # Mise à jour des compteurs et actions
         total_count = len(self._patches)
-        self.badge_count.setText(str(total_count))
-        self.badge_count.set_variant("danger" if total_count else "neutral")
-        self.queue_updated.emit(total_count)
+        self._sync_action_states()
 
         # Rafraîchir l'affichage de l'arbre pour garantir la mise à jour visuelle immédiate
         # Utiliser singleShot pour s'assurer que la mise à jour se fait après le traitement d'événements courant
@@ -661,6 +694,112 @@ class MCPGardeFouWidget(QWidget):
         self.patch_tree.addTopLevelItem(item)
         self.patch_tree.setItemWidget(item, 0, item_widget)
         self.patch_tree.register_selectable_item(item)
+
+    def _insert_bundle_patch(self, bundle_item: QTreeWidgetItem, patch: StagedPatchModel) -> None:
+        cached_patch = next((candidate for candidate in self._patches if candidate.patch_id == patch.patch_id), None)
+        patch_to_show = cached_patch or patch
+        patch_to_show.bundle = patch.bundle
+        for child_index in range(bundle_item.childCount()):
+            child_item = bundle_item.child(child_index)
+            if child_item is not None and child_item.data(0, Qt.ItemDataRole.UserRole) == patch.patch_id:
+                return
+        if cached_patch is None:
+            self._patches.append(patch_to_show)
+        self._notified_patch_ids.add(patch.patch_id)
+
+        was_selected = False
+        was_blocked = self.patch_tree.blockSignals(True)
+        try:
+            for index in range(self.patch_tree.topLevelItemCount()):
+                existing_item = self.patch_tree.topLevelItem(index)
+                if existing_item is None or existing_item.data(0, Qt.ItemDataRole.UserRole) != patch.patch_id:
+                    continue
+                was_selected = self.patch_tree.currentItem() is existing_item
+                old_widget = self.patch_tree.itemWidget(existing_item, 0)
+                removed_item = self.patch_tree.takeTopLevelItem(index)
+                if removed_item is not None:
+                    self.patch_tree._selectable_items.remove(removed_item)
+                    if old_widget is not None:
+                        old_widget.setParent(None)
+                        old_widget.deleteLater()
+                break
+
+            step_item = QTreeWidgetItem(bundle_item)
+            step_item.setData(0, Qt.ItemDataRole.UserRole, patch.patch_id)
+            step_widget = PatchListItemWidget(patch_to_show, is_step=True)
+            step_item.setSizeHint(0, step_widget.sizeHint())
+            self.patch_tree.setItemWidget(step_item, 0, step_widget)
+            self.patch_tree.register_selectable_item(step_item)
+            if was_selected:
+                self.patch_tree.setCurrentItem(step_item)
+        finally:
+            self.patch_tree.blockSignals(was_blocked)
+
+    def _pending_queue_count(self) -> int:
+        return StagedPatchModel.select().where(StagedPatchModel.status.in_(["pending", "partial"])).count()
+
+    def _sync_action_states(self) -> None:
+        """Synchronise les compteurs et actions de lot avec le filtre courant."""
+        total_count = len(self._patches)
+        self.badge_count.setText(str(total_count))
+        self.badge_count.set_variant("accent" if total_count else "neutral")
+        self._update_filter_chip_labels()
+
+        is_aborted_filter = self._current_status_filter == "aborted"
+        self.pending_batch_widget.setVisible(not is_aborted_filter)
+        self.aborted_batch_widget.setVisible(is_aborted_filter)
+        if is_aborted_filter:
+            self.btn_restore_all.setEnabled(total_count > 0)
+            self.btn_clear_aborted.setEnabled(total_count > 0)
+            if total_count:
+                self.btn_restore_all.setToolTip(tr("Rétablir l'ensemble des %1 proposition(s) annulée(s) en attente.", total_count))
+                self.btn_clear_aborted.setToolTip(tr("Supprimer définitivement l'ensemble des %1 proposition(s) annulée(s).", total_count))
+            else:
+                self.btn_restore_all.setToolTip(tr("Aucune proposition annulée à traiter."))
+                self.btn_clear_aborted.setToolTip(tr("Aucune proposition annulée à traiter."))
+        else:
+            any_building = any(p.bundle and p.bundle.status == "building" for p in self._patches)
+            self.btn_apply_all.setEnabled(total_count > 0 and not any_building)
+            self.btn_reject_all.setEnabled(total_count > 0)
+            if total_count and any_building:
+                self.btn_apply_all.setToolTip(tr("En attente de finalisation par l'agent IA (commit_staged_bundle)"))
+            elif total_count:
+                self.btn_apply_all.setToolTip(tr("Valider l'ensemble des %1 proposition(s) en attente.", total_count))
+            else:
+                self.btn_apply_all.setToolTip(tr("Aucune proposition en attente à traiter."))
+            self.btn_reject_all.setToolTip(tr("Rejeter l'ensemble des %1 proposition(s) en attente.", total_count) if total_count else tr("Aucune proposition en attente à traiter."))
+
+        self.queue_updated.emit(self._pending_queue_count())
+
+    def _sync_detail_action_buttons(self, patch: StagedPatchModel) -> None:
+        """Actualise les métadonnées et commandes sans réinjecter le patch dans sa vue."""
+        if patch.bundle:
+            self.lbl_detail_meta.setText(tr("Lot : « %1 » • Étape %2 sur %3 • Réf. %4", patch.bundle.title or tr("Sans titre"), patch.step_order, patch.bundle.total_steps, patch.patch_id[:8]))
+        else:
+            meta = tr("Réf. %1 • Type : %2", patch.patch_id[:8], patch.patch_type.upper())
+            if patch.target_id:
+                meta += tr(" • Note ciblée #%1", patch.target_id)
+            self.lbl_detail_meta.setText(meta)
+
+        is_aborted = patch.status == "aborted"
+        is_building = bool(patch.bundle and patch.bundle.status == "building")
+        self.btn_apply.setEnabled(not is_aborted and not is_building)
+        self.btn_reject.setEnabled(not is_aborted and not is_building)
+        self.btn_apply.setVisible(not is_aborted)
+        self.btn_reject.setVisible(not is_aborted)
+        self.btn_apply_bundle_all.setVisible(bool(patch.bundle and not is_aborted and not is_building))
+        self.btn_delete_aborted.setVisible(is_aborted)
+        self.btn_restore_patch.setVisible(is_aborted)
+        self.abort_banner.setVisible(is_aborted)
+        self.badge_abort_status.setVisible(is_aborted)
+        if is_building:
+            waiting_tip = tr("En attente de finalisation par l'agent IA (commit_staged_bundle)")
+            self.btn_apply.setToolTip(waiting_tip)
+            self.btn_reject.setToolTip(waiting_tip)
+        elif patch.bundle:
+            self.btn_apply.setToolTip(tr("Valider cette étape (Ctrl+Entrée)"))
+            self.btn_reject.setToolTip(tr("Interrompre et rejeter la suite du bloc (Suppr)"))
+            self.btn_apply_bundle_all.setToolTip(tr("Valider toutes les étapes du lot en une seule transaction"))
 
     def _setup_ui(self) -> None:
         main_layout = QHBoxLayout(self)
@@ -1381,7 +1520,7 @@ class MCPGardeFouWidget(QWidget):
                 target_row = max(0, min(prev_row, total_count - 1)) if prev_row >= 0 else 0
                 self.patch_tree.setCurrentRow(target_row)
 
-        self.queue_updated.emit(total_count)
+        self._sync_action_states()
 
     def _update_filter_chip_labels(self) -> None:
         """Met à jour les libellés des puces de filtrage avec les compteurs correspondants."""
@@ -1570,6 +1709,7 @@ class MCPGardeFouWidget(QWidget):
             self.diff_viewer.set_patch(patch)
 
         self._initial_modified_content = deepcopy(self._get_current_modified_content())
+        self._sync_detail_action_buttons(patch)
 
     def _get_current_modified_content(self) -> Any:
         """Extrait le contenu retouché de la vue polymorphe active."""

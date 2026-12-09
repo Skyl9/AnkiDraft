@@ -649,7 +649,8 @@ def test_begin_bundle_emits_building_event(sample_data):
     event_bus.subscribe(MCPBundleStagedEvent, on_event)
     try:
         bundle_id = StagedPatchRegistry.begin_bundle(title="Bundle Événement", explanation="Exp")
-        assert any(e.bundle_id == bundle_id and e.status == "building" and e.total_steps == 0 for e in captured), captured
+        matching_events = [e for e in captured if e.bundle_id == bundle_id]
+        assert [(e.status, e.total_steps) for e in matching_events] == [("building", 0)]
     finally:
         event_bus.unsubscribe(MCPBundleStagedEvent, on_event)
         StagedPatchRegistry.abort_bundle(bundle_id)
@@ -679,10 +680,19 @@ def test_commit_bundle_transitions_to_pending(sample_data):
         diff_payload={"title": "Étape 1", "original": {}, "modified": {}},
         bundle_id=bundle_id,
     )
+    captured: list[MCPBundleStagedEvent] = []
+
+    def on_event(event: MCPBundleStagedEvent) -> None:
+        if event.bundle_id == bundle_id:
+            captured.append(event)
+
+    event_bus.subscribe(MCPBundleStagedEvent, on_event)
     res = StagedPatchRegistry.commit_bundle(bundle_id)
+    event_bus.unsubscribe(MCPBundleStagedEvent, on_event)
     assert res["status"] == "staged"
     bundle = StagedBundleModel.get_or_none(StagedBundleModel.bundle_id == bundle_id)
     assert bundle.status == "pending"
+    assert [event.status for event in captured] == ["pending"]
 
 
 def test_abort_bundle_transitions_to_aborted(sample_data):

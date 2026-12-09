@@ -31,7 +31,7 @@ from ankidraft.ui.views.consultant_view.widgets.mcp_garde_fou_widget import (
     PatchListItemWidget,
 )
 from ankidraft.utils.environment import get_app_qsettings
-from ankidraft.utils.event_bus import MCPPatchStagedEvent, event_bus
+from ankidraft.utils.event_bus import MCPBundleStagedEvent, MCPPatchStagedEvent, event_bus
 
 pytestmark = [pytest.mark.ui]
 
@@ -1912,8 +1912,6 @@ def test_mcp_garde_fou_commit_transitions_pending_buttons_enabled(qtbot) -> None
         # Commit: bascule en pending
         StagedPatchRegistry.commit_bundle(bundle_id)
         qtbot.wait(50)
-        widget.reload_pending_patches()
-
         # Le badge 'En préparation' a disparu
         bundle_item = widget.patch_tree.topLevelItem(0)
         bundle_widget = widget.patch_tree.itemWidget(bundle_item, 0)
@@ -1926,10 +1924,116 @@ def test_mcp_garde_fou_commit_transitions_pending_buttons_enabled(qtbot) -> None
         widget.select_patch_by_id(patch.patch_id)
         assert widget.btn_apply.isEnabled() is True
         assert widget.btn_apply_all.isEnabled() is True
+        assert widget.btn_apply_bundle_all.isVisibleTo(widget)
+        assert widget.btn_apply.toolTip() == "Valider cette étape (Ctrl+Entrée)"
+        assert widget.count() == 1
+        assert bundle_item.childCount() == 1
     finally:
         bundle = StagedBundleModel.get_or_none(StagedBundleModel.bundle_id == bundle_id)
         if bundle and bundle.status == "aborted":
             StagedPatchRegistry.abort_bundle(bundle_id)
+
+
+def test_mcp_garde_fou_bundle_commit_updates_actions_without_losing_edit(qtbot) -> None:
+    widget = MCPGardeFouWidget()
+    qtbot.addWidget(widget)
+    widget.show()
+    widget.reload_pending_patches()
+
+    bundle_id = StagedPatchRegistry.begin_bundle("Transition réactive", "Test")
+    try:
+        patch = StagedPatchRegistry.create_patch(
+            patch_type="card",
+            diff_payload={"title": "Étape", "original": {"Front": "Q"}, "modified": {"Front": "Q2"}},
+            bundle_id=bundle_id,
+        )
+        assert widget.current_patch_id == patch.patch_id
+        assert not widget.btn_apply.isEnabled()
+        widget.diff_viewer.get_field_rows()["Front"].mod_editor.setPlainText("édition locale")
+
+        StagedPatchRegistry.commit_bundle(bundle_id)
+        qtbot.wait(50)
+
+        assert widget.btn_apply.isEnabled()
+        assert widget.btn_reject.isEnabled()
+        assert widget.btn_apply_all.isEnabled()
+        assert widget.btn_apply_bundle_all.isVisibleTo(widget)
+        assert widget.diff_viewer.get_modified_content()["Front"] == "édition locale"
+        assert "En préparation" not in " ".join(badge.text() for badge in widget.patch_tree.itemWidget(widget.patch_tree.topLevelItem(0), 0).findChildren(Badge))
+    finally:
+        StagedPatchRegistry.abort_bundle(bundle_id)
+
+
+def test_mcp_garde_fou_staged_patch_syncs_empty_queue_and_aborted_filter(qtbot) -> None:
+    StagedPatchModel.delete().execute()
+    StagedBundleModel.delete().execute()
+    widget = MCPGardeFouWidget()
+    qtbot.addWidget(widget)
+    widget.show()
+    widget.reload_pending_patches()
+
+    patch = StagedPatchRegistry.create_patch(
+        patch_type="card",
+        diff_payload={"title": "Première proposition", "original": {"Front": "Q"}, "modified": {"Front": "Q2"}},
+    )
+    assert widget.current_patch_id == patch.patch_id
+    assert widget.detail_stack.currentIndex() == 1
+    assert widget.btn_apply.isEnabled()
+    assert widget.btn_reject.isEnabled()
+    assert widget.btn_apply_all.isEnabled()
+    assert "Attente (1)" in widget.chip_pending.text()
+
+    widget._current_status_filter = "aborted"
+    widget.reload_pending_patches()
+    queued: list[int] = []
+    widget.queue_updated.connect(queued.append)
+    second = StagedPatchRegistry.create_patch(
+        patch_type="card",
+        diff_payload={"title": "À garder hors filtre", "original": {"Front": "A"}, "modified": {"Front": "B"}},
+    )
+    assert widget.count() == 0
+    assert "Attente (2)" in widget.chip_pending.text()
+    assert queued[-1] == 2
+    assert second.patch_id not in widget._notified_patch_ids
+    bundle_id = StagedPatchRegistry.begin_bundle("À ignorer dans Annulés", "Test")
+    try:
+        assert widget.count() == 0
+        assert queued[-1] == 2
+    finally:
+        StagedPatchRegistry.abort_bundle(bundle_id)
+
+
+def test_mcp_garde_fou_reparents_patch_received_before_bundle_event(qtbot) -> None:
+    widget = MCPGardeFouWidget()
+    qtbot.addWidget(widget)
+    widget.show()
+    widget.reload_pending_patches()
+
+    bundle = StagedBundleModel.create(bundle_id="bundle_out_of_order", title="Lot tardif", total_steps=1, status="pending")
+    patch = StagedPatchModel.create(
+        patch_id="patch_out_of_order",
+        bundle=bundle,
+        step_order=1,
+        patch_type="card",
+        target_id=0,
+        diff_payload=json.dumps({"title": "Étape hors ordre", "original": {"Front": "Q"}, "modified": {"Front": "Q2"}}),
+        status="pending",
+    )
+    event_bus.publish(MCPPatchStagedEvent(patch_id=patch.patch_id, patch_type="card"))
+    assert widget.patch_tree.topLevelItemCount() == 1
+    assert widget.patch_tree.topLevelItem(0).data(0, Qt.ItemDataRole.UserRole) == patch.patch_id
+    widget.diff_viewer.get_field_rows()["Front"].mod_editor.setPlainText("édition locale")
+
+    event_bus.publish(MCPBundleStagedEvent(bundle_id=bundle.bundle_id, title=bundle.title, total_steps=1))
+
+    assert widget.patch_tree.topLevelItemCount() == 1
+    bundle_item = widget.patch_tree.topLevelItem(0)
+    assert bundle_item.data(0, Qt.ItemDataRole.UserRole) == f"bundle:{bundle.bundle_id}"
+    assert bundle_item.childCount() == 1
+    assert bundle_item.child(0).data(0, Qt.ItemDataRole.UserRole) == patch.patch_id
+    assert widget.count() == 1
+    assert widget.current_patch_id == patch.patch_id
+    assert widget.diff_viewer.get_modified_content()["Front"] == "édition locale"
 
 
 def test_mcp_garde_fou_reload_inclut_bundles_building(qtbot) -> None:

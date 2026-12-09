@@ -204,6 +204,7 @@ class MCPServerDashboardWidget(QWidget):
         self._port = initial_port
         self._host = "127.0.0.1"
         self._token = initial_token
+        self._toasted_patch_ids: set[str] = set()
 
         if self._token is None:
             self._load_token_from_disk()
@@ -223,12 +224,19 @@ class MCPServerDashboardWidget(QWidget):
         Ne montre le toast que si l'utilisateur n'est PAS sur l'onglet Garde-Fou,
         car il peut déjà voir la nouvelle proposition dans la liste.
         """
-        # Ne pas afficher de toast si l'utilisateur est déjà sur l'onglet Garde-Fou (index 1)
-        if self.stacked_widget.currentIndex() == 1:
-            return
-
-        note_id = event.target_id
         title = event.title or str(event.details.get("title", ""))
+        self._maybe_show_staged_toast(event.patch_id, event.target_id, title)
+
+    def _is_garde_fou_actively_displayed(self) -> bool:
+        return self.stacked_widget.currentIndex() == 1 and (self.isVisible() or not self.window().isVisible())
+
+    def _maybe_show_staged_toast(self, patch_id: str, note_id: Any, title: str) -> None:
+        if self._is_garde_fou_actively_displayed():
+            return
+        if patch_id and patch_id in self._toasted_patch_ids:
+            return
+        if patch_id:
+            self._toasted_patch_ids.add(patch_id)
         if note_id:
             msg = tr("Nouvelle proposition de refactorisation reçue (#%1)", note_id)
         elif title:
@@ -508,15 +516,10 @@ class MCPServerDashboardWidget(QWidget):
         Le rafraîchissement incrémental de la liste est géré directement par MCPGardeFouWidget
         via son abonnement au bus d'événements (MCPPatchStagedEvent / MCPBundleStagedEvent).
         """
+        patch_id = data.get("patch_id")
         note_id = data.get("note_id")
-        title = data.get("title")
-        if note_id:
-            msg = tr("Nouvelle proposition de refactorisation reçue (#%1)", note_id)
-        elif title:
-            msg = tr("Nouvelle proposition reçue (%1)", title)
-        else:
-            msg = self.tr("Nouvelle proposition de refactorisation reçue")
-        show_toast(self, msg, level="info")
+        title = str(data.get("title") or "")
+        self._maybe_show_staged_toast(str(patch_id or ""), note_id, title)
 
     def set_status(
         self,
