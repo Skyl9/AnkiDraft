@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Moteur de Mutation Testing AST Natif pour AnkiForge.
+"""Moteur de Mutation Testing AST Natif pour AnkiDraft.
 
 Analyse la robustesse des assertions de tests en injectant des mutations
 syntaxiques (inversions de comparaisons, altérations de constantes et
@@ -132,7 +132,7 @@ def run_test_against_mutation(test_file: str) -> bool:
     root_dir = Path(__file__).resolve().parent.parent
     env["PYTHONPATH"] = str(root_dir / "src")
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    env["ANKIFORGE_MOCK_WEBENGINE"] = "1"
+    env["ANKIDRAFT_MOCK_WEBENGINE"] = "1"
 
     res = subprocess.run(
         [

@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-os.environ["ANKIFORGE_ENV"] = "testing"
+os.environ["ANKIDRAFT_ENV"] = "testing"
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QPageSize, QPainter, QPdfWriter

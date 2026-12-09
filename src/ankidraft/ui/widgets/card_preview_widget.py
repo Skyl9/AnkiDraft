@@ -135,7 +135,7 @@ class CardPreviewWidget(QWidget):
         import os
 
         # En environnement de test automatisé headless, QTextBrowser évite le coût CPU d'un Chromium complet
-        if os.environ.get("ANKIFORGE_MOCK_WEBENGINE") == "1":
+        if (os.environ.get("ANKIDRAFT_MOCK_WEBENGINE") or os.environ.get("ANKIFORGE_MOCK_WEBENGINE")) == "1":
             from PySide6.QtWidgets import QTextBrowser
 
             mock_browser = QTextBrowser(self.flashcard_frame)

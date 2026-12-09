@@ -83,7 +83,7 @@ def test_safe_web_engine_page_dialog_interception(qtbot: Any) -> None:
 
 @LINUX_QTWEBENGINE_UNSTABLE
 @pytest.mark.skipif(
-    os.environ.get("ANKIFORGE_RUN_WEBENGINE_TESTS") != "1",
+    (os.environ.get("ANKIDRAFT_RUN_WEBENGINE_TESTS") or os.environ.get("ANKIFORGE_RUN_WEBENGINE_TESTS")) != "1",
     reason="Le démarrage du moteur Chromium nécessite une autorisation IPC native.",
 )
 def test_safe_web_engine_view_uses_safe_page(qtbot: Any) -> None:

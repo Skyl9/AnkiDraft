@@ -1,4 +1,4 @@
-"""Extraction et structuration de contenu YouTube pour AnkiForge."""
+"""Extraction et structuration de contenu YouTube pour AnkiDraft."""
 
 import json
 import logging
@@ -74,7 +74,7 @@ class YouTubeParser:
         import os
         import sys
 
-        if "pytest" in sys.modules or os.environ.get("ANKIFORGE_ENV") == "testing":
+        if "pytest" in sys.modules or (os.environ.get("ANKIDRAFT_ENV") or os.environ.get("ANKIFORGE_ENV")) == "testing":
             return {}
 
         try:

@@ -1,4 +1,4 @@
-"""Notifications de bureau natives et alertes de premier plan pour AnkiForge."""
+"""Notifications de bureau natives et alertes de premier plan pour AnkiDraft."""
 
 from __future__ import annotations
 
@@ -396,7 +396,7 @@ class SystemNotificationService:
         """Détecte les tests et l'exécution Qt sans interface réelle."""
         return bool(
             get_current_environment() == AppEnvironment.TESTING
-            or os.environ.get("ANKIFORGE_ENV") == "testing"
+            or (os.environ.get("ANKIDRAFT_ENV") or os.environ.get("ANKIFORGE_ENV")) == "testing"
             or os.environ.get("QT_QPA_PLATFORM") == "offscreen"
             or "PYTEST_CURRENT_TEST" in os.environ
         )

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Générateur de métadonnées de version figées (_version.py) pour le build et la CI/CD AnkiForge."""
+"""Générateur de métadonnées de version figées (_version.py) pour le build et la CI/CD AnkiDraft."""
 
 from __future__ import annotations
 

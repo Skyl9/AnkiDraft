@@ -121,8 +121,8 @@ def environment_fingerprint(environment: Mapping[str, str] | None = None) -> str
         "QTWEBENGINE_CHROMIUM_FLAGS",
         "--no-sandbox --disable-gpu --disable-software-rasterizer --offscreen --disable-dev-shm-usage",
     )
-    effective_environment.setdefault("ANKIFORGE_MOCK_WEBENGINE", "1")
-    effective_environment.setdefault("ANKIFORGE_ENV", "testing")
+    effective_environment.setdefault("ANKIDRAFT_MOCK_WEBENGINE", "1")
+    effective_environment.setdefault("ANKIDRAFT_ENV", "testing")
 
     packages: list[tuple[str, str]] = []
     for distribution in metadata.distributions():

@@ -1406,7 +1406,7 @@ def test_copy_document_from_profile_missing_source_db_returns_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Retourne None sans erreur lorsque la base du profil source n'existe pas."""
-    monkeypatch.setenv("ANKIFORGE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ANKIDRAFT_DATA_DIR", str(tmp_path))
 
     result = CoverageAlignmentService.copy_document_from_profile("profil_absent", "profil_cible", 1)
 
@@ -1418,7 +1418,7 @@ def test_copy_document_from_profile_missing_document_returns_none(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Retourne None lorsque l'identifiant du document est absent dans le profil source."""
-    monkeypatch.setenv("ANKIFORGE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ANKIDRAFT_DATA_DIR", str(tmp_path))
     src_dir = tmp_path / "profiles" / "src_vide"
     src_dir.mkdir(parents=True, exist_ok=True)
     con = _init_source_profile_db(src_dir / "ankidraft.db")
@@ -1434,7 +1434,7 @@ def test_copy_document_from_profile_closes_sqlite_connection_on_query_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Garantit la fermeture de la connexion sqlite3 source même en cas d'exception SQL."""
-    monkeypatch.setenv("ANKIFORGE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ANKIDRAFT_DATA_DIR", str(tmp_path))
     src_dir = tmp_path / "profiles" / "src_corrompu"
     src_dir.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(src_dir / "ankidraft.db")
@@ -1474,7 +1474,7 @@ def test_copy_document_from_profile_copies_document_chunks_and_original_media(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Copie document, média original physique et fragments ordonnés vers le profil cible."""
-    monkeypatch.setenv("ANKIFORGE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ANKIDRAFT_DATA_DIR", str(tmp_path))
     src_dir = tmp_path / "profiles" / "src_pdf"
     (src_dir / "media").mkdir(parents=True, exist_ok=True)
     (src_dir / "media" / "orig_abc.pdf").write_bytes(b"%PDF-1.4-bytes")
@@ -1521,7 +1521,7 @@ def test_copy_document_from_profile_album_copies_pages_and_reuses_existing_media
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Copie un album complet avec ses planches, réutilise les MediaModel existants et tolère un fichier manquant."""
-    monkeypatch.setenv("ANKIFORGE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ANKIDRAFT_DATA_DIR", str(tmp_path))
     src_dir = tmp_path / "profiles" / "src_album"
     (src_dir / "media").mkdir(parents=True, exist_ok=True)
     (src_dir / "media" / "page1.png").write_bytes(b"PNG1")
@@ -1581,7 +1581,7 @@ def test_copy_document_from_profile_missing_physical_media_and_existing_dst_pres
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Tolère un fichier média absent sur disque et n'écrase pas un média déjà présent en cible."""
-    monkeypatch.setenv("ANKIFORGE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ANKIDRAFT_DATA_DIR", str(tmp_path))
     src_dir = tmp_path / "profiles" / "src_edge"
     dst_dir = tmp_path / "profiles" / "dst_edge"
     (src_dir / "media").mkdir(parents=True, exist_ok=True)

@@ -17,12 +17,12 @@ from ankidraft.utils.environment import AppEnvironment, get_current_environment
 def is_dev_mode() -> bool:
     """Indique si l'application tourne en mode développeur.
 
-    Le mode développeur est activé via ``--dev`` ou ``ANKIFORGE_ENV=development``.
+    Le mode développeur est activé via ``--dev`` ou ``ANKIDRAFT_ENV=development`` (ou ``ANKIFORGE_ENV``).
     """
     try:
         return get_current_environment() == AppEnvironment.DEVELOPMENT
     except Exception:
-        env_var = os.environ.get("ANKIFORGE_ENV", "").strip().lower()
+        env_var = (os.environ.get("ANKIDRAFT_ENV") or os.environ.get("ANKIFORGE_ENV") or "").strip().lower()
         return env_var in ("dev", "development")
 
 

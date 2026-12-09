@@ -77,7 +77,7 @@ def generate_dmg_backgrounds(output_dir: Path) -> tuple[Path, Path]:
     right_center = (960, 410)
     pedestal_radius = 110
 
-    # Socle discret sous AnkiForge (gauche)
+    # Socle discret sous AnkiDraft (gauche)
     draw.ellipse(
         [
             (left_center[0] - pedestal_radius, left_center[1] - pedestal_radius),

@@ -138,7 +138,7 @@ class ABTestsView(QWidget):
         self._setup_shortcuts()
         self._connect_signals()
         self.refresh_data()
-        if os.environ.get("ANKIFORGE_ENV") == "testing":
+        if (os.environ.get("ANKIDRAFT_ENV") or os.environ.get("ANKIFORGE_ENV")) == "testing":
             self._insert_mock_initial_data()
 
         self._elapsed_timer = QTimer(self)

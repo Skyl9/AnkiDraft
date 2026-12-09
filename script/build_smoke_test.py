@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Script de Smoke Test de Compilation Binaire pour AnkiForge.
+"""Script de Smoke Test de Compilation Binaire pour AnkiDraft.
 
 Construit un bundle exécutable avec PyInstaller et vérifie son bon
 démarrage en environnement headless (validation des bindings Qt, C et

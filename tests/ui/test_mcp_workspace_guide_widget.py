@@ -63,12 +63,12 @@ def test_qsettings_persistence_across_instances(qtbot, ws_path: Path, service: W
 
 
 def test_qsettings_fallback_path(qtbot, service: WorkspaceSyncService) -> None:
-    """Sans chemin mémorisé (ou si le chemin mémorisé est la racine home), repli sur ~/ankiforge_agentique."""
+    """Sans chemin mémorisé (ou si le chemin mémorisé est la racine home), repli sur ~/ankidraft_agentique."""
     widget = MCPWorkspaceGuideWidget(service=service)
     qtbot.addWidget(widget)
     widget._settings.remove("mcp/last_agent_workspace_path")
     widget._restore_workspace_path()
-    expected = str(Path.home() / "ankiforge_agentique")
+    expected = str(Path.home() / "ankidraft_agentique")
     assert widget.edit_workspace_path.text() == expected
 
 

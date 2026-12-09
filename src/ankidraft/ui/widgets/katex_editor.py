@@ -317,7 +317,7 @@ class KaTeXEditor(QWidget):
 
         # Preview
         self.preview: SafeWebEngineView | _MockKaTeXPreview
-        if os.environ.get("ANKIFORGE_MOCK_WEBENGINE") == "1":
+        if (os.environ.get("ANKIDRAFT_MOCK_WEBENGINE") or os.environ.get("ANKIFORGE_MOCK_WEBENGINE")) == "1":
             self.preview = _MockKaTeXPreview()
         else:
             self.preview = SafeWebEngineView()

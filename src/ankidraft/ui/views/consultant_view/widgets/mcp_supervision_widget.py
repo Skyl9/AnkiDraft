@@ -489,7 +489,7 @@ class MCPSupervisionWidget(QWidget):
         self.btn_copy_env_export = SecondaryButton(self.tr("Export Shell (ENV)"))
         self.btn_copy_env_export.setIcon(load_phosphor_icon("ph.terminal", color=DesignTokens.TEXT_PRIMARY))
         self.btn_copy_env_export.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_copy_env_export.setToolTip(self.tr("Copier la variable d'environnement shell 'export ANKIFORGE_MCP_TOKEN=...'"))
+        self.btn_copy_env_export.setToolTip(self.tr("Copier la variable d'environnement shell 'export ANKIDRAFT_MCP_TOKEN=...'"))
         apply_compact_style(self.btn_copy_env_export, height=28)
         self.btn_copy_env_export.clicked.connect(self.copy_env_export)
         row_quick_exports.addWidget(self.btn_copy_env_export)
@@ -843,12 +843,12 @@ class MCPSupervisionWidget(QWidget):
         if not self._token:
             self._load_token_from_disk()
         token = self._token or "VOTRE_JETON_BEARER"
-        export_cmd = f"export ANKIFORGE_MCP_TOKEN={token}"
+        export_cmd = f"export ANKIDRAFT_MCP_TOKEN={token}"
         clipboard = QGuiApplication.clipboard()
         if clipboard is not None:
             clipboard.setText(export_cmd)
             self._flash_button(self.btn_copy_env_export, self.tr("Export Shell (ENV)"), "ph.terminal")
-            show_toast(self, self.tr("Commande export ANKIFORGE_MCP_TOKEN copiée."))
+            show_toast(self, self.tr("Commande export ANKIDRAFT_MCP_TOKEN copiée."))
 
     def copy_authenticated_url(self) -> None:
         if not self._token:

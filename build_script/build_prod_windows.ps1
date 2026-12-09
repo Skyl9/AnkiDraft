@@ -56,4 +56,4 @@ if (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe") {
 }
 
 Write-Host "[SUCCESS] Compilation Windows terminee avec succes !"
-Write-Host "[INFO] Dossier de distribution : dist_prod/AnkiForge.dist"
+Write-Host "[INFO] Dossier de distribution : dist_prod/AnkiDraft.dist"

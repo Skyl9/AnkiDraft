@@ -20,4 +20,4 @@ fi
 uv run python script/build_standalone.py "${BUILD_ARGS[@]}" "$@"
 
 echo "[SUCCESS] Compilation Linux terminee avec succes !"
-echo "[INFO] Dossier de distribution : dist_prod/AnkiForge.dist"
+echo "[INFO] Dossier de distribution : dist_prod/AnkiDraft.dist"

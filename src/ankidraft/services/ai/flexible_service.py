@@ -107,8 +107,8 @@ def _openrouter_model_meta(base_url: str, model_name: str) -> _OpenRouterModelIn
     Returns:
         Infos de capacité, ou None si indisponible (réseau, JSON inattendu, environnement de test).
     """
-    # Jamais de requête réseau pendant les tests (ANKIFORGE_ENV=testing, défini par conftest).
-    if os.environ.get("ANKIFORGE_ENV") == "testing":
+    # Jamais de requête réseau pendant les tests (ANKIDRAFT_ENV=testing, défini par conftest).
+    if (os.environ.get("ANKIDRAFT_ENV") or os.environ.get("ANKIFORGE_ENV")) == "testing":
         return None
     key = f"{base_url.rstrip('/')}|{model_name.lower()}"
     now = time.monotonic()

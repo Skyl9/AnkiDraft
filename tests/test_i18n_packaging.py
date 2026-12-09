@@ -35,10 +35,10 @@ from ankidraft.utils import i18n  # noqa: E402 — idem
 @pytest.fixture
 def frozen_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Reproduit un bundle Nuitka : exécutable dans ``Contents/MacOS``, données dans ``Contents/Resources``."""
-    dist_dir = tmp_path / "AnkiForge.app"
+    dist_dir = tmp_path / "AnkiDraft.app"
     macos_dir = dist_dir / "Contents" / "MacOS"
     macos_dir.mkdir(parents=True)
-    executable = macos_dir / "AnkiForge"
+    executable = macos_dir / "AnkiDraft"
     executable.touch()
 
     monkeypatch.setattr(sys, "frozen", True, raising=False)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Calculateur de scores CRAP (Change Risk Anti-Patterns) pour AnkiForge.
+"""Calculateur de scores CRAP (Change Risk Anti-Patterns) pour AnkiDraft.
 
 Croise la Complexité Cyclomatique de McCabe (CC) extraite via l'AST Python
 avec la couverture de tests (LCOV / pytest-cov) selon la formule canonique :

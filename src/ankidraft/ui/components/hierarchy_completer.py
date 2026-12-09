@@ -26,7 +26,7 @@ def _ensure_q_application() -> None:
 
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
-    os.environ.setdefault("ANKIFORGE_MOCK_WEBENGINE", "1")
+    os.environ.setdefault("ANKIDRAFT_MOCK_WEBENGINE", "1")
     try:
         from PySide6.QtWidgets import QApplication
 

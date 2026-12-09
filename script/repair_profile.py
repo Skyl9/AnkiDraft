@@ -1,4 +1,4 @@
-"""Script utilitaire de réparation et restauration d'un profil AnkiForge.
+"""Script utilitaire de réparation et restauration d'un profil AnkiDraft.
 
 Restaure les NoteTypes (templates, schémas de champs, CSS), extrait l'intégralité
 des fichiers médias via décompression Zstandard par flux, et remappe les contenus
@@ -41,7 +41,7 @@ def repair_profile(
     colpkg_path: Path,
     env: str = "prod",
 ) -> dict[str, int]:
-    """Répare un profil AnkiForge corrompu à partir de son fichier .colpkg d'origine."""
+    """Répare un profil AnkiDraft corrompu à partir de son fichier .colpkg d'origine."""
     if not colpkg_path.exists():
         raise FileNotFoundError(f"Fichier collection introuvable : {colpkg_path}")
 

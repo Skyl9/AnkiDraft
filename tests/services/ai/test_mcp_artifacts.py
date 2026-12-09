@@ -31,7 +31,7 @@ def _extract_text(res: object) -> str:
 @pytest.fixture
 def artifacts_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Isole le dossier artifacts sur un tmp_path avec un profil dédié."""
-    monkeypatch.setenv("ANKIFORGE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ANKIDRAFT_DATA_DIR", str(tmp_path))
     monkeypatch.setattr("ankidraft.utils.paths.get_active_profile", lambda: "profil_artefacts")
     directory = get_artifacts_dir()
     assert directory == tmp_path / "profiles" / "profil_artefacts" / "artifacts"
@@ -46,7 +46,7 @@ def test_get_artifacts_dir_creates_profile_directory(artifacts_dir: Path) -> Non
 
 def test_get_artifacts_dir_profil_par_defaut(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Sans nom de profil, le profil actif est utilisé."""
-    monkeypatch.setenv("ANKIFORGE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ANKIDRAFT_DATA_DIR", str(tmp_path))
     monkeypatch.setattr("ankidraft.utils.paths.get_active_profile", lambda: "autre_profil")
     assert get_artifacts_dir() == tmp_path / "profiles" / "autre_profil" / "artifacts"
 

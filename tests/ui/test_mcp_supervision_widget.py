@@ -287,7 +287,7 @@ def test_mcp_supervision_widget_quick_exports_and_flash(qtbot) -> None:
     widget.copy_env_export()
     clipboard = QGuiApplication.clipboard()
     assert clipboard is not None
-    assert "export ANKIFORGE_MCP_TOKEN=super_secret_token_abc123" in clipboard.text()
+    assert "export ANKIDRAFT_MCP_TOKEN=super_secret_token_abc123" in clipboard.text()
     assert widget.btn_copy_env_export.text() == widget.tr("Copié !")
 
     # URL avec jeton

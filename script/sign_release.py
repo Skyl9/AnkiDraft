@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Script de signature cryptographique Ed25519 pour les manifestes de release AnkiForge.
+"""Script de signature cryptographique Ed25519 pour les manifestes de release AnkiDraft.
 
 Permet de signer le fichier manifeste checksums.txt lors des workflows de release CI/CD
 ou manuellement par les mainteneurs du projet.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Testeur Graphique Interactif (GUI Qt) du Moteur DAG d'AnkiForge.
+"""Testeur Graphique Interactif (GUI Qt) du Moteur DAG d'AnkiDraft.
 
 Interface PySide6 autonome permettant de visualiser en temps réel l'exécution
 des étapes du DAG, les barres de progression Map-Reduce, la modale de validation

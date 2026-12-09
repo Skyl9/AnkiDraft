@@ -283,7 +283,7 @@ class Toast(QWidget):
         self.setWindowOpacity(0.0)
 
         self.fade_anim = QPropertyAnimation(self, b"windowOpacity", self)
-        is_testing = os.environ.get("ANKIFORGE_ENV") == "testing" or os.environ.get("QT_QPA_PLATFORM") == "offscreen"
+        is_testing = (os.environ.get("ANKIDRAFT_ENV") or os.environ.get("ANKIFORGE_ENV")) == "testing" or os.environ.get("QT_QPA_PLATFORM") == "offscreen"
         self.fade_anim.setDuration(0 if is_testing else 220)
         self.fade_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
 
@@ -665,7 +665,7 @@ class ToastManager:
                 else:
                     target_y = front_y - depth * self.COMPACT_OFFSET_Y
                 animation = QPropertyAnimation(toast, b"pos")
-                is_testing = os.environ.get("ANKIFORGE_ENV") == "testing" or os.environ.get("QT_QPA_PLATFORM") == "offscreen"
+                is_testing = (os.environ.get("ANKIDRAFT_ENV") or os.environ.get("ANKIFORGE_ENV")) == "testing" or os.environ.get("QT_QPA_PLATFORM") == "offscreen"
                 animation.setDuration(0 if is_testing else 180)
                 animation.setStartValue(toast.pos())
                 animation.setEndValue(QPoint(target_x, target_y))

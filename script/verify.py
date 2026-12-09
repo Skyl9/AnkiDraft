@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Porte de vérification canonique unique d'AnkiForge (Verification Gate).
+"""Porte de vérification canonique unique d'AnkiDraft (Verification Gate).
 
 Enchaîne de manière déterministe et ordonnée l'ensemble des contrôles de qualité,
 typage, sécurité et tests pré-push du projet :
@@ -159,6 +159,9 @@ def is_bypass_requested(args_bypass: bool = False) -> bool:
     if args_bypass:
         return True
     bypass_env_keys = (
+        "ANKIDRAFT_BYPASS_VERIFY",
+        "ANKIDRAFT_SKIP_VERIFY",
+        "ANKIDRAFT_BYPASS_PRE_PUSH",
         "ANKIFORGE_BYPASS_VERIFY",
         "ANKIFORGE_SKIP_VERIFY",
         "ANKIFORGE_BYPASS_PRE_PUSH",
@@ -184,7 +187,7 @@ def get_step_environment() -> dict[str, str]:
     env.setdefault("PYTHONUNBUFFERED", "1")
     env.setdefault("QT_QPA_PLATFORM", "offscreen")
     env.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
-    env.setdefault("ANKIFORGE_MOCK_WEBENGINE", "1")
+    env.setdefault("ANKIDRAFT_MOCK_WEBENGINE", "1")
     return env
 
 

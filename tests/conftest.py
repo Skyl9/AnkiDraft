@@ -15,8 +15,8 @@ from peewee import SqliteDatabase
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
 os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--no-sandbox --disable-gpu --disable-software-rasterizer --offscreen --disable-dev-shm-usage")
-os.environ.setdefault("ANKIFORGE_MOCK_WEBENGINE", "1")
-os.environ.setdefault("ANKIFORGE_ENV", "testing")
+os.environ.setdefault("ANKIDRAFT_MOCK_WEBENGINE", "1")
+os.environ.setdefault("ANKIDRAFT_ENV", "testing")
 
 # Neutralise le trousseau OS durant les tests : aucun accès au Keychain/Credential
 # Manager CI, et le code refuse alors toute persistance de clé en clair (sécurité).

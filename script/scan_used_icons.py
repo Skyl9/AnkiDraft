@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Script d'analyse statique pour recenser les icônes Phosphor utilisées dans AnkiForge.
+"""Script d'analyse statique pour recenser les icônes Phosphor utilisées dans AnkiDraft.
 
 Parcourt l'AST Python (appels à load_phosphor_icon, load_on_accent_icon, IconButton,
 ActionButton, SubTabButton, dictionnaires d'icônes, etc.) ainsi que les préfixes ph.*

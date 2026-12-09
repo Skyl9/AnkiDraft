@@ -344,7 +344,7 @@ class SystemAndWorkspaceMixin:
         """Retourne le rapport JSON d'audit d'un workspace agentique."""
         from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
 
-        path = workspace_path.strip() if workspace_path else str(Path.home() / "ankiforge_agentique")
+        path = workspace_path.strip() if workspace_path else str(Path.home() / "ankidraft_agentique")
         return WorkspaceSyncService().audit_workspace(path).to_json()
 
     @staticmethod
@@ -352,5 +352,5 @@ class SystemAndWorkspaceMixin:
         """Resynchronise un workspace selon la politique 3-Way non destructive."""
         from ankidraft.services.ai.workspace_sync_service import WorkspaceSyncService
 
-        path = workspace_path.strip() if workspace_path else str(Path.home() / "ankiforge_agentique")
+        path = workspace_path.strip() if workspace_path else str(Path.home() / "ankidraft_agentique")
         return WorkspaceSyncService().sync_workspace(path, align_active_profile=align_active_profile).to_json()

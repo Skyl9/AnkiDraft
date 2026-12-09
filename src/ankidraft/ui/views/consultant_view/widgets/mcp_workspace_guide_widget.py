@@ -58,13 +58,13 @@ from ankidraft.utils.icon_loader import load_phosphor_icon
 logger = logging.getLogger(__name__)
 
 _SETTINGS_KEY = WORKSPACE_PATH_SETTINGS_KEY
-_DEFAULT_WORKSPACE = Path.home() / "ankiforge_agentique"
+_DEFAULT_WORKSPACE = Path.home() / "ankidraft_agentique"
 
 _MATRIX_ROWS: list[tuple[str, str, DriftCategory, str | None]] = [
     ("Structure", "ph.table", DriftCategory.STRUCTURE, "AGENT.md"),
     ("Profil actif", "ph.info", DriftCategory.ACTIVE_PROFILE, ".agents/active-profile.md"),
     ("Catalogue FastMCP", "ph.magnifying-glass", DriftCategory.MCP_CATALOG, ".agents/mcp-catalog.md"),
-    ("Conventions", "ph.layout", DriftCategory.CORE_SYSTEM, ".agents/rules/ankiforge-conventions.md"),
+    ("Conventions", "ph.layout", DriftCategory.CORE_SYSTEM, ".agents/rules/ankidraft-conventions.md"),
     ("Compétences", "ph.robot", DriftCategory.SKILLS, None),
     ("Éléments utilisateur protégés", "ph.folder", DriftCategory.USER_CONTEXT, None),
 ]
@@ -603,7 +603,7 @@ class MCPWorkspaceGuideWidget(QWidget):
             return self._item_status(item) if item else (self.tr("Absent"), "danger", self.tr(".agents/mcp-catalog.md manquant"))
 
         if category == DriftCategory.CORE_SYSTEM:
-            item = items_by_path.get(".agents/rules/ankiforge-conventions.md") or items_by_path.get(".agents/rules/ankidraft-conventions.md")
+            item = items_by_path.get(".agents/rules/ankidraft-conventions.md") or items_by_path.get(".agents/rules/ankiforge-conventions.md")
             return self._item_status(item) if item else (self.tr("Absent"), "danger", self.tr("Conventions manquantes"))
 
         if category == DriftCategory.SKILLS:

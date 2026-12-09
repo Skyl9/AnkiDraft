@@ -2,7 +2,7 @@
 """Générateur de Résumé Visuel GitHub Actions ($GITHUB_STEP_SUMMARY).
 
 Parse le rapport de couverture XML (coverage.xml) et produit un tableau
-récapitulatif Markdown de haute qualité pour la CI AnkiForge.
+récapitulatif Markdown de haute qualité pour la CI AnkiDraft.
 """
 
 import os

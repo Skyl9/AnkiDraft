@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test Manuel Interactif (CLI) du Moteur DAG d'AnkiForge.
+"""Test Manuel Interactif (CLI) du Moteur DAG d'AnkiDraft.
 
 Permet d'exécuter différents scénarios réels ou simulés pour tester :
 1. Pipeline de Création avec Copilote Intentionnel (RAG -> Plan -> Pause Humaine -> Map-Reduce -> Linteur)

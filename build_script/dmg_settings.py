@@ -1,4 +1,4 @@
-"""Configuration de mise en page pour dmgbuild (Packaging macOS DMG AnkiForge)."""
+"""Configuration de mise en page pour dmgbuild (Packaging macOS DMG AnkiDraft)."""
 
 import os
 

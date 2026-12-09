@@ -1,4 +1,4 @@
-"""Capture d'écran généralisée et cataloguée des vues et états d'AnkiForge.
+"""Capture d'écran généralisée et cataloguée des vues et états d'AnkiDraft.
 
 Génère une arborescence sémantique (PNG + _view.json par vue + manifest.json + INDEX.md)
 exploitable directement pour concevoir ou aligner les maquettes dans Maquette Studio.
@@ -32,7 +32,7 @@ from unittest.mock import patch
 # Environnement headless Qt avant tout import PySide6
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
-os.environ.setdefault("ANKIFORGE_MOCK_WEBENGINE", "1")
+os.environ.setdefault("ANKIDRAFT_MOCK_WEBENGINE", "1")
 
 logger = logging.getLogger("ankidraft.capture_catalog")
 

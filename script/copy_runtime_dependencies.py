@@ -108,7 +108,7 @@ def copy_runtime_deps(target_dist: pathlib.Path) -> None:
                 except Exception as err:
                     print(f"[WARNING] Erreur lors de la copie du package stdlib xml: {err}")
 
-    # Élagage des plugins Qt inutilisés par AnkiForge pour alléger le bundle (-50 à -80 Mo)
+    # Élagage des plugins Qt inutilisés par AnkiDraft pour alléger le bundle (-50 à -80 Mo)
     # Note : Le plugin 'multimedia' est conservé pour la lecture audio et le TTS via QtMultimedia.
     unused_qt_plugins = {
         "canbus",

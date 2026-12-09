@@ -64,10 +64,10 @@ def reset_registry():
 
 @pytest.fixture(autouse=True)
 def dev_mode(monkeypatch: pytest.MonkeyPatch):
-    # ``monkeypatch`` restaure ``ANKIFORGE_ENV`` en fin de test : sans cela la variable
+    # ``monkeypatch`` restaure ``ANKIDRAFT_ENV`` en fin de test : sans cela la variable
     # fuiterait vers les tests suivants du même worker xdist et réveillerait le démarrage
     # différé du démon MCP de ``MainWindow`` (timer non annulable).
-    monkeypatch.setenv("ANKIFORGE_ENV", "development")
+    monkeypatch.setenv("ANKIDRAFT_ENV", "development")
     import ankidraft.utils.environment as env_mod
 
     monkeypatch.setattr(env_mod, "_current_env", None)
@@ -88,7 +88,7 @@ def sample_entry():
 @pytest.fixture(autouse=True)
 def isolated_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Isole la galerie du dossier de données du développeur (snippets personnalisés)."""
-    monkeypatch.setenv("ANKIFORGE_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("ANKIDRAFT_DATA_DIR", str(tmp_path / "data"))
 
 
 def _assert_no_pending_worker(widget: QWidget, label: str) -> None:

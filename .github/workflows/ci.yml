@@ -25,8 +25,7 @@ env:
   QTWEBENGINE_DISABLE_SANDBOX: "1"
   QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu --disable-software-rasterizer --offscreen --disable-dev-shm-usage"
   ANKIDRAFT_MOCK_WEBENGINE: "1"
-  ANKIFORGE_MOCK_WEBENGINE: "1"
-  ANKIFORGE_RUN_WEBENGINE_TESTS: "1"
+  ANKIDRAFT_RUN_WEBENGINE_TESTS: "1"
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   HOMEBREW_NO_AUTO_UPDATE: "1"
   HOMEBREW_NO_ENV_HINTS: "1"
@@ -276,7 +275,6 @@ jobs:
           QTWEBENGINE_DISABLE_SANDBOX: "1"
           QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox --disable-gpu --disable-software-rasterizer --disable-dev-shm-usage"
           ANKIDRAFT_MOCK_WEBENGINE: "1"
-          ANKIFORGE_MOCK_WEBENGINE: "1"
         run: |
           # Qt/WebEngine et coverage ne sont pas sûrs avec plusieurs workers
           # xdist : les tests restent parallèles hors coverage, mais la collecte

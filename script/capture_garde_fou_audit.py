@@ -4,7 +4,7 @@ import json
 import os
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-os.environ["ANKIFORGE_MOCK_WEBENGINE"] = "1"
+os.environ["ANKIDRAFT_MOCK_WEBENGINE"] = "1"
 os.environ["QTWEBENGINE_DISABLE_SANDBOX"] = "1"
 
 from PySide6.QtGui import QFont

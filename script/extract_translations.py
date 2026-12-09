@@ -1,4 +1,4 @@
-"""Extraction et compilation des catalogues i18n AnkiForge (mécanique Qt Linguist).
+"""Extraction et compilation des catalogues i18n AnkiDraft (mécanique Qt Linguist).
 
 Ce script est l'unique producteur des fichiers ``src/ankidraft/resources/translations/`` :
 

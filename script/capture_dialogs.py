@@ -5,8 +5,8 @@ import sys
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["QTWEBENGINE_DISABLE_SANDBOX"] = "1"
-os.environ["ANKIFORGE_MOCK_WEBENGINE"] = "1"
-os.environ["ANKIFORGE_ENV"] = "testing"
+os.environ["ANKIDRAFT_MOCK_WEBENGINE"] = "1"
+os.environ["ANKIDRAFT_ENV"] = "testing"
 
 from PySide6.QtWidgets import QApplication
 

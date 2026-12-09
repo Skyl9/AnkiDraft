@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-os.environ["ANKIFORGE_ENV"] = "testing"
+os.environ["ANKIDRAFT_ENV"] = "testing"
 
 from PySide6.QtGui import QFont, QPixmap
 from PySide6.QtWidgets import QApplication

@@ -19249,7 +19249,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
     </message>
     <message>
         <location line="-358"/>
-        <source>Copier la variable d&apos;environnement shell &apos;export ANKIFORGE_MCP_TOKEN=...&apos;</source>
+        <source>Copier la variable d&apos;environnement shell &apos;export ANKIDRAFT_MCP_TOKEN=...&apos;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -19422,7 +19422,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
     </message>
     <message>
         <location line="+11"/>
-        <source>Commande export ANKIFORGE_MCP_TOKEN copiée.</source>
+        <source>Commande export ANKIDRAFT_MCP_TOKEN copiée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
