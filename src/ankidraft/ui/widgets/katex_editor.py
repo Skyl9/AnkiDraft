@@ -1,8 +1,9 @@
+import os
 from typing import Any
 
 from PySide6.QtCore import QRegularExpression, QStringListModel, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QFont, QKeyEvent, QSyntaxHighlighter, QTextCharFormat, QTextCursor
-from PySide6.QtWidgets import QCompleter, QFrame, QHBoxLayout, QPlainTextEdit, QPushButton, QSplitter, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCompleter, QFrame, QHBoxLayout, QPlainTextEdit, QPushButton, QSplitter, QTextBrowser, QVBoxLayout, QWidget
 
 from ankidraft.ui.theme import DesignTokens
 from ankidraft.ui.widgets.safe_web_preview import SafeWebEngineView
@@ -112,6 +113,17 @@ class KaTeXCompleter(QCompleter):
             if display_text.startswith(item[0]):
                 return item[0]
         return display_text
+
+
+class _MockKaTeXPreview(QTextBrowser):
+    """Aperçu HTML léger utilisé quand les tests désactivent QtWebEngine."""
+
+    def setHtmlSafe(self, html: str, base_url: QUrl | None = None) -> None:
+        del base_url
+        self.setHtml(html)
+
+    def cleanup(self) -> None:
+        """Aucune ressource native n'est à libérer pour cet aperçu."""
 
 
 class KaTeXTextEdit(QPlainTextEdit):
@@ -304,7 +316,11 @@ class KaTeXEditor(QWidget):
         self.highlighter = KaTeXHighlighter(self.editor.document())
 
         # Preview
-        self.preview = SafeWebEngineView()
+        self.preview: SafeWebEngineView | _MockKaTeXPreview
+        if os.environ.get("ANKIFORGE_MOCK_WEBENGINE") == "1":
+            self.preview = _MockKaTeXPreview()
+        else:
+            self.preview = SafeWebEngineView()
 
         self.splitter.addWidget(self.editor)
         self.splitter.addWidget(self.preview)
