@@ -10,7 +10,7 @@ from __future__ import annotations
 import enum
 import logging
 import os
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtWidgets import QApplication
 
@@ -44,6 +44,8 @@ class SystemNotificationService:
     def __init__(self) -> None:
         self._tray_icon: QSystemTrayIcon | None = None
         self.last_notification: tuple[str, str] | None = None
+        self.last_notification_category: str = "system"
+        self.last_notification_nav_target: dict[str, Any] | None = None
         self.last_alert_widget: QWidget | None = None
 
     @classmethod
@@ -56,6 +58,8 @@ class SystemNotificationService:
     def reset_state_for_testing(self) -> None:
         """Réinitialise l'état interne pour les tests automatisés."""
         self.last_notification = None
+        self.last_notification_category = "system"
+        self.last_notification_nav_target = None
         self.last_alert_widget = None
 
     def is_window_active(self, host_window: QWidget | None) -> bool:
@@ -131,6 +135,9 @@ class SystemNotificationService:
         host_window: QWidget | None,
         title: str,
         message: str,
+        *,
+        category: str = "system",
+        nav_target: dict[str, Any] | None = None,
     ) -> bool:
         """Émet une notification système ou une alerte OS si la fenêtre est en arrière-plan.
 
@@ -148,6 +155,9 @@ class SystemNotificationService:
 
         if mode == NotificationMode.DISABLED:
             return False
+
+        self.last_notification_category = category
+        self.last_notification_nav_target = nav_target
 
         if mode == NotificationMode.DOCK_ONLY:
             self._emit_dock_or_taskbar_alert(host_window)

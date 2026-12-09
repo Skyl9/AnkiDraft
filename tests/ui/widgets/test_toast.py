@@ -5,7 +5,14 @@ from __future__ import annotations
 import pytest
 from PySide6.QtWidgets import QLabel, QWidget
 
-from ankidraft.ui.widgets.toast import Toast, ToastLevel, ToastManager, show_import_toast, show_toast
+from ankidraft.ui.widgets.toast import (
+    NotificationCategory,
+    Toast,
+    ToastLevel,
+    ToastManager,
+    show_import_toast,
+    show_toast,
+)
 
 pytestmark = pytest.mark.ui
 
@@ -56,11 +63,129 @@ def test_toast_manager_stacking_and_reposition(parent_widget: QWidget, qtbot) ->
     qtbot.addWidget(t3)
 
     assert len(manager._active_toasts) == 3
+    assert manager.MAX_ACTIVE_TOASTS == manager.MAX_VISIBLE_TOASTS == 3
+    assert [toast.width() for toast in manager._active_toasts] == [308, 324, 340]
     # Top toast (t1) should be higher than t2 and t3 (lower y coordinate)
     assert t1.y() < t2.y() < t3.y()
 
     manager.clear()
     assert len(manager._active_toasts) == 0
+
+
+def test_toast_timer_controls_ignore_a_deleted_qtimer(qtbot) -> None:
+    """Les callbacks de survol tolèrent le timer déjà détruit avec son parent Qt."""
+    from shiboken6 import delete
+
+    toast = Toast(message="Test cycle de vie", duration_ms=5000)
+    qtbot.addWidget(toast)
+    delete(toast._tick_timer)
+
+    toast.pause_timer()
+    toast.resume_timer()
+    toast.close()
+
+
+def test_toast_deck_hover_discards_destroyed_active_toasts(parent_widget: QWidget, qtbot) -> None:
+    """Le survol d'une carte restante purge les toasts détruits avec leur fenêtre hôte."""
+    from shiboken6 import delete
+
+    manager = ToastManager.get_instance()
+    manager.clear()
+    parent_widget.show()
+    older = manager.show(parent_widget, "Carte restante")
+    destroyed = manager.show(parent_widget, "Carte détruite")
+    assert older is not None and destroyed is not None
+
+    delete(destroyed)
+    qtbot.mouseMove(older)
+    qtbot.waitUntil(lambda: manager._is_expanded)
+
+    assert manager._active_toasts == [older]
+    manager.clear()
+
+
+def test_toast_manager_queues_and_promotes_in_fifo_order(parent_widget: QWidget, qtbot) -> None:
+    manager = ToastManager.get_instance()
+    manager.clear()
+
+    toasts = [manager.show(parent_widget, f"Message {index}") for index in range(5)]
+    assert all(toast is not None for toast in toasts[:3])
+    assert toasts[3:] == [None, None]
+    assert len(manager._active_toasts) == 3
+    assert len(manager._pending_queue) == 2
+    assert manager._pending_queue[0].message == "Message 3"
+
+    first_active = manager._active_toasts[0]
+    first_active.close_toast()
+    qtbot.waitUntil(lambda: len(manager._active_toasts) == 3 and any("Message 3" in [label.text() for label in toast.findChildren(QLabel)] for toast in manager._active_toasts))
+    labels = [label.text() for label in manager._active_toasts[-1].findChildren(QLabel)]
+    assert "Message 3" in labels
+    assert len(manager._pending_queue) == 1
+    manager._active_toasts[0].close_toast()
+    qtbot.waitUntil(lambda: len(manager._active_toasts) == 3 and any("Message 4" in [label.text() for label in toast.findChildren(QLabel)] for toast in manager._active_toasts))
+    assert not manager._pending_queue
+    manager.clear()
+
+
+def test_compact_toast_order_is_stable_with_different_message_heights(parent_widget: QWidget, qtbot) -> None:
+    manager = ToastManager.get_instance()
+    manager.clear()
+    toasts = [
+        manager.show(parent_widget, "Carte courte"),
+        manager.show(parent_widget, "Carte intermédiaire"),
+        manager.show(parent_widget, "Carte récente " + ("avec un message long " * 24)),
+    ]
+    assert all(toast is not None for toast in toasts)
+    active_toasts = manager._active_toasts
+    assert active_toasts[-1].height() > active_toasts[0].height()
+    assert active_toasts[0].y() < active_toasts[1].y() < active_toasts[2].y()
+    manager.clear()
+
+
+def test_toast_deck_expands_and_pauses_all_active_timers(parent_widget: QWidget, qtbot) -> None:
+    manager = ToastManager.get_instance()
+    manager.clear()
+    parent_widget.show()
+    for index in range(5):
+        message = f"Survol {index}"
+        if index == 2:
+            message += " avec un contenu récent particulièrement long " * 12
+        manager.show(parent_widget, message, duration_ms=5000)
+
+    assert manager._deck_header.y() + manager._deck_header.height() + 6 <= manager._active_toasts[0].y()
+    qtbot.mouseMove(manager._active_toasts[-1])
+    qtbot.waitUntil(lambda: manager._deck_header.isVisible())
+    assert manager._is_expanded
+    assert all(not toast._tick_timer.isActive() for toast in manager._active_toasts)
+    assert manager._deck_header.dismiss_button.text() == "Tout fermer"
+    assert manager._deck_header.count_label.text() == "+2 en attente"
+    for older, newer in zip(manager._active_toasts, manager._active_toasts[1:], strict=False):
+        assert older.y() + older.height() + manager.EXPANDED_SPACING <= newer.y()
+
+    manager.dismiss_all()
+    assert not manager._active_toasts
+    assert not manager._pending_queue
+
+
+def test_show_toast_accepts_notification_routing_metadata(parent_widget: QWidget, qtbot) -> None:
+    from ankidraft.services.system.notification_service import SystemNotificationService
+
+    manager = ToastManager.get_instance()
+    manager.clear()
+    service = SystemNotificationService.get_instance()
+    service.reset_state_for_testing()
+    toast = show_toast(
+        parent_widget,
+        "Pipeline terminé",
+        notify_os=True,
+        category=NotificationCategory.PIPELINE,
+        nav_target={"view_id": "pipelines"},
+    )
+    assert toast is not None
+    qtbot.addWidget(toast)
+    assert service.last_notification_category == NotificationCategory.PIPELINE.value
+    assert service.last_notification_nav_target == {"view_id": "pipelines"}
+    manager.clear()
 
 
 def test_helper_show_toast_backward_compatibility(parent_widget: QWidget, qtbot) -> None:
@@ -214,7 +339,13 @@ def test_toast_manager_triggers_background_notification(parent_widget: QWidget, 
     notif_service.reset_state_for_testing()
 
     with patch.object(notif_service, "is_window_active", return_value=False), patch.object(notif_service, "notify_if_background", wraps=notif_service.notify_if_background) as mock_notify:
-        toast = manager.show(parent_widget, "Tâche achevée", level=ToastLevel.SUCCESS, title="Succès du lot")
+        toast = manager.show(
+            parent_widget,
+            "Tâche achevée",
+            level=ToastLevel.SUCCESS,
+            title="Succès du lot",
+            notify_os=True,
+        )
         assert toast is not None
         qtbot.addWidget(toast)
 
@@ -240,7 +371,7 @@ def test_toast_manager_default_title_fallback_in_notification(parent_widget: QWi
     notif_service.reset_state_for_testing()
 
     with patch.object(notif_service, "is_window_active", return_value=False), patch.object(notif_service, "notify_if_background", wraps=notif_service.notify_if_background) as mock_notify:
-        toast = manager.show(parent_widget, "Document importé", level=ToastLevel.INFO, title="")
+        toast = manager.show(parent_widget, "Document importé", level=ToastLevel.INFO, title="", notify_os=True)
         assert toast is not None
         qtbot.addWidget(toast)
 

@@ -138,8 +138,8 @@ Règles d'orchestration dans `ToastManager.show(...)` :
 class OSNotificationPayload(TypedDict, total=False):
     title: str
     message: str
-    level: str            # "info" | "success" | "warning" | "error"
-    category: str         # ex. "mcp", "pipeline", "import_export", "system"
+    level: str  # "info" | "success" | "warning" | "error"
+    category: str  # ex. "mcp", "pipeline", "import_export", "system"
     nav_target: dict[str, Any] | None  # {"view_id": "consultant", "data": {"subtab": 1}}
 ```
 

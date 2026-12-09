@@ -9,6 +9,8 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
+from collections import deque
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
@@ -48,6 +50,73 @@ class ToastLevel(StrEnum):
     ERROR = "error"
 
 
+class NotificationCategory(StrEnum):
+    """Catégorie utilisée pour router une notification vers le système."""
+
+    MCP = "mcp"
+    PIPELINE = "pipeline"
+    IMPORT_EXPORT = "import_export"
+    INGESTION = "ingestion"
+    RAG = "rag"
+    SYSTEM = "system"
+
+
+@dataclass(frozen=True)
+class _PendingToastSpec:
+    """Description d'un toast qui attend sa place dans le deck."""
+
+    parent: QWidget | None
+    message: str
+    level: ToastLevel
+    title: str
+    duration_ms: int
+    category: NotificationCategory
+    nav_target: dict[str, Any] | None
+
+
+class _ToastDeckHeader(QWidget):
+    """En-tête flottant du deck, avec compteur et action groupée."""
+
+    hover_started = Signal()
+    hover_left = Signal()
+    dismiss_requested = Signal()
+
+    def __init__(self) -> None:
+        super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.ToolTip)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        self.setObjectName("ToastDeckHeader")
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(12, 6, 8, 6)
+        layout.setSpacing(8)
+        self.count_label = QLabel(self)
+        self.count_label.setStyleSheet(f"color: {DesignTokens.TEXT_SECONDARY}; font-size: 11px;")
+        layout.addWidget(self.count_label, 1)
+        self.dismiss_button = QPushButton(tr("Tout fermer"), self)
+        self.dismiss_button.setObjectName("ToastDeckDismissAll")
+        self.dismiss_button.setAccessibleName(tr("Tout fermer les notifications"))
+        self.dismiss_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.dismiss_button.setStyleSheet(f"""
+            QPushButton {{ color: {DesignTokens.TEXT_PRIMARY}; background-color: {DesignTokens.BG_HOVER};
+                border: 1px solid {DesignTokens.BORDER_COLOR}; border-radius: {DesignTokens.RADIUS_SM}px;
+                padding: 4px 8px; }}
+            QPushButton:hover {{ background-color: {DesignTokens.BG_ACTIVE}; }}
+        """)
+        self.dismiss_button.clicked.connect(self.dismiss_requested.emit)
+        layout.addWidget(self.dismiss_button)
+        self.setStyleSheet(f"""
+            QWidget#ToastDeckHeader {{ background-color: {DesignTokens.BG_PANEL};
+                border: 1px solid {DesignTokens.BORDER_COLOR}; border-radius: {DesignTokens.RADIUS_MD}px; }}
+        """)
+
+    def enterEvent(self, event: Any) -> None:
+        self.hover_started.emit()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event: Any) -> None:
+        self.hover_left.emit()
+        super().leaveEvent(event)
+
+
 class _ToastProgressBar(QProgressBar):
     """Barre de défilement temporelle en bas du toast."""
 
@@ -77,6 +146,8 @@ class Toast(QWidget):
     """
 
     dismissed = Signal(object)
+    hover_started = Signal()
+    hover_left = Signal()
 
     LEVEL_CONFIG: dict[ToastLevel, dict[str, Any]] = {
         ToastLevel.SUCCESS: {
@@ -114,6 +185,7 @@ class Toast(QWidget):
         self.duration_ms = duration_ms
         self.remaining_ms = duration_ms
         self._is_closing = False
+        self._is_paused = False
 
         cfg = self.LEVEL_CONFIG.get(level, self.LEVEL_CONFIG[ToastLevel.INFO])
         accent_color = cfg["color"]
@@ -183,6 +255,7 @@ class Toast(QWidget):
 
         # Message
         msg_label = QLabel(message, self)
+        msg_label.setObjectName("ToastMessage")
         msg_label.setWordWrap(True)
         msg_label.setStyleSheet(f"""
             color: {DesignTokens.TEXT_SECONDARY};
@@ -203,7 +276,7 @@ class Toast(QWidget):
         shadow = QGraphicsDropShadowEffect(self)
         shadow.setBlurRadius(16)
         shadow.setOffset(0, 4)
-        shadow.setColor(QColor(0, 0, 0, 90))
+        shadow.setColor(QColor(DesignTokens.SHADOW_COLOR))
         self.card.setGraphicsEffect(shadow)
 
         # Animation d'opacité native (évite les conflits QPainter / QWidgetEffectSourcePrivate avec QGraphicsDropShadowEffect)
@@ -256,19 +329,39 @@ class Toast(QWidget):
         self.deleteLater()
 
     def enterEvent(self, event: Any) -> None:
-        """Met en pause le timer lorsque l'utilisateur survole le toast."""
-        self._tick_timer.stop()
+        """Signale au gestionnaire que le pointeur est entré dans le deck."""
+        self.hover_started.emit()
         super().enterEvent(event)
 
     def leaveEvent(self, event: Any) -> None:
-        """Reprend le timer lorsque le curseur quitte le toast."""
-        if not self._is_closing and self.duration_ms > 0:
-            self._tick_timer.start()
+        """Signale au gestionnaire que le pointeur a quitté cette carte."""
+        self.hover_left.emit()
         super().leaveEvent(event)
+
+    def pause_timer(self) -> None:
+        """Met en pause le compte à rebours de cette carte."""
+        from shiboken6 import isValid
+
+        if not self._is_closing:
+            self._is_paused = True
+            if isValid(self._tick_timer):
+                self._tick_timer.stop()
+
+    def resume_timer(self) -> None:
+        """Reprend le compte à rebours si la carte n'est pas fermée."""
+        from shiboken6 import isValid
+
+        if self._is_paused and not self._is_closing:
+            self._is_paused = False
+            if self.duration_ms > 0 and isValid(self._tick_timer):
+                self._tick_timer.start()
 
     def closeEvent(self, event: Any) -> None:
         """Garantit l'arrêt immédiat des timers et animations pour éviter tout crash Qt/C++."""
-        self._tick_timer.stop()
+        from shiboken6 import isValid
+
+        if isValid(self._tick_timer):
+            self._tick_timer.stop()
         self.fade_anim.stop()
         super().closeEvent(event)
 
@@ -281,13 +374,33 @@ class ToastManager:
 
     _instance: ToastManager | None = None
 
+    MAX_VISIBLE_TOASTS: int = 3
     MAX_ACTIVE_TOASTS: int = 3
+    COMPACT_OFFSET_Y: int = 12
+    EXPANDED_SPACING: int = 10
+    HOVER_LEAVE_DELAY_MS: int = 120
 
     def __init__(self) -> None:
         self._active_toasts: list[Toast] = []
+        self._pending_queue: deque[_PendingToastSpec] = deque()
+        self._is_expanded = False
+        self._is_clearing = False
         self._margin_bottom = 24
         self._margin_right = 24
-        self._spacing = 10
+        self._deck_header: _ToastDeckHeader | None = None
+        self._leave_timer = QTimer()
+        self._leave_timer.setSingleShot(True)
+        self._leave_timer.setInterval(self.HOVER_LEAVE_DELAY_MS)
+        self._leave_timer.timeout.connect(self._collapse_deck)
+        self._position_animations: list[QPropertyAnimation] = []
+
+    def _create_deck_header(self) -> _ToastDeckHeader:
+        header = _ToastDeckHeader()
+        header.hide()
+        header.dismiss_requested.connect(self.dismiss_all)
+        header.hover_started.connect(self._on_deck_hover_started)
+        header.hover_left.connect(self._on_deck_hover_left)
+        return header
 
     @classmethod
     def get_instance(cls) -> ToastManager:
@@ -328,6 +441,10 @@ class ToastManager:
         level: ToastLevel | str = ToastLevel.INFO,
         title: str = "",
         duration_ms: int = 4000,
+        *,
+        notify_os: bool | None = None,
+        category: NotificationCategory | str = NotificationCategory.SYSTEM,
+        nav_target: dict[str, Any] | None = None,
     ) -> Toast | None:
         """Affiche un toast flottant et repositionne la pile."""
         from PySide6.QtWidgets import QApplication
@@ -336,14 +453,8 @@ class ToastManager:
         if QApplication.instance() is None:
             return None
 
-        # Nettoyer les toasts déjà détruits et respecter la limite maximale
+        # Nettoyer les toasts déjà détruits avant d'appliquer la capacité du deck.
         self._active_toasts = [t for t in self._active_toasts if isValid(t)]
-        while len(self._active_toasts) >= self.MAX_ACTIVE_TOASTS:
-            oldest = self._active_toasts.pop(0)
-            if isValid(oldest):
-                with contextlib.suppress(Exception):
-                    oldest.close_toast()
-
         host_window = self._resolve_host_window(parent)
 
         if isinstance(level, str):
@@ -354,84 +465,247 @@ class ToastManager:
         else:
             level_enum = level
 
+        if isinstance(category, str):
+            try:
+                category_enum = NotificationCategory(category.lower().strip())
+            except ValueError:
+                category_enum = NotificationCategory.SYSTEM
+        else:
+            category_enum = category
+
+        should_notify_os = notify_os if notify_os is not None else level_enum in (ToastLevel.WARNING, ToastLevel.ERROR)
+        effective_title = title or str(Toast.LEVEL_CONFIG.get(level_enum, {}).get("title", "AnkiDraft"))
+        if len(self._active_toasts) >= self.MAX_VISIBLE_TOASTS:
+            self._pending_queue.append(
+                _PendingToastSpec(
+                    parent=host_window,
+                    message=message,
+                    level=level_enum,
+                    title=title,
+                    duration_ms=duration_ms,
+                    category=category_enum,
+                    nav_target=nav_target,
+                )
+            )
+            self._refresh_header(host_window)
+            self._reposition_toasts(host_window)
+            if should_notify_os:
+                self._notify_os(
+                    host_window,
+                    effective_title,
+                    message,
+                    category_enum,
+                    nav_target,
+                )
+            return None
+
+        toast = self._create_toast(
+            host_window,
+            message,
+            level_enum,
+            title,
+            duration_ms,
+        )
+        self._refresh_header(host_window)
+        self._reposition_toasts(host_window)
+
+        if should_notify_os:
+            self._notify_os(host_window, effective_title, message, category_enum, nav_target)
+        return toast
+
+    def _create_toast(
+        self,
+        host_window: QWidget | None,
+        message: str,
+        level: ToastLevel,
+        title: str,
+        duration_ms: int,
+    ) -> Toast:
         toast = Toast(
             message=message,
-            level=level_enum,
+            level=level,
             title=title,
             duration_ms=duration_ms,
             parent=host_window,
         )
         toast.dismissed.connect(self._on_toast_dismissed)
+        toast.hover_started.connect(self._on_deck_hover_started)
+        toast.hover_left.connect(self._on_deck_hover_left)
         self._active_toasts.append(toast)
-        self._reposition_toasts(host_window)
         toast.show_toast()
+        return toast
 
-        # Émission d'une notification système / alerte OS si la fenêtre est en arrière-plan
+    def _notify_os(
+        self,
+        host_window: QWidget | None,
+        title: str,
+        message: str,
+        category: NotificationCategory,
+        nav_target: dict[str, Any] | None,
+    ) -> None:
         try:
             from ankidraft.services.system.notification_service import SystemNotificationService
 
-            effective_title = title or str(Toast.LEVEL_CONFIG.get(level_enum, {}).get("title", "AnkiDraft"))
             SystemNotificationService.get_instance().notify_if_background(
                 host_window=host_window,
-                title=effective_title,
+                title=title,
                 message=message,
+                category=category.value,
+                nav_target=nav_target,
             )
         except Exception as err:
             logger.debug("Notification d'arrière-plan ignorée : %s", err)
 
-        return toast
+    def _on_deck_hover_started(self) -> None:
+        self._prune_invalid_toasts()
+        self._leave_timer.stop()
+        if not self._is_expanded:
+            self._is_expanded = True
+            for toast in self._active_toasts:
+                toast.pause_timer()
+            self._reposition_toasts(self._active_toasts[-1].parentWidget() if self._active_toasts else None)
 
-    def _on_toast_dismissed(self, toast: Toast) -> None:
-        if toast in self._active_toasts:
-            self._active_toasts.remove(toast)
-            try:
-                parent = toast.parentWidget()
-                self._reposition_toasts(self._resolve_host_window(parent))
-            except RuntimeError as err:
-                logger.debug("Repositionnement toast ignoré (widget détruit) : %s", err)
+    def _on_deck_hover_left(self) -> None:
+        if self._is_expanded:
+            self._leave_timer.start()
 
-    def _reposition_toasts(self, parent: QWidget | None) -> None:
-        """Repositionne tous les toasts actifs empilés verticalement depuis le bas à droite."""
-        host = self._resolve_host_window(parent)
-        if not host or not self._active_toasts:
-            return
+    def _collapse_deck(self) -> None:
+        self._prune_invalid_toasts()
+        if self._is_expanded:
+            self._is_expanded = False
+            for toast in self._active_toasts:
+                toast.resume_timer()
+            self._reposition_toasts(self._active_toasts[-1].parentWidget() if self._active_toasts else None)
 
+    def _prune_invalid_toasts(self) -> None:
+        """Écarte les wrappers dont la fenêtre hôte a déjà détruit l'objet Qt."""
         from shiboken6 import isValid
 
-        # Filtrer d'abord les objets C++ encore valides
-        self._active_toasts = [t for t in self._active_toasts if isValid(t)]
-        if not self._active_toasts:
+        self._active_toasts = [toast for toast in self._active_toasts if isValid(toast)]
+
+    def _refresh_header(self, parent: QWidget | None) -> None:
+        from shiboken6 import isValid
+
+        self._prune_invalid_toasts()
+        if self._deck_header is None or not isValid(self._deck_header):
+            self._deck_header = self._create_deck_header()
+        header = self._deck_header
+        pending_count = len(self._pending_queue)
+        should_show = (self._is_expanded and (len(self._active_toasts) >= 2 or pending_count > 0)) or pending_count > 0
+        if not should_show or not parent:
+            header.hide()
+            return
+        header.count_label.setText(tr("+%1 en attente", pending_count) if pending_count else "")
+        header.adjustSize()
+        geometry = parent.geometry()
+        right_x = geometry.x() + geometry.width() - self._margin_right
+        bottom_y = geometry.y() + geometry.height() - self._margin_bottom
+        if self._is_expanded:
+            deck_height = sum(toast.height() for toast in self._active_toasts)
+            deck_height += self.EXPANDED_SPACING * max(0, len(self._active_toasts) - 1)
+        else:
+            deck_height = self._active_toasts[-1].height() if self._active_toasts else 0
+            deck_height += self.COMPACT_OFFSET_Y * max(0, len(self._active_toasts) - 1)
+        header_y = bottom_y - deck_height - header.height() - 6
+        header.move(right_x - 340, header_y)
+        header.show()
+        header.raise_()
+
+    def _on_toast_dismissed(self, toast: Toast) -> None:
+        self._prune_invalid_toasts()
+        if toast not in self._active_toasts:
+            return
+        self._active_toasts.remove(toast)
+        if self._pending_queue and not self._is_clearing:
+            pending = self._pending_queue.popleft()
+            promoted = self._create_toast(
+                pending.parent,
+                pending.message,
+                pending.level,
+                pending.title,
+                pending.duration_ms,
+            )
+            if self._is_expanded:
+                promoted.pause_timer()
+        parent = self._active_toasts[-1].parentWidget() if self._active_toasts else None
+        self._refresh_header(parent)
+        self._reposition_toasts(parent)
+
+    def _reposition_toasts(self, parent: QWidget | None) -> None:
+        """Repositionne le deck en mode compact ou en colonne dépliée."""
+        from shiboken6 import isValid
+
+        self._prune_invalid_toasts()
+        host = self._resolve_host_window(parent)
+        if not host or not self._active_toasts:
             return
 
         try:
             win_geom = host.geometry()
             right_x = win_geom.x() + win_geom.width() - self._margin_right
-            current_bottom_y = win_geom.y() + win_geom.height() - self._margin_bottom
+            bottom_y = win_geom.y() + win_geom.height() - self._margin_bottom
+            current_bottom_y = bottom_y
+            for animation in self._position_animations:
+                if isValid(animation):
+                    animation.stop()
+            self._position_animations.clear()
 
-            for toast in reversed(self._active_toasts):
-                if isValid(toast):
-                    toast.adjustSize()
-                    t_width = toast.width()
-                    t_height = toast.height()
-                    target_x = right_x - t_width
-                    target_y = current_bottom_y - t_height
-                    toast.move(QPoint(target_x, target_y))
-                    current_bottom_y = target_y - self._spacing
+            for depth, toast in enumerate(reversed(self._active_toasts)):
+                width = 340 if self._is_expanded or depth == 0 else 340 - depth * 16
+                toast.setFixedWidth(width)
+                toast.adjustSize()
+
+            front_y = bottom_y - self._active_toasts[-1].height()
+            for depth, toast in enumerate(reversed(self._active_toasts)):
+                width = toast.width()
+                target_x = right_x - width + (0 if self._is_expanded else depth * 8)
+                if self._is_expanded:
+                    target_y = current_bottom_y - toast.height()
+                    current_bottom_y = target_y - self.EXPANDED_SPACING
+                else:
+                    target_y = front_y - depth * self.COMPACT_OFFSET_Y
+                animation = QPropertyAnimation(toast, b"pos")
+                is_testing = os.environ.get("ANKIFORGE_ENV") == "testing" or os.environ.get("QT_QPA_PLATFORM") == "offscreen"
+                animation.setDuration(0 if is_testing else 180)
+                animation.setStartValue(toast.pos())
+                animation.setEndValue(QPoint(target_x, target_y))
+                animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+                animation.start()
+                self._position_animations.append(animation)
+            for toast in self._active_toasts:
+                toast.raise_()
+
+            self._refresh_header(host)
         except RuntimeError as err:
             logger.debug("Erreur géométrie toast (widget détruit) : %s", err)
 
+    def dismiss_all(self) -> None:
+        """Ferme toutes les cartes et vide les notifications en attente."""
+        self.clear()
+
     def clear(self) -> None:
-        """Ferme immédiatement tous les toasts actifs sans animation."""
+        """Ferme toutes les cartes sans animation et vide entièrement le deck."""
         from shiboken6 import isValid
 
-        for t in list(self._active_toasts):
-            if isValid(t):
+        self._is_clearing = True
+        self._leave_timer.stop()
+        for animation in self._position_animations:
+            if isValid(animation):
+                animation.stop()
+        self._position_animations.clear()
+        self._pending_queue.clear()
+        self._is_expanded = False
+        for toast in list(self._active_toasts):
+            if isValid(toast):
                 with contextlib.suppress(Exception):
-                    t._tick_timer.stop()
-                    t.fade_anim.stop()
-                    t.close()
-                    t.deleteLater()
+                    toast._tick_timer.stop()
+                    toast.fade_anim.stop()
+                    toast.close()
+                    toast.deleteLater()
         self._active_toasts.clear()
+        if self._deck_header is not None and isValid(self._deck_header):
+            self._deck_header.hide()
+        self._is_clearing = False
 
 
 def show_toast(
@@ -441,6 +715,10 @@ def show_toast(
     level: ToastLevel | str | None = None,
     title: str = "",
     duration_ms: int = 4000,
+    *,
+    notify_os: bool | None = None,
+    category: NotificationCategory | str = NotificationCategory.SYSTEM,
+    nav_target: dict[str, Any] | None = None,
 ) -> Toast | None:
     """Fonction globale pour afficher un toast flottant.
 
@@ -475,6 +753,9 @@ def show_toast(
         level=target_level,
         title=title,
         duration_ms=duration_ms,
+        notify_os=notify_os,
+        category=category,
+        nav_target=nav_target,
     )
 
 

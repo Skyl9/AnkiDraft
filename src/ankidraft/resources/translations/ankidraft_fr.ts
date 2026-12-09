@@ -3601,7 +3601,7 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_garde_fou_widget.py" line="+107"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_garde_fou_widget.py" line="+127"/>
         <location line="+109"/>
         <source>Annulé</source>
         <translation type="unfinished"></translation>
@@ -4277,14 +4277,12 @@ Gabarits : %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+131"/>
-        <location line="+281"/>
+        <location line="+139"/>
         <source>Nouvelle proposition de refactorisation reçue (#%1)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-279"/>
-        <location line="+281"/>
+        <location line="+2"/>
         <source>Nouvelle proposition reçue (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4310,18 +4308,18 @@ Gabarits : %3</source>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+1278"/>
+        <location line="+1397"/>
         <source>Étape %1 — %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1275"/>
-        <location line="+1291"/>
+        <location line="-1394"/>
+        <location line="+1410"/>
         <source>Proposition — %1 #%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1255"/>
+        <location line="-1374"/>
         <source>CARTE</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4352,7 +4350,98 @@ Gabarits : %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+337"/>
+        <location line="+371"/>
+        <location line="+728"/>
+        <source>Rétablir l&apos;ensemble des %1 proposition(s) annulée(s) en attente.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-727"/>
+        <location line="+728"/>
+        <source>Supprimer définitivement l&apos;ensemble des %1 proposition(s) annulée(s).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-726"/>
+        <location line="+1"/>
+        <location line="+727"/>
+        <location line="+1"/>
+        <source>Aucune proposition annulée à traiter.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-722"/>
+        <location line="+31"/>
+        <location line="+701"/>
+        <location line="+181"/>
+        <location line="+2"/>
+        <source>En attente de finalisation par l&apos;agent IA (commit_staged_bundle)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-913"/>
+        <location line="+732"/>
+        <source>Valider l&apos;ensemble des %1 proposition(s) en attente.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-730"/>
+        <location line="+1"/>
+        <location line="+732"/>
+        <location line="+1"/>
+        <source>Aucune proposition en attente à traiter.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-733"/>
+        <location line="+730"/>
+        <source>Rejeter l&apos;ensemble des %1 proposition(s) en attente.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-723"/>
+        <location line="+800"/>
+        <source>Lot : « %1 » • Étape %2 sur %3 • Réf. %4</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-800"/>
+        <location line="+801"/>
+        <source>Sans titre</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-799"/>
+        <location line="+813"/>
+        <source>Réf. %1 • Type : %2</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-811"/>
+        <location line="+813"/>
+        <source> • Note ciblée #%1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-794"/>
+        <location line="+784"/>
+        <source>Valider cette étape (Ctrl+Entrée)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-783"/>
+        <location line="+787"/>
+        <source>Interrompre et rejeter la suite du bloc (Suppr)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-786"/>
+        <location line="+424"/>
+        <source>Valider toutes les étapes du lot en une seule transaction</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="-386"/>
         <location line="+649"/>
         <source>PROPOSITIONS EN ATTENTE</source>
         <translation type="unfinished"></translation>
@@ -4463,12 +4552,7 @@ Votre collection Anki est parfaitement synchronisée et protégée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Valider toutes les étapes du lot en une seule transaction</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+19"/>
+        <location line="+23"/>
         <location line="+401"/>
         <source>Valider la modification</source>
         <translation type="unfinished"></translation>
@@ -4495,46 +4579,7 @@ Votre collection Anki est parfaitement synchronisée et protégée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>Rétablir l&apos;ensemble des %1 proposition(s) annulée(s) en attente.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Supprimer définitivement l&apos;ensemble des %1 proposition(s) annulée(s).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <location line="+1"/>
-        <source>Aucune proposition annulée à traiter.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <location line="+181"/>
-        <location line="+2"/>
-        <source>En attente de finalisation par l&apos;agent IA (commit_staged_bundle)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="-181"/>
-        <source>Valider l&apos;ensemble des %1 proposition(s) en attente.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Rejeter l&apos;ensemble des %1 proposition(s) en attente.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <location line="+1"/>
-        <source>Aucune proposition en attente à traiter.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+6"/>
+        <location line="+32"/>
         <source>Aucune proposition annulée</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4554,47 +4599,17 @@ Votre collection Anki est parfaitement synchronisée et protégée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+46"/>
-        <source>Lot : « %1 » • Étape %2 sur %3 • Réf. %4</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Sans titre</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="+52"/>
         <source>Valider cette étape</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Valider cette étape (Ctrl+Entrée)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Rejeter la suite du bloc</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Interrompre et rejeter la suite du bloc (Suppr)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Réf. %1 • Type : %2</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source> • Note ciblée #%1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+4"/>
+        <location line="+11"/>
         <source>Confirmer la suppression</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4666,7 +4681,7 @@ Votre collection Anki est parfaitement synchronisée et protégée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+102"/>
+        <location line="+103"/>
         <source>Cette proposition n&apos;est plus en attente. La liste a été actualisée.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9217,7 +9232,22 @@ Une nouvelle version sera automatiquement créée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/toast.py" line="+495"/>
+        <location filename="../../ui/widgets/toast.py" line="+94"/>
+        <source>Tout fermer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Tout fermer les notifications</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+502"/>
+        <source>+%1 en attente</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+178"/>
         <source>Aucune nouvelle carte ni modification détectée dans le paquet.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18417,7 +18447,7 @@ exact → section → page → lexical</source>
 <context>
     <name>KaTeXEditor</name>
     <message>
-        <location filename="../../ui/widgets/katex_editor.py" line="+270"/>
+        <location filename="../../ui/widgets/katex_editor.py" line="+282"/>
         <source>Texte Brut</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18856,7 +18886,7 @@ exact → section → page → lexical</source>
 <context>
     <name>MCPActivityDetailDialog</name>
     <message>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_dashboard_widget.py" line="-434"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_dashboard_widget.py" line="-161"/>
         <source>Succès</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18914,13 +18944,12 @@ exact → section → page → lexical</source>
 <context>
     <name>MCPServerDashboardWidget</name>
     <message>
-        <location line="+57"/>
-        <location line="+281"/>
+        <location line="+65"/>
         <source>Nouvelle proposition de refactorisation reçue</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-107"/>
+        <location line="+174"/>
         <source>Supervision &amp; Configuration</source>
         <translation type="unfinished"></translation>
     </message>
