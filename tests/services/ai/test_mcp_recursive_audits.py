@@ -135,6 +135,70 @@ def test_weakness_verbosity_uses_rendered_faces_and_penalizes_each_note_once() -
     assert f"Note #{boundary_note.id}" not in report
 
 
+def test_weakness_audit_reports_empty_conditional_physical_cards_once() -> None:
+    deck = DeckModel.create(name="Rectos conditionnels")
+    note_type = NoteTypeModel.create(
+        name="Conditionnels",
+        templates=json.dumps(
+            [
+                {
+                    "name": "Positif puis négatif",
+                    "qfmt": "{{#Gate}}{{^Optional}}{{Front}}{{/Optional}}{{/Gate}}",
+                    "afmt": "{{Back}}",
+                },
+                {"name": "Condition média", "qfmt": "{{#Image}}<img src='image.png'>{{/Image}}", "afmt": "{{Back}}"},
+                {"name": "Sans condition", "qfmt": "{{Front}}", "afmt": "{{Back}}"},
+            ]
+        ),
+    )
+    note = NoteModel.create(note_type=note_type)
+    note.add_version({"Gate": "oui", "Optional": "présent", "Front": "Question", "Back": "Réponse"})
+    empty_conditional = CardModel.create(deck=deck, note=note, template_index=0)
+    second_empty_conditional = CardModel.create(deck=deck, note=note, template_index=0)
+
+    empty_field_note = NoteModel.create(note_type=note_type)
+    empty_field_note.add_version({"Gate": "", "Front": "Question", "Back": "Réponse"})
+    empty_field_conditional = CardModel.create(deck=deck, note=empty_field_note, template_index=0)
+
+    media_note = NoteModel.create(note_type=note_type)
+    media_note.add_version({"Image": '<img src="image.png">', "Back": "Réponse"})
+    CardModel.create(deck=deck, note=media_note, template_index=1)
+
+    non_conditional_note = NoteModel.create(note_type=note_type)
+    non_conditional_note.add_version({"Front": "", "Back": "Réponse"})
+    CardModel.create(deck=deck, note=non_conditional_note, template_index=2)
+
+    cloze_type = NoteTypeModel.create(
+        name="Cloze à exclure",
+        templates=json.dumps(
+            [
+                {"name": "Conditionnel", "qfmt": "{{#Gate}}{{Front}}{{/Gate}}", "afmt": "{{Back}}"},
+                {"name": "Cloze au verso", "qfmt": "{{Front}}", "afmt": "{{cloze:Text}}"},
+            ]
+        ),
+    )
+    cloze_note = NoteModel.create(note_type=cloze_type)
+    cloze_note.add_version({"Gate": "", "Text": "{{c1::mot}}"})
+    CardModel.create(deck=deck, note=cloze_note, template_index=0)
+
+    out_of_range_note = NoteModel.create(note_type=note_type)
+    out_of_range_note.add_version({"Front": "", "Back": "Réponse"})
+    CardModel.create(deck=deck, note=out_of_range_note, template_index=99)
+
+    report = MCPToolRegistry.diagnose_deck_weaknesses(deck.name)
+
+    assert "Cartes conditionnelles au recto vide : 3" in report
+    assert report.count(f"Carte #{empty_conditional.id}") == 1
+    assert report.count(f"Carte #{second_empty_conditional.id}") == 1
+    assert report.count(f"Carte #{empty_field_conditional.id}") == 1
+    assert report.count("Carte #") == 3
+    assert f"Note #{note.id}" in report
+    assert "Rectos conditionnels" in report
+    assert "index 0" in report
+    assert "Positif puis négatif" in report
+    assert "Score de Santé Global : 100/100" in report
+
+
 def test_recursive_duplicates_beyond_legacy_limit() -> None:
     parent = DeckModel.create(name="Doublons")
     child = DeckModel.create(name="Doublons::Premier")

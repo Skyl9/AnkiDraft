@@ -32,7 +32,7 @@ from ankidraft.services.ai.mcp_tools._dependencies import (
     robust_json_loads,
     unicodedata,
 )
-from ankidraft.utils.anki_renderer import project_audit_text, render_card_text
+from ankidraft.utils.anki_renderer import project_audit_text, render_card_text, should_generate_card
 
 logger = logging.getLogger(__name__)
 
@@ -194,6 +194,76 @@ def _audit_deck_scope(deck_name: str, recursive: bool) -> ModelSelect[DeckModel]
         prefix = f"{deck_name}::"
         matches |= fn.SUBSTR(DeckModel.name, 1, len(prefix)).collate("BINARY") == prefix
     return DeckModel.select(DeckModel.id).where(matches)
+
+
+def _find_empty_conditional_cards(cards: list[CardModel], notes_by_id: dict[int, NoteModel]) -> list[dict[str, Any]]:
+    """Repère les cartes physiques standard dont le recto conditionnel est désormais vide."""
+    if not cards:
+        return []
+
+    note_ids = list(notes_by_id)
+    versions_by_note: dict[int, NoteVersionModel] = {}
+    note_type_ids = {int(note.note_type_id) for note in notes_by_id.values()}
+    note_types_by_id = {int(note_type.id): note_type for note_type in NoteTypeModel.select().where(NoteTypeModel.id.in_(note_type_ids))}
+    deck_ids = {int(card.deck_id) for card in cards}
+    deck_names_by_id = {int(deck.id): deck.name for deck in DeckModel.select().where(DeckModel.id.in_(deck_ids))}
+    active_versions = (
+        NoteVersionModel.select(NoteVersionModel, NoteModel)
+        .join(NoteModel)
+        .where(NoteModel.id.in_(note_ids), NoteVersionModel.is_active == True)  # noqa: E712
+        .order_by(NoteVersionModel.version_number.desc(), NoteVersionModel.id.desc())
+    )
+    for active_version in active_versions:
+        versions_by_note.setdefault(int(active_version.note.id), active_version)
+
+    templates_by_type: dict[int, list[Any]] = {}
+    fields_by_note: dict[int, dict[str, Any]] = {}
+    empty_cards_by_id: dict[int, dict[str, Any]] = {}
+    for card in cards:
+        note_id = int(card.note_id)
+        note = notes_by_id.get(note_id)
+        note_version = versions_by_note.get(note_id)
+        if note is None or note_version is None:
+            continue
+
+        note_type_id = int(note.note_type_id)
+        note_type = note_types_by_id.get(note_type_id)
+        if note_type is None:
+            continue
+        if note_type_id not in templates_by_type:
+            raw_templates = robust_json_loads(note_type.templates)
+            templates_by_type[note_type_id] = raw_templates if isinstance(raw_templates, list) else []
+        templates = templates_by_type[note_type_id]
+
+        has_cloze_template = any(isinstance(template, dict) and any("{{cloze:" in str(template.get(face) or "") for face in ("qfmt", "afmt")) for template in templates)
+        if has_cloze_template or not 0 <= card.template_index < len(templates):
+            continue
+
+        template = templates[card.template_index]
+        if not isinstance(template, dict):
+            continue
+        qfmt = str(template.get("qfmt") or "")
+        if not re.search(r"\{\{[#^]\s*[^}]+\}\}", qfmt):
+            continue
+
+        if note_id not in fields_by_note:
+            raw_fields = robust_json_loads(note_version.content)
+            fields_by_note[note_id] = raw_fields if isinstance(raw_fields, dict) else {}
+        fields = fields_by_note[note_id]
+        if should_generate_card(qfmt, fields):
+            continue
+
+        empty_cards_by_id.setdefault(
+            int(card.id),
+            {
+                "card_id": int(card.id),
+                "note_id": note_id,
+                "deck": deck_names_by_id.get(int(card.deck_id), "Inconnu"),
+                "template_index": card.template_index,
+                "template_name": str(template.get("name") or f"Gabarit {card.template_index + 1}"),
+            },
+        )
+    return list(empty_cards_by_id.values())
 
 
 def _classify_card_schedule(cards: list[CardModel]) -> tuple[int, int, int, int, list[CardModel]]:
@@ -359,17 +429,24 @@ def _format_weakness_report(
     status: str,
     verbose: list[dict[str, Any]],
     cloze: list[dict[str, Any]],
+    empty_conditional_cards: list[dict[str, Any]],
     wozniak: list[dict[str, Any]],
     actions: list[str],
 ) -> str:
     learning, young, mature, suspended, leeches = schedule
-    action_text = "\n".join(actions) if actions else "  ✅ Aucune faiblesse majeure détectée. Le paquet est en excellente santé !"
+    all_actions = list(actions)
+    if empty_conditional_cards:
+        all_actions.append("  • [RECTO CONDITIONNEL VIDE] Vérifier les champs de condition ou le gabarit des cartes listées ; aucune carte n'a été modifiée.")
+    action_text = "\n".join(all_actions) if all_actions else "  ✅ Aucune faiblesse majeure détectée. Le paquet est en excellente santé !"
     verbosity_details = "\n".join(
         "  - Note #{} : {}".format(
             item["note_id"],
             "; ".join(f"{face['face']} ({face['template']}, {face['chars']} car., {face['words']} mots)" for face in item["faces"]),
         )
         for item in verbose
+    )
+    conditional_details = "\n".join(
+        f"  - Carte #{item['card_id']} — Note #{item['note_id']} — Paquet '{item['deck']}' — index {item['template_index']} — Gabarit '{item['template_name']}'" for item in empty_conditional_cards
     )
     return (
         f"🩺 Diagnostic Chirurgical du Paquet '{deck_name}' :\n"
@@ -381,6 +458,8 @@ def _format_weakness_report(
         f"  • Surcharge textuelle / Verbosité (>200 car. ou >30 mots) : {len(verbose)}\n"
         f"  • Faces trop longues :\n{verbosity_details or '  (Aucune face au-delà des seuils)'}\n"
         f"  • Densité excessive d'occlusions (>5 clozes) : {len(cloze)}\n"
+        f"  • Cartes conditionnelles au recto vide : {len(empty_conditional_cards)}\n"
+        f"  • Détail des cartes conditionnelles :\n{conditional_details or '  (Aucune carte conditionnelle au recto vide)'}\n"
         f"  • Non-conformités ergonomiques Wozniak : {len(wozniak)}\n"
         f"- Actions chirurgicales recommandées :\n{action_text}"
     )
@@ -666,10 +745,23 @@ class CardsAuditMixin:
                 cloze.extend(note_cloze)
                 wozniak.extend(note_wozniak)
 
+            empty_conditional_cards = _find_empty_conditional_cards(cards, note_map)
             _merge_persisted_wozniak_audits(note_ids, wozniak)
             health, status = _weakness_score(schedule[4], verbose, cloze, wozniak)
             actions = _weakness_actions(schedule[4], verbose, cloze, wozniak)
-            return _format_weakness_report(deck_label, len(cards), len(note_map), schedule, health, status, verbose, cloze, wozniak, actions)
+            return _format_weakness_report(
+                deck_label,
+                len(cards),
+                len(note_map),
+                schedule,
+                health,
+                status,
+                verbose,
+                cloze,
+                empty_conditional_cards,
+                wozniak,
+                actions,
+            )
         except Exception as e:
             logger.error("Erreur diagnose_deck_weaknesses : %s", e)
             return f"Erreur lors du diagnostic chirurgical du paquet : {e}"
