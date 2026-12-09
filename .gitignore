@@ -85,7 +85,7 @@ Thumbs.db
 
 # --- Worktrees ---
 .worktrees/
-ankiforge_obsidian/
+ankidraft_obsidian/
 
 # --- Documentation Build & Outils Internes ---
 site/
