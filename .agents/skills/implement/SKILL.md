@@ -109,13 +109,14 @@ Prend en charge la réalisation d'une tâche, d'une spécification ou d'un ticke
      3. Re-valider l'intégralité de la chaîne via `uv run python script/verify.py`.
      4. Ne passer à l'étape 4 qu'une fois la porte canonique 100% au vert post-remédiation.
 4. **Mise à jour du statut Obsidian & Archivage Physique (Post-Revue)** :
-   - Mettre à jour l'en-tête du ticket : `**Statut :** ✅ Terminé` et cocher les critères d'acceptation.
-   - **Déplacement physique obligatoire** : déplacer la note du ticket de `ankiforge_obsidian/Tickets/ticket-actif/` vers `ankiforge_obsidian/Tickets/Archives/` (ainsi que les spécifications associées). La racine `Tickets/` ne doit jamais comporter de fichier à plat.
-   - Déplacer la carte dans `ankiforge_obsidian/Avancement du projet.md` vers `## ✅ Terminé (done)` en ajustant le lien vers `[[Tickets/Archives/<Nom>|<Titre>]]`.
-   - Vérifier l'absence de fichiers fantômes résiduels de 0 octet à la racine de `Tickets/`.
-   - Si la colonne `Terminé` dépasse 15 items, archiver les plus anciens dans `Archives - Tickets Terminés.md`.
+   - Mettre à jour l'en-tête du ticket : `**Statut :** ✅ Terminé · done` et cocher les critères d'acceptation.
+   - **Déplacement physique obligatoire** : déplacer la note de `ankiforge_obsidian/Tickets/ticket-actif/` vers `ankiforge_obsidian/Tickets/Archives/` (ainsi que tout brouillon associé, sans laisser de fichier à plat ou de 0 octet à la racine de `Tickets/`).
+   - Déplacer la carte dans `ankiforge_obsidian/Avancement du projet.md` vers `## ✅ Terminés (done)` en ajustant le lien vers `[[Tickets/Archives/<Nom>|<Titre>]]` et l'indexer en tête de `Archives - Tickets Terminés.md` (si `Terminés` dépasse 15 items, archiver les plus anciens).
    - **Sous-Dépôt Git Autonome** : `ankiforge_obsidian/` dispose de son propre dépôt Git ignoré par la racine. Ne jamais l'inclure dans un `git add` du projet principal ; proposer un commit dédié via `git -C ankiforge_obsidian`.
-   - **Arrêt immédiat** (One-shot pass).
+5. **Déblocage, Inventaire des Tickets Restants & Enchaînement des Lots Suivants** :
+   - **Déblocage des lots dépendants** : scanner les fiches de `ankiforge_obsidian/Tickets/ticket-actif/` au statut `blocked` référençant le ticket clôturé dans `**Prérequis :**`. Pour chaque ticket dont tous les prérequis sont désormais `done`, passer son statut à `🚀 Prêt pour agent · ready-for-agent`, retirer le tag `#bloque-...` levé et déplacer sa carte dans `Avancement du projet.md` vers `## 🚀 Prêts pour agent (ready-for-agent)`. Contrôler la cohérence via `uv run python .agents/skills/obsidian-vault/scripts/valider_vault.py`.
+   - **Vérification des tickets restants** : inspecter `Avancement du projet.md` et `Tickets/ticket-actif/` pour établir s'il reste des lots/tickets à traiter (en distinguant les lots fraîchement débloqués de la même série, les autres tickets `ready-for-agent` et ceux encore `blocked`) ou confirmer explicitement qu'il ne reste plus aucun ticket actif.
+   - **Proposition automatique des lots suivants** : présenter cet état des tickets restants en fin de réponse et proposer automatiquement à l'utilisateur via `ask_question` (option `(Recommended)` en tête) d'enchaîner immédiatement sur le prochain lot prêt (`/implement <Ticket>`) ou de préparer les commits (`/proposer-commits`), sans lancer de nouveau ticket ni committer avant son accord explicite.
 
 ## When NOT to use this skill
 
