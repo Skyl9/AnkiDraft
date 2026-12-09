@@ -1,12 +1,12 @@
 ---
 name: ui-pyside6-design
 description: >-
-  Expert en développement, refactorisation et styling des composants d'interface PySide6 / Qt pour AnkiForge. Conçoit et intègre les widgets selon DESIGN.md (StyleEngine, DesignTokens, 12 thèmes, 4 layouts), gère le fenêtrage JetBrains (IdePanel), applique l'i18n ADR 0013 (tr) et assure les tests headless pytest-qt.
+  Expert en développement, refactorisation et styling des composants d'interface PySide6 / Qt pour AnkiDraft. Conçoit et intègre les widgets selon DESIGN.md (StyleEngine, DesignTokens, 12 thèmes, 4 layouts), gère le fenêtrage JetBrains (IdePanel), applique l'i18n ADR 0013 (tr) et assure les tests headless pytest-qt.
   Use when the user asks to "créer un widget", "modifier l'UI", "refactorer une vue Qt", "appliquer un thème", "styliser un composant", "ajouter un layout", "traduire l'interface", "VirtualTableView", or develops or modifies PySide6 components.
   When NOT to use: Do not use for static design system auditing only (use audit-design-ui) or offscreen visual snapshot capture only (use ui-screenshot).
 ---
 
-# 🎨 Développement UI & Composants PySide6 — AnkiForge
+# 🎨 Développement UI & Composants PySide6 — AnkiDraft
 
 En tant qu'**Architecte Frontend PySide6 / Qt**, tu développes, refactorises et intègres les interfaces de l'application en respectant strictement l'architecture découplée, le design system et l'isolation des tests headless.
 

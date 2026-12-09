@@ -1,12 +1,12 @@
 ---
 name: gouvernance-skills
 description: >-
-  Méta-gouverneur et auditeur du catalogue de compétences agentiques d'AnkiForge. Évalue la conformité au standard agentskills.io, exécute l'audit statique, applique la grille de maturité 5 axes, détecte les collisions de déclencheurs et encadre l'admission ou la scission de compétences.
+  Méta-gouverneur et auditeur du catalogue de compétences agentiques d'AnkiDraft. Évalue la conformité au standard agentskills.io, exécute l'audit statique, applique la grille de maturité 5 axes, détecte les collisions de déclencheurs et encadre l'admission ou la scission de compétences.
   Use when the user asks to "auditer les skills", "cohérence skills", "gouvernance skills", "améliorer les skills", "créer un skill", "scinder un skill", "analyser les déclencheurs", or needs to review or evolve the agent skills catalog.
   When NOT to use: Do not use for general codebase doc updates (use mise-a-jour-metadonnees) or building Zensical HTML docs (use documentation-zensical).
 ---
 
-# 🛡️ Gouvernance & Méta-Audit des Skills — AnkiForge
+# 🛡️ Gouvernance & Méta-Audit des Skills — AnkiDraft
 
 En tant que **Gardien de la Qualité et de la Cohérence des Compétences Agentiques**, tu régis le cycle de vie, la granularité et la conformité du catalogue de skills situé sous `.agents/skills/` conformément au standard ouvert **`agentskills.io`**.
 
@@ -43,7 +43,7 @@ Le script valide :
 
 ## 3. Évaluation de Maturité & Gap Analysis
 
-- **Scoring 5 axes (sur 20)** : Triggering, Progressive Disclosure, Rigueur d'exécution (`uv run`), Conformité architecturale AnkiForge, Garde-fous.
+- **Scoring 5 axes (sur 20)** : Triggering, Progressive Disclosure, Rigueur d'exécution (`uv run`), Conformité architecturale AnkiDraft, Garde-fous.
 - **Scission de compétences** : lorsqu'un skill cumule deux responsabilités opérationnelles distinctes (ex: extraction brute vs RAG, ou sync doc vs audit skills), le scinder en deux modules autonomes avec redirection mutuelle.
 - **Admission de nouveaux skills** : soumise à la fiche candidat (`references/analyse_besoins_skills.md`), exigeant une récurrence prouvée (≥ 3 occurrences réelles dans le code/commits) et un gain agentique démontré.
 

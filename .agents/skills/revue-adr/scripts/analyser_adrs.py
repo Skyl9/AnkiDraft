@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Script d'analyse, d'audit de santé et de détection de clusters pour les ADRs d'AnkiForge.
+"""Script d'analyse, d'audit de santé et de détection de clusters pour les ADRs d'AnkiDraft.
 
 Vérifie :
 1. La structure, le titre et le statut de chaque ADR dans docs/adr/ (0001-slug.md).
@@ -287,7 +287,7 @@ def run_audit(adr_dir: Path, json_output: bool = False) -> int:
 
 def main() -> int:
     """Point d'entrée CLI pour le diagnostic des ADRs."""
-    parser = argparse.ArgumentParser(description="Audit et analyse du registre docs/adr/ d'AnkiForge.")
+    parser = argparse.ArgumentParser(description="Audit et analyse du registre docs/adr/ d'AnkiDraft.")
     parser.add_argument(
         "--adr-dir",
         type=Path,

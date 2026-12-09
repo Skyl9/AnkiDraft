@@ -1,17 +1,17 @@
 ---
 name: tdd
 description: >-
-  Méthodologie du développement piloté par les tests (Red-Green-Refactor) en Python 3.12 pour AnkiForge. Définit les règles des boucles de tests aux coutures publiques, la conception pour la testabilité et la prévention des anti-patterns de test.
+  Méthodologie du développement piloté par les tests (Red-Green-Refactor) en Python 3.12 pour AnkiDraft. Définit les règles des boucles de tests aux coutures publiques, la conception pour la testabilité et la prévention des anti-patterns de test.
   Use when the user asks to "tdd", "red-green-refactor", "écrire les tests d'abord", "test-first", "concevoir par les tests", or wants to build features and bugfixes test-first in Python.
   When NOT to use: Do not use for orchestrating full ticket lifecycle, pre-push gate and code reviews (use implement).
 ---
 
-# 🔴🟢 Test-Driven Development (TDD) — AnkiForge
+# 🔴🟢 Test-Driven Development (TDD) — AnkiDraft
 
-Le **TDD** est la boucle itérative stricte **Rouge ➔ Vert ➔ Refactorisation**. Cette compétence est la référence méthodologique garantissant que cette boucle produise des tests fiables, véloces et pérennes dans l'écosystème Python 3.12, PySide6 et Peewee d'AnkiForge.
+Le **TDD** est la boucle itérative stricte **Rouge ➔ Vert ➔ Refactorisation**. Cette compétence est la référence méthodologique garantissant que cette boucle produise des tests fiables, véloces et pérennes dans l'écosystème Python 3.12, PySide6 et Peewee d'AnkiDraft.
 
 > **Guides associés** :
-> - [tests.md](tests.md) : Exemples comparatifs (Bons vs Mauvais tests) sur les 3 piliers d'AnkiForge.
+> - [tests.md](tests.md) : Exemples comparatifs (Bons vs Mauvais tests) sur les 3 piliers d'AnkiDraft.
 > - [mocking.md](mocking.md) : Lignes directrices de mock aux frontières système (Mocks LLM, BDD SQLite mémoire, workers).
 
 ---

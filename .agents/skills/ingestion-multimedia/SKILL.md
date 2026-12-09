@@ -1,12 +1,12 @@
 ---
 name: ingestion-multimedia
 description: >-
-  Expert en extraction et conversion de documents multimédia pour AnkiForge. Convertit PDF (Marker OCR / pypdf), audio/transcription STT, vidéos YouTube, pages web, DOCX, PPTX, EPUB, notebooks et code source en Markdown propre avec extraction des médias associés.
+  Expert en extraction et conversion de documents multimédia pour AnkiDraft. Convertit PDF (Marker OCR / pypdf), audio/transcription STT, vidéos YouTube, pages web, DOCX, PPTX, EPUB, notebooks et code source en Markdown propre avec extraction des médias associés.
   Use when the user asks to "ingérer un document", "parser un pdf/docx/epub/pptx", "importer une vidéo youtube", "transcrire un audio", "extraire un site web", "installer Marker", "OCR un pdf", "extraire les images d'un document", or needs to parse a source into Markdown.
   When NOT to use: Do not use for semantic chunking, vector indexing, document delimitation, or card coverage alignment (use rag-smart-coverage).
 ---
 
-# 🎬 Ingestion Multimédia — AnkiForge
+# 🎬 Ingestion Multimédia — AnkiDraft
 
 En tant qu'**Expert Ingestion & Parsing**, tu transformes toute source brute (fichiers, médias, URLs) en Markdown propre avec extraction des images associées via `MediaManager`.
 

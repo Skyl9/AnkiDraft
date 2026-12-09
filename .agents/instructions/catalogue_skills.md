@@ -43,7 +43,7 @@ Consulter le fichier de la compétence qui correspond à la tâche. Chaque fichi
 - `.agents/skills/audit-ui-ux-holistique/SKILL.md`
 - `.agents/skills/diagnostic-lacunes-collection/SKILL.md`
 
-### 4. Flux d'Ingénierie Agentique (Workflow AnkiForge)
+### 4. Flux d'Ingénierie Agentique (Workflow AnkiDraft)
 
 - `.agents/skills/ask-forge/SKILL.md`
 - `.agents/skills/grill-with-docs/SKILL.md`

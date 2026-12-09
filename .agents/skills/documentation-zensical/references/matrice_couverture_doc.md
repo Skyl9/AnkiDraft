@@ -30,7 +30,7 @@ Cette matrice permet à l'agent d'identifier en un coup d'œil les modules appli
 > ✅ **Fait en 2026-09** : `docs/guides/catalogue_outils_mcp.md` (29 outils MCP) et `docs/guides/faq_depannage.md` (Ollama, Marker, SQLite verrouillée, secrets) ont été créés et référencés dans `zensical.toml`.
 
 1. **`docs/dev/architecture_skills_agents.md` (Architecture des Skills & Agents)** :
-   - Présentation de la philosophie Antigravity / Progressive Disclosure dans AnkiForge.
+   - Présentation de la philosophie Antigravity / Progressive Disclosure dans AnkiDraft.
    - Comment concevoir, tester et auditer un nouveau skill.
 
 2. **`docs/guides/guide_jinja2_personas.md` (Snippets de prompts & personas par filière)** :

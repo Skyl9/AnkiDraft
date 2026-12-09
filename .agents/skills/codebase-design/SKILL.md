@@ -1,7 +1,7 @@
 ---
 name: codebase-design
 description: >-
-  Vocabulaire et principes de conception de modules profonds (deep modules) et de coutures (seams) dans AnkiForge. Permet de concevoir des interfaces compactes cachant une grande complexité, faciles à tester et à maintenir.
+  Vocabulaire et principes de conception de modules profonds (deep modules) et de coutures (seams) dans AnkiDraft. Permet de concevoir des interfaces compactes cachant une grande complexité, faciles à tester et à maintenir.
   Use when the user asks to "codebase-design", "concevoir un module", "modularisation profonde", "deep modules", "placer une couture", "définir une interface", or wants to design clean interfaces with high leverage.
   When NOT to use: Do not use for domain glossary and ADRs (use domain-modeling), writing tests first (use tdd) or running full feature implementation (use implement).
 ---

@@ -1,6 +1,6 @@
 {
   // ===========================================================================
-  // Configuration Kilo Code v7+ — AnkiForge
+  // Configuration Kilo Code v7+ — AnkiDraft
   // Emplacement : ./kilo.jsonc (racine du dépôt)
   // Documentation & Validation : https://app.kilo.ai/config.json
   // ===========================================================================
@@ -30,7 +30,7 @@
   "references": {
     "adr": {
       "path": "docs/adr",
-      "description": "Architecture Decision Records (ADR 0001 à 0049) d'AnkiForge"
+      "description": "Architecture Decision Records (ADR 0001 à 0049) d'AnkiDraft"
     },
     "architecture": {
       "path": "docs/Dossier_architecture",
@@ -122,7 +122,7 @@
       "mode": "primary",
       "color": "#10b981",
       "steps": 50,
-      "prompt": "Tu es l'architecte d'implémentation PySide6 d'AnkiForge. Tu implémentes les tickets d'`ankiforge_obsidian/Tickets/` en respectant strictement `DESIGN.md` (zéro couleur hex/rgba en dur, utilisation de `DesignTokens`, `load_phosphor_icon` / `load_on_accent_icon`, `self.tr()` ADR 0013, `catalog.py` ADR 0032, compatibilité des 4 layouts et 24 thèmes via `refresh_theme()`). Toute modification UI doit être validée par un test headless `pytest-qt`.",
+      "prompt": "Tu es l'architecte d'implémentation PySide6 d'AnkiDraft. Tu implémentes les tickets d'`ankiforge_obsidian/Tickets/` en respectant strictement `DESIGN.md` (zéro couleur hex/rgba en dur, utilisation de `DesignTokens`, `load_phosphor_icon` / `load_on_accent_icon`, `self.tr()` ADR 0013, `catalog.py` ADR 0032, compatibilité des 4 layouts et 24 thèmes via `refresh_theme()`). Toute modification UI doit être validée par un test headless `pytest-qt`.",
       "permission": {
         "read": "allow",
         "edit": "allow",
@@ -143,11 +143,11 @@
       "prompt": "Active la compétence audit-ui-ux-holistique. Analyse de manière transversale les vues, dialogues, sous-widgets et ViewModels concernés en les croisant avec DESIGN.md et .agents/skills/audit-ui-ux-holistique/references/grille-audit-holistique.md. Restitue ton diagnostic Senior en français puis génère les tickets dans ankiforge_obsidian/Tickets/ et ankiforge_obsidian/Avancement du projet.md selon .agents/skills/audit-ui-ux-holistique/references/gabarit-tickets-obsidian.md (règle One-Shot Action & Stop)."
     },
     "audit-drift": {
-      "description": "Détecte les composants dupliqués, couleurs en dur et violations de DesignTokens sur tout src/ankiforge/ui/",
-      "prompt": "Active la compétence audit-ui-ux-holistique. Scanne src/ankiforge/ui/views/ et src/ankiforge/ui/dialogs/ pour repérer : 1) les couleurs hex/rgba codées en dur hors DesignTokens, 2) les widgets dupliqués localement qui devraient consommer src/ankiforge/ui/components/, 3) les émojis texte au lieu d'icônes Phosphor, 4) les conteneurs QFrame imbriqués créant un effet Box-in-Box. Regroupe les constats en tickets atomiques pour le Kanban Obsidian."
+      "description": "Détecte les composants dupliqués, couleurs en dur et violations de DesignTokens sur tout src/ankidraft/ui/",
+      "prompt": "Active la compétence audit-ui-ux-holistique. Scanne src/ankidraft/ui/views/ et src/ankidraft/ui/dialogs/ pour repérer : 1) les couleurs hex/rgba codées en dur hors DesignTokens, 2) les widgets dupliqués localement qui devraient consommer src/ankidraft/ui/components/, 3) les émojis texte au lieu d'icônes Phosphor, 4) les conteneurs QFrame imbriqués créant un effet Box-in-Box. Regroupe les constats en tickets atomiques pour le Kanban Obsidian."
     },
     "verify-forge": {
-      "description": "Exécute la porte de vérification complète AnkiForge (tests, raccourcis, skills)",
+      "description": "Exécute la porte de vérification complète AnkiDraft (tests, raccourcis, skills)",
       "prompt": "Lance uv run python script/verify.py, uv run python script/check_shortcuts_drift.py et uv run python .agents/skills/gouvernance-skills/scripts/auditer_coherence_skills.py, puis résume l'état en français."
     }
   }

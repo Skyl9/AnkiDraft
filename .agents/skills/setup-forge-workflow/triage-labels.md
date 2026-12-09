@@ -1,6 +1,6 @@
 # Triage Labels & Machine à États
 
-Ce fichier documente les rôles de triage canoniques d'AnkiForge pour le traqueur d'issues Obsidian (`ankiforge_obsidian/Tickets/`).
+Ce fichier documente les rôles de triage canoniques d'AnkiDraft pour le traqueur d'issues Obsidian (`ankiforge_obsidian/Tickets/`).
 
 | Rôle technique (`triage-role`) | Libellé dans le traqueur (`Statut :`) | Sens |
 | :--- | :--- | :--- |

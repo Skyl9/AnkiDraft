@@ -1,9 +1,9 @@
 ---
 name: audit-performance
-description: Audit de performance et de réactivité Qt/backend d'AnkiForge. Use when the user asks to "audit performance", "lenteur", "réactivité", "blocage thread principal", "N+1 Peewee", "appel réseau bloquant", "imports lourds", "UI qui freeze" or "QThread/QThreadPool". Detects main-thread blocks, N+1 queries, missing db.atomic() and heavy-synchronous work, and produces a report under audits/.
+description: Audit de performance et de réactivité Qt/backend d'AnkiDraft. Use when the user asks to "audit performance", "lenteur", "réactivité", "blocage thread principal", "N+1 Peewee", "appel réseau bloquant", "imports lourds", "UI qui freeze" or "QThread/QThreadPool". Detects main-thread blocks, N+1 queries, missing db.atomic() and heavy-synchronous work, and produces a report under audits/.
 ---
 
-# Audit Performance & Réactivité AnkiForge
+# Audit Performance & Réactivité AnkiDraft
 
 En tant qu'**Auditeur Performance & Architecture Qt**, tu identifies les causes de lenteur et les blocages de l'interface (thread principal), puis tu produis un rapport de performance exploitable.
 

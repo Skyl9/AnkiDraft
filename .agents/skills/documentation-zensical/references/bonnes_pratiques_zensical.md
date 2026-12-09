@@ -1,6 +1,6 @@
-# Bonnes Pratiques & Composants Graphiques Zensical — AnkiForge 🎨
+# Bonnes Pratiques & Composants Graphiques Zensical — AnkiDraft 🎨
 
-Ce guide rassemble la syntaxe exacte et les composants visuels pris en charge par le moteur de rendu Zensical d'AnkiForge (compatible Material for MkDocs).
+Ce guide rassemble la syntaxe exacte et les composants visuels pris en charge par le moteur de rendu Zensical d'AnkiDraft (compatible Material for MkDocs).
 
 ---
 
@@ -49,7 +49,7 @@ Indispensables pour présenter des alternatives équivalentes (ex: commande CLI 
 
 === "Ligne de Commande (CLI)"
     \`\`\`bash
-    uv run ankiforge --dev --smoke-test
+    uv run ankidraft --dev --smoke-test
     \`\`\`
 ```
 
@@ -121,6 +121,6 @@ Support natif des formules mathématiques :
 ## 6. Boutons et Éléments Interactifs
 
 ```markdown
-[Télécharger la dernière version](https://github.com/Skyl9/AnkiForge/releases){ .md-button .md-button--primary }
-[Consulter le code source](https://github.com/Skyl9/AnkiForge){ .md-button }
+[Télécharger la dernière version](https://github.com/Skyl9/AnkiDraft/releases){ .md-button .md-button--primary }
+[Consulter le code source](https://github.com/Skyl9/AnkiDraft){ .md-button }
 ```

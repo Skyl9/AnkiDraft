@@ -1,4 +1,4 @@
-# Gabarit Canonique des Tickets UI/UX Obsidian - AnkiForge
+# Gabarit Canonique des Tickets UI/UX Obsidian - AnkiDraft
 
 Ce référentiel garantit que chaque critique UI/UX issue de `audit-ui-ux-holistique` produit des notes de tickets 100 % compatibles avec `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md` et le workflow d'implémentation (`/implement`, `/tdd`).
 
@@ -35,7 +35,7 @@ Respecter **exactement** l'ordre des 7 champs d'en-tête ci-dessous :
 
 ## 🎯 Contexte
 
-<Expliquer en 2-4 phrases le problème ergonomique ou visuel du point de vue de l'utilisateur et de la cohérence globale d'AnkiForge. Préciser pourquoi l'implémentation actuelle crée une friction cognitive, une rupture de hiérarchie visuelle ou une dérive par rapport à `DESIGN.md`.>
+<Expliquer en 2-4 phrases le problème ergonomique ou visuel du point de vue de l'utilisateur et de la cohérence globale d'AnkiDraft. Préciser pourquoi l'implémentation actuelle crée une friction cognitive, une rupture de hiérarchie visuelle ou une dérive par rapport à `DESIGN.md`.>
 
 ## 🔍 Constats (Analyse de code)
 
@@ -45,7 +45,7 @@ Respecter **exactement** l'ordre des 7 champs d'en-tête ci-dessous :
 
 ## 👤 User Story
 
-En tant qu'utilisateur d'AnkiForge, je veux <bénéfice ergonomique concret : ex. distinguer immédiatement l'action principale des réglages secondaires sans surcharge visuelle>, afin de <gain d'usage dans le flux de travail>.
+En tant qu'utilisateur d'AnkiDraft, je veux <bénéfice ergonomique concret : ex. distinguer immédiatement l'action principale des réglages secondaires sans surcharge visuelle>, afin de <gain d'usage dans le flux de travail>.
 
 ## 📋 Critères d'Acceptation
 

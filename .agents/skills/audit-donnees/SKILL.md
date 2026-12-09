@@ -1,11 +1,11 @@
 ---
 name: audit-donnees
-description: Audit de l'intégrité du modèle de données et des migrations Peewee d'AnkiForge. Use when the user asks to "audit BDD", "audit base de données", "audit données", "Peewee", "données orphelines", "CASCADE", "db.atomic", "intégrité référentielle", "migrations" or "index manquants". Checks ForeignKeyField cascade, NOT NULL, atomicity, orphaned data and migration coverage; produces a report under audits/.
+description: Audit de l'intégrité du modèle de données et des migrations Peewee d'AnkiDraft. Use when the user asks to "audit BDD", "audit base de données", "audit données", "Peewee", "données orphelines", "CASCADE", "db.atomic", "intégrité référentielle", "migrations" or "index manquants". Checks ForeignKeyField cascade, NOT NULL, atomicity, orphaned data and migration coverage; produces a report under audits/.
 ---
 
-# Audit Données & Modèle Peewee AnkiForge
+# Audit Données & Modèle Peewee AnkiDraft
 
-En tant qu'**Auditeur Modèle de Données (Peewee)**, tu évalues l'intégrité référentielle, l'atomicité des écritures, la complétude des migrations et les risques de données orphelines du modèle de données d'AnkiForge, puis tu produis un rapport priorisé.
+En tant qu'**Auditeur Modèle de Données (Peewee)**, tu évalues l'intégrité référentielle, l'atomicité des écritures, la complétude des migrations et les risques de données orphelines du modèle de données d'AnkiDraft, puis tu produis un rapport priorisé.
 
 ## 1. Périmètre & Sources de Vérité
 

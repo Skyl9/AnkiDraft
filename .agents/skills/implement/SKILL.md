@@ -39,7 +39,7 @@ Prend en charge la réalisation d'une tâche, d'une spécification ou d'un ticke
   2. Implémenter le code minimal pour passer le test au vert.
   3. Refactoriser pour la lisibilité et la compacité.
   4. **Exécution ciblée obligatoire** : exécuter exclusivement la commande de test ciblée spécifiée dans le ticket (`uv run pytest tests/path/test_xxx.py::test_nom` ou `-k ...`) ; interdiction formelle d'exécuter la suite complète `pytest` pendant la boucle TDD.
-- **Règles d'ingénierie AnkiForge obligatoires** :
+- **Règles d'ingénierie AnkiDraft obligatoires** :
   - Typage strict 100% (`mypy`).
   - Aucun `print()`, utiliser exclusivement le logging asynchrone (`logging.getLogger(__name__)`).
   - Tests UI Qt 100% headless (`pytest-qt`, `QT_QPA_PLATFORM=offscreen`).

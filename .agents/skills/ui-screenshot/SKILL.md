@@ -2,16 +2,16 @@
 name: ui-screenshot
 description: >
   Permet à l'agent de capturer des captures d'écran (screenshots) haute résolution de n'importe
-  quelle vue d'AnkiForge en mode headless/offscreen et de les inspecter visuellement avec view_file.
-  Activer lorsque l'utilisateur demande de "capturer une vue", "screenshot AnkiForge", "inspecter
+  quelle vue d'AnkiDraft en mode headless/offscreen et de les inspecter visuellement avec view_file.
+  Activer lorsque l'utilisateur demande de "capturer une vue", "screenshot AnkiDraft", "inspecter
   visuellement", "voir le rendu", "valider l'UI graphiquement", "before/after refonte", "capture
   offscreen Qt", "vérifier l'affichage", "voir la maquette en action" ou demande une validation
   visuelle après modification d'un composant PySide6.
 ---
 
-# 📸 Compétence : Inspecteur Graphique & Capture d'Écran Autonome (AnkiForge UI Inspector)
+# 📸 Compétence : Inspecteur Graphique & Capture d'Écran Autonome (AnkiDraft UI Inspector)
 
-Cette compétence permet à l'agent d'inspecter visuellement l'application **AnkiForge**, de vérifier le rendu des composants Qt (PySide6) et de valider les refontes d'interfaces sans intervention de l'utilisateur.
+Cette compétence permet à l'agent d'inspecter visuellement l'application **AnkiDraft**, de vérifier le rendu des composants Qt (PySide6) et de valider les refontes d'interfaces sans intervention de l'utilisateur.
 
 ---
 
@@ -97,4 +97,4 @@ Pour chaque menu à refondre :
 - L'utilisateur demande uniquement un **audit de code UI** sans besoin de validation visuelle → utiliser `audit-design-ui`.
 - La validation demandée porte sur la **logique métier** d'un composant (signaux/slots, données) et non son rendu → utiliser les tests pytest.
 - L'environnement **n'a pas de driver graphique offscreen** Qt disponible (`QT_QPA_PLATFORM=offscreen` doit fonctionner) — tester d'abord avec `uv run python -c "from PySide6.QtWidgets import QApplication"`.
-- L'utilisateur demande une **comparaison de maquette web** avec l'UI Qt → utiliser le skill `maquette-studio` ou `ankiforge-qt-translator`.
+- L'utilisateur demande une **comparaison de maquette web** avec l'UI Qt → utiliser le skill `maquette-studio` ou `ankidraft-qt-translator`.

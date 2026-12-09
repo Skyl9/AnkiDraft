@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Script d'audit statique et de contrôle de cohérence pour les skills AnkiForge.
+"""Script d'audit statique et de contrôle de cohérence pour les skills AnkiDraft.
 
 Vérifie :
 1. La structure et le frontmatter YAML de chaque skill dans .agents/skills/*/SKILL.md
@@ -307,7 +307,7 @@ def audit_skills(repo_root: Path) -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Audit de cohérence des skills AnkiForge")
+    parser = argparse.ArgumentParser(description="Audit de cohérence des skills AnkiDraft")
     parser.add_argument("--json", action="store_true", help="Afficher le résultat au format JSON")
     parser.add_argument("--quiet", action="store_true", help="Afficher uniquement les erreurs")
     args = parser.parse_args()
@@ -321,7 +321,7 @@ def main() -> int:
         return 0 if audit_res["status"] != "FAIL" else 1
 
     _print(f"\n{'=' * 60}")
-    _print(f"📊 Audit de Cohérence des Skills AnkiForge [{audit_res['status']}]")
+    _print(f"📊 Audit de Cohérence des Skills AnkiDraft [{audit_res['status']}]")
     _print(f"{'=' * 60}")
     _print(f"Skills analysés : {audit_res['skills_found']}")
 

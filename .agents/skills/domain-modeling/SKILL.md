@@ -1,20 +1,20 @@
 ---
 name: domain-modeling
 description: >-
-  Modélisation du domaine métier d'AnkiForge, enrichissement continu du glossaire CONTEXT.md et enregistrement des décisions d'architecture (ADR) structurantes dans docs/adr/.
+  Modélisation du domaine métier d'AnkiDraft, enrichissement continu du glossaire CONTEXT.md et enregistrement des décisions d'architecture (ADR) structurantes dans docs/adr/.
   Use when the user asks to "domain-modeling", "modéliser le domaine", "définir un terme métier", "enrichir CONTEXT.md", "ajouter un ADR", or wants to align terms and architectural decisions.
   When NOT to use: Do not use for technical module interface design (use codebase-design), full feature interview (use grill-with-docs), or pure glossary reading.
 ---
 
 # 📖 Modélisation du Domaine Métier (Domain Modeling)
 
-Construire et affûter activement le modèle de domaine d'AnkiForge au fil de la conception : challenger la terminologie, éliminer les faux synonymes, éprouver les cas limites et figer les arbitrages dans le glossaire partagé et le registre d'ADRs.
+Construire et affûter activement le modèle de domaine d'AnkiDraft au fil de la conception : challenger la terminologie, éliminer les faux synonymes, éprouver les cas limites et figer les arbitrages dans le glossaire partagé et le registre d'ADRs.
 
 ---
 
-## 1. Structure Mono-Contexte d'AnkiForge
+## 1. Structure Mono-Contexte d'AnkiDraft
 
-AnkiForge fonctionne rigoureusement en **mono-contexte** :
+AnkiDraft fonctionne rigoureusement en **mono-contexte** :
 
 ```
 /

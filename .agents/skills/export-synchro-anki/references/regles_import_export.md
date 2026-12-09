@@ -41,9 +41,9 @@ Workflow : `analyze_archive()` → décision humaine éventuelle → `commit_imp
 | Étape | Classe / Méthode | Rôle |
 |---|---|---|
 | Export | `ExportManager.export_deck(deck_id, output_path, export_only_new=True)` | .apkg via genanki |
-| Carte | `AnkiForgeCard(ord, suspend=False, flags=0)` | Contrôle suspend/flags à l'écriture |
-| Écriture | `AnkiForgeCard.write_to_db(db_cursor, ...)` | Enregistrement dans la BDD Anki du paquet |
-| JSON | `AnkiForgeCard` attrs complets dans `export_deck` | Export préservant FSRS (`due`) et la suspension |
+| Carte | `AnkiDraftCard(ord, suspend=False, flags=0)` | Contrôle suspend/flags à l'écriture |
+| Écriture | `AnkiDraftCard.write_to_db(db_cursor, ...)` | Enregistrement dans la BDD Anki du paquet |
+| JSON | `AnkiDraftCard` attrs complets dans `export_deck` | Export préservant FSRS (`due`) et la suspension |
 
 **Vérification d'usage** : exporter avec `export_only_new=True` par défaut ; re-importer le paquet
 produit et contrôler qu'aucune carte n'est dupliquée.

@@ -55,7 +55,7 @@ Un ADR doit consigner **pourquoi** un choix a été fait parmi des alternatives,
 
 Tout ADR présent dans `docs/adr/` doit comporter un statut unifié et lisible dès les premières lignes du document.
 
-### Statuts autorisés dans AnkiForge :
+### Statuts autorisés dans AnkiDraft :
 | Statut | Signification |
 | :--- | :--- |
 | `Accepté` | Décision active, en vigueur dans l'architecture actuelle. |

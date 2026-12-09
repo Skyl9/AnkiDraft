@@ -4,9 +4,9 @@ Construire **plusieurs variantes structurellement différentes** d'un widget, di
 
 ---
 
-## 1. Principes dans AnkiForge
+## 1. Principes dans AnkiDraft
 
-Dans l'environnement desktop Qt/PySide6 d'AnkiForge, le prototypage UI s'appuie sur deux approches :
+Dans l'environnement desktop Qt/PySide6 d'AnkiDraft, le prototypage UI s'appuie sur deux approches :
 
 ### Approche A : Banc d'Essai Autonome Dédié (Préférée)
 Créer un script de démonstration jetable (ex: `script/prototype_<nom_vue>.py`) instanciant un dialogue ou une fenêtre de banc d'essai contenant un **`QStackedWidget`** pour basculer instantanément entre les variantes via une barre d'onglets ou des boutons radio.

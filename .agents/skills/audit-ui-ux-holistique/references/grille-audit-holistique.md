@@ -1,6 +1,6 @@
-# Grille d'Audit UI/UX Holistique - Référentiel Senior AnkiForge
+# Grille d'Audit UI/UX Holistique - Référentiel Senior AnkiDraft
 
-Ce document détaille les points de contrôle techniques et ergonomiques à vérifier lors d'un audit transversal multi-fichiers d'AnkiForge (`PySide6` + `StyleEngine`).
+Ce document détaille les points de contrôle techniques et ergonomiques à vérifier lors d'un audit transversal multi-fichiers d'AnkiDraft (`PySide6` + `StyleEngine`).
 
 ---
 
@@ -96,7 +96,7 @@ C'est le défaut classique des interfaces conçues par des développeurs : voulo
 
 ---
 
-## Axe 5 : Affordances, Clavier & Hygiène AnkiForge
+## Axe 5 : Affordances, Clavier & Hygiène AnkiDraft
 
 - **Vraies vs Fausses Affordances** :
   - Si un élément n'est pas cliquable (ex: carte de KPI passif comme `_make_kpi_stat`), il ne doit avoir **ni `CursorShape.PointingHandCursor`, ni effet `:hover` sur la bordure, ni forme de capsule `FilterChipButton`**.

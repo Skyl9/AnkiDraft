@@ -1,14 +1,14 @@
 ---
 name: diagnostic-lacunes-collection
 description: >-
-  Audit neuro-symbolique et détection des lacunes de connaissances de la collection AnkiForge (Approche F, ADR 0057) via l'outil FastMCP diagnose_domain_knowledge_gaps. Guide le Blueprint conceptuel, le sauvetage transversal de cartes orphelines, l'analyse des 3 pathologies cognitives (Type 1 Absences, Type 2 Non-atomicité, Type 3 Liant bilingue) et la remédiation par Staged Bundles avec métrologie DomainMetrics.
+  Audit neuro-symbolique et détection des lacunes de connaissances de la collection AnkiDraft (Approche F, ADR 0057) via l'outil FastMCP diagnose_domain_knowledge_gaps. Guide le Blueprint conceptuel, le sauvetage transversal de cartes orphelines, l'analyse des 3 pathologies cognitives (Type 1 Absences, Type 2 Non-atomicité, Type 3 Liant bilingue) et la remédiation par Staged Bundles avec métrologie DomainMetrics.
   Use when the user asks to "diagnostiquer les lacunes", "détecter les trous", "auditer un domaine", "lacunes de connaissances", "décloisonner la collection", "domain gap", "diagnose_domain_knowledge_gaps", "taux de couverture de domaine", or wants to evaluate mastery of a study topic across all decks.
   When NOT to use: Do not use for raw document parsing (use ingestion-multimedia), chunking/vector search (use rag-smart-coverage), or card model design (use modeles-cartes-jinja).
 ---
 
 # 🧠 Diagnostic Neuro-Symbolique des Lacunes & Décloisonnement de Collection
 
-Ce skill formalise l'usage du moteur de diagnostic de domaine d'AnkiForge (**Approche F**, [ADR 0057](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)) et de l'outil FastMCP `diagnose_domain_knowledge_gaps`.
+Ce skill formalise l'usage du moteur de diagnostic de domaine d'AnkiDraft (**Approche F**, [ADR 0057](file:///Users/tristanrigaud-humbert/PycharmProjects/AnkiForge/docs/adr/0057-outillage-mcp-ancrage-documentaire-et-skills-couverture-enrichissement-deck.md)) et de l'outil FastMCP `diagnose_domain_knowledge_gaps`.
 
 ---
 

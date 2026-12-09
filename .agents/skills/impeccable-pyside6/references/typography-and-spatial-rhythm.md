@@ -1,6 +1,6 @@
-# Typographie et Rythme Spatial — AnkiForge
+# Typographie et Rythme Spatial — AnkiDraft
 
-Ce guide formalise l'échelle métrique, les tokens typographiques et la grille spatiale d'AnkiForge, définis dans `DESIGN.md`. Ces règles garantissent une harmonie visuelle sans couture entre toutes les vues de l'application.
+Ce guide formalise l'échelle métrique, les tokens typographiques et la grille spatiale d'AnkiDraft, définis dans `DESIGN.md`. Ces règles garantissent une harmonie visuelle sans couture entre toutes les vues de l'application.
 
 ---
 
@@ -36,7 +36,7 @@ Caption / Helper / Meta  10px / Regular 400     COLOR_TEXT_MUTED
 
 Toutes les marges (`setContentsMargins`), espacements de layout (`setSpacing`) et rembourrages intérieurs dérivent de la grille mathématique de 4px.
 
-| Constante | Valeur | Usage Précis dans AnkiForge |
+| Constante | Valeur | Usage Précis dans AnkiDraft |
 | :--- | :--- | :--- |
 | `SPACING_XS` | **4px** | Écart entre icône et texte inline, espacement interne micro-badge |
 | `SPACING_SM` | **8px** | Espacement standard entre contrôles consécutifs, marges compactes |

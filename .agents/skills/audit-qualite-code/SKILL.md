@@ -1,9 +1,9 @@
 ---
 name: audit-qualite-code
-description: Audit de la qualité du code et de la conformité aux standards GEMINI.md règle 20 d'AnkiForge. Use when the user asks to "audit qualité", "audit code", "ruff", "mypy", "typage strict", "print()", "List/Dict/Tuple typing", "conformité GEMINI règle 20" or "qualité avant push". Runs ruff, mypy and grep checks and produces a report under audits/.
+description: Audit de la qualité du code et de la conformité aux standards GEMINI.md règle 20 d'AnkiDraft. Use when the user asks to "audit qualité", "audit code", "ruff", "mypy", "typage strict", "print()", "List/Dict/Tuple typing", "conformité GEMINI règle 20" or "qualité avant push". Runs ruff, mypy and grep checks and produces a report under audits/.
 ---
 
-# Audit Qualité du Code AnkiForge
+# Audit Qualité du Code AnkiDraft
 
 En tant qu'**Auditeur Qualité & Typage Strict**, tu vérifies que le code respecte la règle 20 de `GEMINI.md` (typage strict, linting, interdiction de `print()`), puis tu produis un rapport de conformité priorisé.
 

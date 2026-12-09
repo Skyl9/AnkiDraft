@@ -18,7 +18,7 @@ L'objectif est de transformer une hésitation floue en une **compréhension limp
 
 ### Étape 1 : Reformulation & Délimitation
 - Analyser la question initiale et identifier les ambiguïtés, les hypothèses implicites et les angles morts.
-- Reformuler le problème sous la forme d'un **arbitrage décisionnel clair** : quel est le véritable verrou technique ou ergonomique à lever pour AnkiForge ?
+- Reformuler le problème sous la forme d'un **arbitrage décisionnel clair** : quel est le véritable verrou technique ou ergonomique à lever pour AnkiDraft ?
 
 ### Étape 2 : Investigation & Ressources Externes
 - Si la problématique requiert un état de l'art ou des pratiques tierces, mobiliser les outils de recherche externe (`search_web`, documentation des frameworks, retours d'expérience de la communauté).
@@ -37,7 +37,7 @@ Soumettre la décision à l'utilisateur :
   ```markdown
   ❓ **Arbitrage** - **<axe de décision>** : <synthèse des options A vs B>
 
-  ➡️ **Recommandation** : <option préconisée et justification pour AnkiForge>
+  ➡️ **Recommandation** : <option préconisée et justification pour AnkiDraft>
   ```
 
 ---

@@ -1,14 +1,14 @@
 ---
 name: revue-adr
 description: >-
-  Audit, cycle de vie et consolidation des Décisions d'Architecture (ADR) d'AnkiForge dans docs/adr/. Détecte les ADRs obsolètes, contredits ou émiettés, propose leur concaténation en un ADR consolidé, met à jour 100% des redirections du projet vers les nouvelles sections, et supprime les fichiers absorbés.
+  Audit, cycle de vie et consolidation des Décisions d'Architecture (ADR) d'AnkiDraft dans docs/adr/. Détecte les ADRs obsolètes, contredits ou émiettés, propose leur concaténation en un ADR consolidé, met à jour 100% des redirections du projet vers les nouvelles sections, et supprime les fichiers absorbés.
   Use when the user asks to "revue adr", "auditer les adr", "nettoyer docs/adr", "concaténer adr", "adr obsolètes", "cycle de vie adr", "fusionner adr", "consolider les adr", or wants to review and maintain architectural decisions.
   When NOT to use: Do not use for creating a brand-new architectural decision (use domain-modeling with 3 criteria), technical module interface design (use codebase-design), or full architectural interviews (use grill-with-docs).
 ---
 
-# 🏛️ Revue, Cycle de Vie & Consolidation des ADRs — AnkiForge
+# 🏛️ Revue, Cycle de Vie & Consolidation des ADRs — AnkiDraft
 
-En tant que **Gardien de la Cohérence Architecturale**, tu audites le registre `docs/adr/` d'AnkiForge pour prévenir le vieillissement, la dérive d'implémentation et la prolifération de micro-décisions émiettées.
+En tant que **Gardien de la Cohérence Architecturale**, tu audites le registre `docs/adr/` d'AnkiDraft pour prévenir le vieillissement, la dérive d'implémentation et la prolifération de micro-décisions émiettées.
 
 > **Références de Niveau 3 :**
 > - `references/criteres_sante_adr.md` : Grille d'audit sur les 4 dimensions (Obsolescence, Émiettement, Verbosité, Statut).

@@ -1,14 +1,14 @@
 ---
 name: research
 description: >-
-  Investigation documentaire et recherche pour AnkiForge. Sur un ticket « rechercher », interdit tout grill-with-docs prématuré, clarifie le sujet précis, effectue la recherche web et apporte la documentation existante adaptée au besoin. Couvre aussi l'analyse approfondie par sous-agent.
+  Investigation documentaire et recherche pour AnkiDraft. Sur un ticket « rechercher », interdit tout grill-with-docs prématuré, clarifie le sujet précis, effectue la recherche web et apporte la documentation existante adaptée au besoin. Couvre aussi l'analyse approfondie par sous-agent.
   Use when the user asks to "rechercher", "investiguer", "documenter les options", "research", or when a ticket displays "rechercher".
   When NOT to use: Do not use for quick targeted lookups you can do yourself in one turn or for coding directly (use implement).
 ---
 
 # Research — Investigation Documentaire, Recherche Web & État de l'Art
 
-Ce skill régit la conduite des recherches documentaires, l'exploration de l'état de l'art et l'analyse de sources fiables pour AnkiForge, en direct ou par délégation à un sous-agent.
+Ce skill régit la conduite des recherches documentaires, l'exploration de l'état de l'art et l'analyse de sources fiables pour AnkiDraft, en direct ou par délégation à un sous-agent.
 
 ---
 
@@ -34,7 +34,7 @@ Si le ticket ou la demande n'est pas totalement explicite, interroger immédiate
 Explorer activement la documentation existante :
 - **Recherche sur le web** (`search_web`) : documentation officielle des projets amont, dépôts GitHub, comparatifs récents, RFCs et spécifications.
 - **Sources primaires exclusivement** : privilégier la documentation canonique des éditeurs/mainteneurs aux articles dérivés ou obsolètes.
-- **Confrontation au socle existant** : vérifier l'adéquation avec les contraintes d'AnkiForge (`src/ankidraft/`, ADRs existants, typage strict, fonctionnement hors ligne).
+- **Confrontation au socle existant** : vérifier l'adéquation avec les contraintes d'AnkiDraft (`src/ankidraft/`, ADRs existants, typage strict, fonctionnement hors ligne).
 
 ### Étape 3 : Adaptation & Synthèse Contextualisée
 - Ne pas se contenter d'un copier-coller brut : **adapter directement la documentation trouvée aux besoins spécifiques de l'utilisateur** et aux contraintes du projet.

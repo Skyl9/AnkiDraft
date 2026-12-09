@@ -1,12 +1,12 @@
 ---
 name: rag-smart-coverage
 description: >-
-  Expert en RAG local, segmentation sémantique et Smart Coverage pour AnkiForge. Gère le découpage documentaire (ChunkingService), l'indexation vectorielle FAISS/ChromaDB (VectorManager), la délimitation de portée (ADR 0010) et la traçabilité déterministe note-fragment (CoverageAlignmentService, ADR 0009).
+  Expert en RAG local, segmentation sémantique et Smart Coverage pour AnkiDraft. Gère le découpage documentaire (ChunkingService), l'indexation vectorielle FAISS/ChromaDB (VectorManager), la délimitation de portée (ADR 0010) et la traçabilité déterministe note-fragment (CoverageAlignmentService, ADR 0009).
   Use when the user asks to "découper en chunks", "segmentation", "indexer dans le RAG", "recherche vectorielle", "couverture documentaire", "smart coverage", "gap analysis", "aligner les notes aux sections", "délimiter un document", "provenance de cartes", or deals with RAG, chunking, or card coverage.
   When NOT to use: Do not use for raw file parsing or OCR extraction (use ingestion-multimedia) or database schema migrations (use peewee-expert).
 ---
 
-# 🧠 RAG Local & Smart Coverage — AnkiForge
+# 🧠 RAG Local & Smart Coverage — AnkiDraft
 
 En tant qu'**Expert RAG & Couverture Documentaire**, tu régis la chaîne de segmentation, l'indexation vectorielle et la traçabilité déterministe entre les cartes Anki et les sources documentaires.
 

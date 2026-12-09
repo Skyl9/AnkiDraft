@@ -22,7 +22,7 @@ Avant d'écrire du code ou de figer une architecture, classer chaque assertion t
 > [!IMPORTANT]
 > **Règle du Seuil Incompressible** : Si $\text{Suppositions} + \text{Inconnus} \ge 2$ (ou si le ratio d'inconnus $\ge 30\%$), **le Doubt-Driven Development se déclenche AUTOMATIQUEMENT**. Interdiction formelle de coder avant d'avoir instruit les doutes et transformé les suppositions en faits certifiés.
 
-## 🔄 2. Matrice d'Intervention aux 5 Étapes du Ticket AnkiForge
+## 🔄 2. Matrice d'Intervention aux 5 Étapes du Ticket AnkiDraft
 
 | Étape Ticket | Question Contradictoire Clé | Déclencheur DDD |
 | :--- | :--- | :--- |

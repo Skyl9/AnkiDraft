@@ -1,6 +1,6 @@
-# Guide Normatif Conventional Comments — AnkiForge
+# Guide Normatif Conventional Comments — AnkiDraft
 
-Cette référence définit le standard de restitution des commentaires de revue de code au sein du projet AnkiForge, inspiré du standard international [Conventional Comments](https://conventionalcomments.org/).
+Cette référence définit le standard de restitution des commentaires de revue de code au sein du projet AnkiDraft, inspiré du standard international [Conventional Comments](https://conventionalcomments.org/).
 
 ---
 
@@ -53,7 +53,7 @@ Chaque commentaire de revue doit respecter scrupuleusement la structure suivante
 
 ### 🟢 `APPROVE`
 - **Condition** : 0 `issue (blocking)`.
-- **Signification** : Le diff respecte tous les standards AnkiForge et satisfait la spécification du ticket. Les suggestions éventuelles sont non bloquantes.
+- **Signification** : Le diff respecte tous les standards AnkiDraft et satisfait la spécification du ticket. Les suggestions éventuelles sont non bloquantes.
 
 ### 🔴 `REQUEST_CHANGES`
 - **Condition** : $\ge 1$ `issue (blocking)`.

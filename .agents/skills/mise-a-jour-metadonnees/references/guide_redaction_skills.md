@@ -1,4 +1,4 @@
-# Guide de Rédaction et de Conception des Skills — AnkiForge ✍️
+# Guide de Rédaction et de Conception des Skills — AnkiDraft ✍️
 
 Ce guide fournit le modèle canonique et les conventions d'écriture pour tout nouveau skill agentique créé dans `.agents/skills/`.
 
@@ -28,7 +28,7 @@ description: >
   or needs to [cas d'usage précis].
 ---
 
-# 🚀 Nom du Skill — AnkiForge
+# 🚀 Nom du Skill — AnkiDraft
 
 En tant qu'[Expert / Spécialiste du Domaine], ton rôle est de [mission claire].
 

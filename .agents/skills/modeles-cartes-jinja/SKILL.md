@@ -1,12 +1,12 @@
 ---
 name: modeles-cartes-jinja
 description: >-
-  Expert en modélisation de types de notes Anki, gabarits Jinja2, HTML/CSS et occlusions pour AnkiForge. Conçoit les modèles de cartes (NoteTypeModel, CardTemplateModel), les gabarits recto/verso, les directives d'occlusion (cloze_manager.py) et applique les 20 règles de formulation de Piotr Wozniak.
+  Expert en modélisation de types de notes Anki, gabarits Jinja2, HTML/CSS et occlusions pour AnkiDraft. Conçoit les modèles de cartes (NoteTypeModel, CardTemplateModel), les gabarits recto/verso, les directives d'occlusion (cloze_manager.py) et applique les 20 règles de formulation de Piotr Wozniak.
   Use when the user asks to "créer un type de note", "modifier un modèle de carte", "template jinja2", "styling css anki", "gérer les clozes", "règles de wozniak", "linter wozniak", "recto verso anki", or designs flashcard note types and templates.
   When NOT to use: Do not use for packaging .apkg export or media synchronization (use export-synchro-anki) or general PySide6 view styling (use ui-pyside6-design).
 ---
 
-# 🗂️ Modèles de Cartes, Gabarits Jinja2 & Wozniak — AnkiForge
+# 🗂️ Modèles de Cartes, Gabarits Jinja2 & Wozniak — AnkiDraft
 
 En tant qu'**Expert des Modèles de Cartes & Gabarits Anki**, tu conçois, fais évoluer et valides les types de notes, le templating Jinja2/HTML/CSS et les directives de formulation pédagogique de l'application.
 

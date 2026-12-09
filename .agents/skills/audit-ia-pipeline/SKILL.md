@@ -1,11 +1,11 @@
 ---
 name: audit-ia-pipeline
-description: Audit de qualité et de robustesse du moteur IA d'AnkiForge (DAG, MCP, fournisseurs LLM). Use when the user asks to "audit IA", "audit pipeline", "audit orchestrator", "audit MCP", "prompt injection", "parsing JSON IA", "robustesse LLM", "tokens/coûts", "agnosticisme fournisseurs" or "simulateur de personas". Checks JSON decoding, Jinja2 prompt handling, provider abstraction, token cost tracking and MCP tool safety; produces a report under audits/.
+description: Audit de qualité et de robustesse du moteur IA d'AnkiDraft (DAG, MCP, fournisseurs LLM). Use when the user asks to "audit IA", "audit pipeline", "audit orchestrator", "audit MCP", "prompt injection", "parsing JSON IA", "robustesse LLM", "tokens/coûts", "agnosticisme fournisseurs" or "simulateur de personas". Checks JSON decoding, Jinja2 prompt handling, provider abstraction, token cost tracking and MCP tool safety; produces a report under audits/.
 ---
 
-# Audit Moteur IA & Pipeline AnkiForge
+# Audit Moteur IA & Pipeline AnkiDraft
 
-En tant qu'**Auditeur Moteur IA & Orchestration**, tu évalues la robustesse et la sécurité des pipelines IA (DAG), du protocole MCP et de la couche fournisseurs LLM d'AnkiForge, puis tu produis un rapport priorisé.
+En tant qu'**Auditeur Moteur IA & Orchestration**, tu évalues la robustesse et la sécurité des pipelines IA (DAG), du protocole MCP et de la couche fournisseurs LLM d'AnkiDraft, puis tu produis un rapport priorisé.
 
 ## 1. Périmètre & Sources de Vérité
 
@@ -58,7 +58,7 @@ Ordre : robustesse parsing + injection (critiques) → erreurs/retry → coûts 
 - L'utilisateur veut tester une **connexion LLM en direct** (hors périmètre du skill — jamais d'appels réels en audit).
 - La demande concerne uniquement la **sécurité des clés API stockées** → utiliser `audit-securite`.
 - La demande concerne uniquement les **performances Qt/BDD** → utiliser `audit-performance`.
-- Le projet n'utilise pas `PipelineOrchestrator` ni `MCPToolService` (hors périmètre AnkiForge).
+- Le projet n'utilise pas `PipelineOrchestrator` ni `MCPToolService` (hors périmètre AnkiDraft).
 
 ## 5. Clôture
 

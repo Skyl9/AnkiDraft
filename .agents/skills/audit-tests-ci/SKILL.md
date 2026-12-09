@@ -1,9 +1,9 @@
 ---
 name: audit-tests-ci
-description: Audit de la qualité du jeu de tests et de la configuration CI/CD d'AnkiForge. Use when the user asks to "audit tests", "audit CI", "couverture", "coverage", "mock", "mocking LLM", "pytest", "headless", "pre-commit", "workflows GitHub Actions" or "fiabilité des tests". Checks mocking discipline, headless constraints, coverage gates and CI workflows; produces a report under audits/.
+description: Audit de la qualité du jeu de tests et de la configuration CI/CD d'AnkiDraft. Use when the user asks to "audit tests", "audit CI", "couverture", "coverage", "mock", "mocking LLM", "pytest", "headless", "pre-commit", "workflows GitHub Actions" or "fiabilité des tests". Checks mocking discipline, headless constraints, coverage gates and CI workflows; produces a report under audits/.
 ---
 
-# Audit Tests & CI AnkiForge
+# Audit Tests & CI AnkiDraft
 
 En tant qu'**Auditeur QA & CI/CD**, tu évalues la discipline de test (isolation, mocking, headless), la couverture et la robustesse des workflows GitHub Actions/pre-commit, puis tu produis un rapport priorisé.
 
@@ -35,7 +35,7 @@ grep -rInE "(OpenAI\(|Client\(|Anthropic\(|genai\.|ollama|requests\.(get|post))\
 
 1. **Mocking LLM 100 %** : aucun test ne doit initier de vraie connexion à OpenAI/Anthropic/Gemini/Ollama. Vérifier le fixture/driver utilisé à travers la suite (mock déterministe des fournisseurs, embeddings, retrieveurs). Toute occurrence d'instanciation réelle est une violation bloquante.
 2. **Discipline des mocks BDD** : interdiction stricte de `MagicMock`/`patch` sur les modèles Peewee — utiliser la fixture `mock_db` (in-memory `mode=memory&cache=shared`). Signaler tout contournement.
-3. **Headless UI & Multimédia** : les tests UI doivent fonctionner sans affichage (`QT_QPA_PLATFORM=offscreen`, `QTWEBENGINE_DISABLE_SANDBOX=1`, `ANKIFORGE_MOCK_WEBENGINE=1` dans `conftest.py`) ; pas de snapshot visuel (jugé instable). Tout test chargeant un fichier audio dans `QMediaPlayer` doit impérativement employer un binaire MP3 structurellement valide (`MINIMAL_VALID_MP3_BYTES` de `conftest.py`) pour éliminer les warnings FFmpeg bas-niveau (`Failed to find two consecutive MPEG audio frames`).
+3. **Headless UI & Multimédia** : les tests UI doivent fonctionner sans affichage (`QT_QPA_PLATFORM=offscreen`, `QTWEBENGINE_DISABLE_SANDBOX=1`, `ANKIDRAFT_MOCK_WEBENGINE=1` dans `conftest.py`) ; pas de snapshot visuel (jugé instable). Tout test chargeant un fichier audio dans `QMediaPlayer` doit impérativement employer un binaire MP3 structurellement valide (`MINIMAL_VALID_MP3_BYTES` de `conftest.py`) pour éliminer les warnings FFmpeg bas-niveau (`Failed to find two consecutive MPEG audio frames`).
 4. **`time.sleep`** dans `tests/` : interdit (problèmes de flakiness) — remplacer par attente d'événement (`SignalSpy`, polling court, `qtbot.waitSignal`/`waitUntil`).
 5. **Pyramide & isolation** : tests unitaires purs < 10 ms (zéro BDD, zéro widget, zéro réseau) ; identifier les tests lents (> 1 s) via marqueur `slow`/collect durations.
 6. **Pytest config** : `pytest.ini` (`--strict-markers`, testpaths, addopts xdist, timeout) cohérent avec conftest ; markers documentés et 100% assignés (aucun test sans marqueur unitaire/intégration/UI).
@@ -60,7 +60,7 @@ Actions ordonnées (flakiness/mocking d'abord), puis optimisations CI (durées, 
 - La demande est d'**écrire un nouveau test** pour une fonctionnalité → utiliser les outils d'édition directement.
 - L'utilisateur veut uniquement **relancer la suite de tests** sans audit (`uv run pytest` suffit).
 - La requête concerne les **performances de l'application** (lenteur UI, N+1 queries) → utiliser `audit-performance`.
-- Le workflow CI dont parle l'utilisateur est un **projet différent** (hors AnkiForge GitHub Actions).
+- Le workflow CI dont parle l'utilisateur est un **projet différent** (hors AnkiDraft GitHub Actions).
 - Les **erreurs de tests** signalées sont déjà triagées et le correctif est connu — passer directement à la correction.
 
 ## 5. Clôture

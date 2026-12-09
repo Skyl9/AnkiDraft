@@ -1,11 +1,11 @@
 ---
 name: audit-securite
-description: Audit sécurité du code source d'AnkiForge. Use when the user asks to "audit sécurité", "vérifier les secrets", "bandit", "scan de clés API", "durcissement", "sandbox PYTHON_TOOL", "SSRF", "extraction zip dangereuse", "WebEngine" or to find hardcoded API keys, dangerous subprocess/exec, or missing redaction in logs. Runs bandit + gitleaks and produces a targetted security report under audits/.
+description: Audit sécurité du code source d'AnkiDraft. Use when the user asks to "audit sécurité", "vérifier les secrets", "bandit", "scan de clés API", "durcissement", "sandbox PYTHON_TOOL", "SSRF", "extraction zip dangereuse", "WebEngine" or to find hardcoded API keys, dangerous subprocess/exec, or missing redaction in logs. Runs bandit + gitleaks and produces a targetted security report under audits/.
 ---
 
-# Audit Sécurité AnkiForge
+# Audit Sécurité AnkiDraft
 
-En tant qu'**Auditeur Sécurité & Code Review Expert**, tu inspectes le code source d'AnkiForge pour identifier les vulnérabilités exploitables, les fuites de secrets, les exécutions non confinées et les accès réseau non validés, puis tu produis un rapport de sécurité priorisé.
+En tant qu'**Auditeur Sécurité & Code Review Expert**, tu inspectes le code source d'AnkiDraft pour identifier les vulnérabilités exploitables, les fuites de secrets, les exécutions non confinées et les accès réseau non validés, puis tu produis un rapport de sécurité priorisé.
 
 ## 1. Périmètre & Sources de Vérité
 
@@ -69,7 +69,7 @@ Actions ordonnées (critiques d'abord : secrets exposés, exécution non confin�
 - La demande est une **CVE sur une dépendance externe** (bibliothèque PyPI) → utiliser `audit-dependances`.
 - L'utilisateur veut seulement **corriger un hardcoded secret déjà identifié** sans audit complet.
 - La requête porte sur la **qualité du code** (typage, lint) et non sur la sécurité → utiliser `audit-qualite-code`.
-- La demande concerne une **vulnérabilité dans un système tiers** (serveur, infra) et non dans le code source AnkiForge.
+- La demande concerne une **vulnérabilité dans un système tiers** (serveur, infra) et non dans le code source AnkiDraft.
 - Les outils `bandit` et `gitleaks` **ne sont pas disponibles** dans l'environnement : vérifier d'abord que `uv run bandit --version` fonctionne.
 
 ## 5. Clôture

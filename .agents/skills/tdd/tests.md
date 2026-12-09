@@ -1,6 +1,6 @@
-# Bons et Mauvais Tests dans AnkiForge 🧪
+# Bons et Mauvais Tests dans AnkiDraft 🧪
 
-Ce guide fournit des exemples comparatifs concrets en Python 3.12 sur les **3 piliers d'AnkiForge** : algorithmique pure, persistance Peewee ORM et composants UI PySide6 headless.
+Ce guide fournit des exemples comparatifs concrets en Python 3.12 sur les **3 piliers d'AnkiDraft** : algorithmique pure, persistance Peewee ORM et composants UI PySide6 headless.
 
 ---
 

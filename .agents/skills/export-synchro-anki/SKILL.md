@@ -1,7 +1,7 @@
 ---
 name: export-synchro-anki
 description: >
-  Expert en import/export Anki et synchronisation pour AnkiForge. Analyse, importe et fusionne des
+  Expert en import/export Anki et synchronisation pour AnkiDraft. Analyse, importe et fusionne des
   paquets .apkg/.colpkg (règles de merge intelligentes, gestion des conflits), exporte des decks en
   .apkg à IDs stables (suspend, flags ; jamais d'ordonnancement ni de FSRS), et administre les médias (déduplication MD5, compression
   zstd, nettoyage des orphelins). Intervient sur src/ankidraft/services/cards/ (ImportManager,
@@ -12,7 +12,7 @@ description: >
   "measured anki flags", or needs import/export or media handling for Anki.
 ---
 
-# 🔁 Export & Synchronisation Anki — AnkiForge
+# 🔁 Export & Synchronisation Anki — AnkiDraft
 
 En tant qu'**Expert Synchronisation Anki**, tu importes, fusionnes et exportes des paquets Anki sans
 perte de données, en respectant l'isolation par profil et l'atomicité des commits.
@@ -43,7 +43,7 @@ perte de données, en respectant l'isolation par profil et l'atomicité des comm
 ## 3. Exporter un deck
 
 1. `ExportManager().export_deck(deck_id, output_path, export_only_new=True)` → `.apkg` (genanki),
-   IDs stables via `generate_stable_id()` ; cartes suspendues/flags via `AnkiForgeCard(suspend, flags)`.
+   IDs stables via `generate_stable_id()` ; cartes suspendues/flags via `AnkiDraftCard(suspend, flags)`.
 2. Vérifier qu'un **ré-import** du paquet n'entraîne **aucun doublon** (ids stables ⇒ idempotent).
 3. `CardModelIO` : notes types exportables en JSON/bundle pour réutilisation entre profils.
 

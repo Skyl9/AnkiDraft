@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Script d'audit technique et de validation pour la documentation Zensical d'AnkiForge.
+"""Script d'audit technique et de validation pour la documentation Zensical d'AnkiDraft.
 
 Vérifie :
 1. La concordance entre la navigation de zensical.toml et les fichiers réels de docs/ (orphelins & liens morts).

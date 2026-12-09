@@ -1,7 +1,7 @@
 ---
 name: grill-with-docs
 description: >-
-  Interview contradictoire rigoureuse pour cadrer une idée, explorer l'arbre de décision et affûter une fonctionnalité dans AnkiForge, avec mise à jour du glossaire CONTEXT.md et enregistrement d'ADRs.
+  Interview contradictoire rigoureuse pour cadrer une idée, explorer l'arbre de décision et affûter une fonctionnalité dans AnkiDraft, avec mise à jour du glossaire CONTEXT.md et enregistrement d'ADRs.
   Use when the user asks to "grill-with-docs", "grilling", "grill-me", "grille-moi", "cadrer l'idée", "cadrer la fonctionnalité", "affûter le besoin", "relentless interview", or wants an architectural interview with paper trail.
   When NOT to use: Do not use when the idea is already fully decided and ready for specification (use to-spec) or coding (use implement).
 disable-model-invocation: true
@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 # 🎯 Grill With Docs — Cadrage & Affûtage d'Architecture
 
-Mène une interview méthodique, contradictoire et rigoureuse pour affûter une idée ou une évolution d'AnkiForge, modéliser l'espace des choix et maintenir en continu une trace écrite vérifiable dans le dépôt.
+Mène une interview méthodique, contradictoire et rigoureuse pour affûter une idée ou une évolution d'AnkiDraft, modéliser l'espace des choix et maintenir en continu une trace écrite vérifiable dans le dépôt.
 
 ---
 

@@ -1,9 +1,9 @@
 ---
 name: audit-dependances
-description: Audit des dépendances, de la chaîne logicielle et du build d'AnkiForge. Use when the user asks to "audit dépendances", "pip-audit", "CVE", "vulnérabilités dépendances", "outdated", "licences", "supply chain", "uv.lock" or "build Nuitka". Runs pip-audit + uv pip list --outdated and reviews dependency/build choices; produces a report under audits/.
+description: Audit des dépendances, de la chaîne logicielle et du build d'AnkiDraft. Use when the user asks to "audit dépendances", "pip-audit", "CVE", "vulnérabilités dépendances", "outdated", "licences", "supply chain", "uv.lock" or "build Nuitka". Runs pip-audit + uv pip list --outdated and reviews dependency/build choices; produces a report under audits/.
 ---
 
-# Audit Dépendances & Chaîne Logicielle AnkiForge
+# Audit Dépendances & Chaîne Logicielle AnkiDraft
 
 En tant qu'**Auditeur Supply Chain & Build**, tu évalues la sécurité (`pip-audit`), la fraîcheur, la séparation dépendances groupe dev/docs et la cohérence avec le build Nuitka/extension C, puis tu produis un rapport priorisé.
 

@@ -1,12 +1,12 @@
-# Lignes Directrices de Mocking dans AnkiForge 🎭
+# Lignes Directrices de Mocking dans AnkiDraft 🎭
 
-Dans AnkiForge, le mocking obéit à des règles d'ingénierie strictes destinées à garantir des tests déterministes, ultra-rapides (< 15s pour la suite fast) et sans fuite mémoire ni coût externe.
+Dans AnkiDraft, le mocking obéit à des règles d'ingénierie strictes destinées à garantir des tests déterministes, ultra-rapides (< 15s pour la suite fast) et sans fuite mémoire ni coût externe.
 
 ---
 
 ## 1. Où Poser les Mocks : Les Frontières Système Uniquement
 
-Dans AnkiForge, on mocke exclusivement aux **frontières externes réelles** que l'application ne contrôle pas :
+Dans AnkiDraft, on mocke exclusivement aux **frontières externes réelles** que l'application ne contrôle pas :
 
 ### A. Fournisseurs d'IA & Embeddings (Règle Absolue non négociable)
 - **Zéro appel réel en test** : interdiction absolue d'appeler les API distantes (OpenAI, Gemini, Anthropic) ou locales (démon Ollama).

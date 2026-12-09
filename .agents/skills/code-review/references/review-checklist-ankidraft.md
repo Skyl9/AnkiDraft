@@ -1,4 +1,4 @@
-# Checklist Canonique de Revue de Code — AnkiForge
+# Checklist Canonique de Revue de Code — AnkiDraft
 
 Cette checklist constitue la référence opérationnelle pour l'**Axe 1 — Standards** de la compétence `code-review`.
 
@@ -17,7 +17,7 @@ Cette checklist constitue la référence opérationnelle pour l'**Axe 1 — Stan
 - [ ] Zéro secret interpolé en clair : clés d'API (`sk-*`, `AIza*`), tokens Bearer et identifiants doivent être anonymisés ou filtrés via `SecretRedactionFilter`.
 
 ## 3. Tests Headless Qt, Isolation & Mocks (Règles 4 & 5)
-- [ ] Tests compatibles exécution headless : `QT_QPA_PLATFORM=offscreen`, `QTWEBENGINE_DISABLE_SANDBOX=1`, `ANKIFORGE_MOCK_WEBENGINE=1`.
+- [ ] Tests compatibles exécution headless : `QT_QPA_PLATFORM=offscreen`, `QTWEBENGINE_DISABLE_SANDBOX=1`, `ANKIDRAFT_MOCK_WEBENGINE=1`.
 - [ ] Zéro snapshot visuel en assertion de test : tester la logique métier, les signaux, les slots et l'état des widgets via `pytest-qt` (`qtbot`).
 - [ ] Nettoyage des widgets instanciés via la fixture `cleanup_qt_widgets`.
 - [ ] Isolation BDD : base de données de test en mémoire partagée SQLite (`file:memdb_test_...?mode=memory&cache=shared`).

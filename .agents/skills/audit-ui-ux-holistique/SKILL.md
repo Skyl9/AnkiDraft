@@ -1,11 +1,11 @@
 ---
 name: audit-ui-ux-holistique
-description: Audit transversal Senior UI/UX et architecture front PySide6 pour AnkiForge. Use when the user asks to critique, audit, review, or improve UI/UX across multiple views, dialogs, widgets, or screenshots, detect design drift against DESIGN.md, evaluate visual hierarchy and cognitive load, or generate actionable Obsidian Kanban tickets from a holistic UI/UX review.
+description: Audit transversal Senior UI/UX et architecture front PySide6 pour AnkiDraft. Use when the user asks to critique, audit, review, or improve UI/UX across multiple views, dialogs, widgets, or screenshots, detect design drift against DESIGN.md, evaluate visual hierarchy and cognitive load, or generate actionable Obsidian Kanban tickets from a holistic UI/UX review.
 ---
 
 # Audit UI/UX Holistique & Générateur de Tickets Obsidian
 
-Effectue une revue critique de niveau Senior UI/UX Designer & Architecte PySide6 en croisant simultanément plusieurs vues, dialogues, composants et captures d'écran d'AnkiForge, puis convertit les constats en tickets atomiques conformes au vault Obsidian du dépôt.
+Effectue une revue critique de niveau Senior UI/UX Designer & Architecte PySide6 en croisant simultanément plusieurs vues, dialogues, composants et captures d'écran d'AnkiDraft, puis convertit les constats en tickets atomiques conformes au vault Obsidian du dépôt.
 
 ## ⛔ Ne PAS utiliser ce skill si...
 
@@ -23,7 +23,7 @@ Ne jamais auditer un fichier isolé sans son contexte d'intégration. Pour chaqu
 - Si des captures d'écran (`script/capture_*.py`) sont fournies, croiser systématiquement le rendu visuel réel avec le code source PySide6/QSS.
 - Consulter `references/grille-audit-holistique.md` pour appliquer les 6 axes d'inspection Senior UI/UX.
 
-### 2. Inspection selon les 6 axes systémiques AnkiForge
+### 2. Inspection selon les 6 axes systémiques AnkiDraft
 
 Passer les éléments inspectés au crible des 6 axes suivants :
 

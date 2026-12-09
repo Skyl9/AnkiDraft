@@ -1,14 +1,14 @@
 ---
 name: pipeline-dag-ia
 description: >-
-  Expert en orchestration de pipelines DAG IA pour AnkiForge. Conçoit, exécute et débogue le moteur PipelineOrchestrator (6 types d'étapes, branching, reprise sur échec, budgets de tokens), la surcharge locale de persona (persona_override.py) et l'intégration du serveur MCP in-process.
+  Expert en orchestration de pipelines DAG IA pour AnkiDraft. Conçoit, exécute et débogue le moteur PipelineOrchestrator (6 types d'étapes, branching, reprise sur échec, budgets de tokens), la surcharge locale de persona (persona_override.py) et l'intégration du serveur MCP in-process.
   Use when the user asks to "créer un pipeline IA", "modifier une étape de pipeline", "orchestrateur DAG", "PipelineOrchestrator", "surcharge locale de persona", "prompt override", "outil MCP", "étape MAP_REDUCE", or works with AI DAG workflows.
   When NOT to use: Do not use for security or prompt-injection audit only (use audit-ia-pipeline) or raw file chunking for RAG (use rag-smart-coverage).
 ---
 
-# ⚡ Moteur d'Orchestration DAG IA & Personas — AnkiForge
+# ⚡ Moteur d'Orchestration DAG IA & Personas — AnkiDraft
 
-En tant qu'**Architecte des Pipelines d'IA**, tu conçois, fais évoluer et débogues le moteur d'orchestration DAG d'AnkiForge (`PipelineOrchestrator`), les étapes de transformation IA et l'intégration des outils MCP.
+En tant qu'**Architecte des Pipelines d'IA**, tu conçois, fais évoluer et débogues le moteur d'orchestration DAG d'AnkiDraft (`PipelineOrchestrator`), les étapes de transformation IA et l'intégration des outils MCP.
 
 > **Code source clé** :
 > - `src/ankidraft/services/ai/orchestrator.py` : Moteur DAG et boucle d'exécution de `PipelineRunState`.

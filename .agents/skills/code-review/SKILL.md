@@ -8,11 +8,11 @@ description: >-
 
 # Code Review — Revue Hybride à Deux Axes & Anti-Bruit
 
-Revue de code hybride à deux axes distincts comparant le diff entre `HEAD` et un point de référence (`git diff <base>...HEAD`), orchestrée en 3 couches pour éliminer les faux positifs et garantir la conformité aux standards d'AnkiForge.
+Revue de code hybride à deux axes distincts comparant le diff entre `HEAD` et un point de référence (`git diff <base>...HEAD`), orchestrée en 3 couches pour éliminer les faux positifs et garantir la conformité aux standards d'AnkiDraft.
 
 > **Références de niveau 3 :**
 > - `references/subagent-prompts.md` : Gabarits de prompts des sous-agents (Standards, Spécification, Critic).
-> - `references/review-checklist-ankiforge.md` : Checklist des règles canoniques AnkiForge (GEMINI.md, AGENTS.md, DESIGN.md).
+> - `references/review-checklist-ankidraft.md` : Checklist des règles canoniques AnkiDraft (GEMINI.md, AGENTS.md, DESIGN.md).
 > - `references/conventional-comments-guide.md` : Guide normatif des Conventional Comments et verdicts.
 
 ---
@@ -63,7 +63,7 @@ Détecter les chemins sensibles modifiés pour aiguiller un éventuel sous-agent
 
 ### Phase 3 — Génération Parallèle Isolée (Couche 2)
 Lancer les sous-agents spécialisés en parallèle (prompts issus de `references/subagent-prompts.md`) :
-- **Sous-Agent Standards** : Contrôle la conformité aux standards via `references/review-checklist-ankiforge.md`.
+- **Sous-Agent Standards** : Contrôle la conformité aux standards via `references/review-checklist-ankidraft.md`.
 - **Sous-Agent Spécification** : Valide chaque critère du ticket (`[MET]`, `[PARTIALLY_MET]`, `[UNMET]`, `[SCOPE_CREEP]`).
 - *(Optionnel)* **Sous-Agent Spécialiste** : Contrôle approfondi du sous-système sensible identifié en Phase 2.
 

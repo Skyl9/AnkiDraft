@@ -70,7 +70,7 @@ ToastManager.get_instance().show_toast(
 ## 3. Couleurs codées en dur (Hardcoded Hex/RGB)
 
 ### Le réflexe "Slop"
-L'IA écrit des chaînes QSS avec des codes hexadécimaux arbitraires (`#2b2b2b`, `#ffffff`, `#ff4444`) injectés directement dans `setStyleSheet()`. Résultat : les styles cassent dès que l'utilisateur bascule entre les 12 thèmes d'AnkiForge (Midnight, Forest, Nord, Solarized, Paper Light...).
+L'IA écrit des chaînes QSS avec des codes hexadécimaux arbitraires (`#2b2b2b`, `#ffffff`, `#ff4444`) injectés directement dans `setStyleSheet()`. Résultat : les styles cassent dès que l'utilisateur bascule entre les 12 thèmes d'AnkiDraft (Midnight, Forest, Nord, Solarized, Paper Light...).
 
 ```python
 # ❌ SLOP : Hexadécimal codé en dur, casse au changement de thème

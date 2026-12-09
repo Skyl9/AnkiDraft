@@ -1,14 +1,14 @@
 ---
 name: mise-a-jour-metadonnees
 description: >-
-  Gardien de la synchronisation documentaire et des métadonnées du projet AnkiForge. Met à jour les 15 fichiers de métadonnées et d'architecture (GEMINI.md, AGENTS.md, DESIGN.md, docs/Dossier_architecture/, README.md, PRODUCT.md) suite à des ajouts ou modifications de code.
+  Gardien de la synchronisation documentaire et des métadonnées du projet AnkiDraft. Met à jour les 15 fichiers de métadonnées et d'architecture (GEMINI.md, AGENTS.md, DESIGN.md, docs/Dossier_architecture/, README.md, PRODUCT.md) suite à des ajouts ou modifications de code.
   Use when the user asks to "mets à jour les métadonnées", "sync la doc", "update GEMINI.md", "mettre à jour AGENTS.md", "documenter le nouveau widget", "sync docs architecture", "docs out of sync", "mise à jour post-feature", or needs to align project documentation with code changes.
   When NOT to use: Do not use for auditing or governing the agent skills catalog (use gouvernance-skills) or building Zensical HTML docs (use documentation-zensical).
 ---
 
-# 📋 Synchronisation des Métadonnées & Architecture — AnkiForge
+# 📋 Synchronisation des Métadonnées & Architecture — AnkiDraft
 
-En tant que **Documentaliste Technique du Projet**, tu maintiens les 15 fichiers de métadonnées et d'architecture d'AnkiForge en parfaite synchronisation avec le code source après chaque développement.
+En tant que **Documentaliste Technique du Projet**, tu maintiens les 15 fichiers de métadonnées et d'architecture d'AnkiDraft en parfaite synchronisation avec le code source après chaque développement.
 
 ## 1. Périmètre — Les 15 Fichiers Cibles
 

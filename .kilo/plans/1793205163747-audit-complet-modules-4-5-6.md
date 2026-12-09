@@ -3,7 +3,7 @@
 **Contexte :** Audit combiné (Code Mort + Clean Code + Architecture) de `src/ankidraft/`, continuation après les modules 1 (`utils`), 2 (`security`), 3 (`database`) déjà rédigés dans `ankidraft_obsidian/audit-complet-par-module-2026-10-28.md`. Ordre imposé : `repositories` → `services` → `ui`.
 
 **Méthode par fichier (3 volets obligatoires) :**
-1. **Volet 1 — Code mort :** script Python AST pour lister tous les symboles définis (fonctions/classes/constants publiques et privées) avec leurs références dans `src/` (hors le fichier lui-même) et dans `tests/` + `script/`. Classification : Mort confirmé / Mort applicatif (zombie test uniquement) / Vivant. Vérification mécanique des faux-positifs AnkiForge (signaux/slots Qt, `WidgetGalleryWindow`/`registry.py`, `fake_services.py`, outils MCP dans `mcp_tool_registry.py`/`tools_catalog.py`, migrations dynamiques, hooks plugins).
+1. **Volet 1 — Code mort :** script Python AST pour lister tous les symboles définis (fonctions/classes/constants publiques et privées) avec leurs références dans `src/` (hors le fichier lui-même) et dans `tests/` + `script/`. Classification : Mort confirmé / Mort applicatif (zombie test uniquement) / Vivant. Vérification mécanique des faux-positifs AnkiDraft (signaux/slots Qt, `WidgetGalleryWindow`/`registry.py`, `fake_services.py`, outils MCP dans `mcp_tool_registry.py`/`tools_catalog.py`, migrations dynamiques, hooks plugins).
 2. **Volet 2 — Architecture :** vérification des dépendances inversées via `grep -rnE "(from|import) ankiforge\.(ui|services|repositories|database)" <module>/`. Lecture réelle du corps de chaque fichier pour détecter inversions de couches, god classes, modules superficiels, duplication, N+1, `db.atomic()` mal utilisé, I/O bloquant GUI, couleurs en dur hors `DesignTokens`, chemins Nuitka hors `paths.py`.
 3. **Volet 3 — Redaction :** section structurée dans le rapport selon le format obligatoire (Inventaire du Code Mort / Constats d'Architecture / Constats Clean Code avec priorités P0-P3). Respect des 4 règles strictes : zéro "bruit positif" dans les tableaux, distinction zombie vs test hook d'isolation, tranchage immédiat des cas limites, formatage Markdown strict (pas de `- |` devant les lignes de tableau, pas de retour à l'intérieur d'une cellule).
 
@@ -125,7 +125,7 @@ Pour chaque sous-partie : lecture intégrale, script AST, dépendances inversée
 
 1. **Script AST code mort :** extraire toutes définitions (fonctions/classes/constants) du module, compter références dans `src/` (hors le module) et `tests/` + `script/`. Lister les symboles à 0 référence `src/`. Classer chacun : Mort confirmé / Mort applicatif (test uniquement) / Vivant.
 2. **Dépendances inversées :** `grep -rnE "(from|import) ankiforge\.(ui|services|repositories|database)" <module>/`. Résultat réel exigé, pas de « à vérifier ».
-3. **Faux-positifs AnkiForge :** vérifier signaux/slots Qt dynamiques, `WidgetGalleryWindow`/`registry.py`, `fake_services.py`, outils MCP (`mcp_tool_registry.py`/`tools_catalog.py`), migrations dynamiques (`database/migration.py`), hooks plugins (`services/plugins/`).
+3. **Faux-positifs AnkiDraft :** vérifier signaux/slots Qt dynamiques, `WidgetGalleryWindow`/`registry.py`, `fake_services.py`, outils MCP (`mcp_tool_registry.py`/`tools_catalog.py`), migrations dynamiques (`database/migration.py`), hooks plugins (`services/plugins/`).
 
 ---
 

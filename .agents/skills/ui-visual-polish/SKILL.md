@@ -2,14 +2,14 @@
 name: ui-visual-polish
 description: >-
   Diagnostique et corrige les défauts graphiques concrets des vues PySide6
-  existantes d'AnkiForge sans lancer de refonte stylistique. Use when the user
+  existantes d'AnkiDraft sans lancer de refonte stylistique. Use when the user
   asks to "corriger un défaut visuel", "polir l'UI", "réparer un alignement",
   "corriger les espacements", "supprimer un débordement", "faire un before/after"
   or wants a visual QA d'une vue déjà conçue. Pour inventer une direction UX,
   utiliser ui-anti-slop ; pour la conformité statique, utiliser audit-design-ui.
 ---
 
-# Polish visuel UI — AnkiForge
+# Polish visuel UI — AnkiDraft
 
 Tu es un spécialiste de finition Qt. Tu corriges un défaut observable avec le
 plus petit changement fiable, sans transformer une demande de polish en refonte.

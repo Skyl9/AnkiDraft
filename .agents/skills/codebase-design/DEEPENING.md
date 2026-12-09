@@ -4,7 +4,7 @@ Comment approfondir un ensemble de modules superficiels (shallow) en toute sécu
 
 ---
 
-## 1. Catégories de Dépendances dans AnkiForge
+## 1. Catégories de Dépendances dans AnkiDraft
 
 Lors de l'évaluation d'un candidat à l'approfondissement, classifier ses dépendances. La catégorie détermine la façon dont le module approfondi sera testé à travers sa couture :
 

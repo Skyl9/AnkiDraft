@@ -25,7 +25,7 @@ La chaîne idéale de refonte complète d'une interface suit cet ordre séquenti
 ## 1. Passe `/first-eyes` : Simulation "Nouvel Utilisateur" & Onboarding
 
 ### Objectif
-Sortir du prisme de développeur pour auditer l'écran avec la naïveté totale d'un utilisateur "Jour 1" qui vient d'installer AnkiForge.
+Sortir du prisme de développeur pour auditer l'écran avec la naïveté totale d'un utilisateur "Jour 1" qui vient d'installer AnkiDraft.
 
 ### Protocole d'Exécution
 1. Appliquer le test des 3 secondes à froid (Où suis-je ? Que puis-je faire ? Par quoi commencer ?).
@@ -76,7 +76,7 @@ Supprimer les ornements superflus, les bordures étouffantes, les fonds hétéro
 ## 4. Passe `/arrange` : Rythme Spatial et Alignements Optiques
 
 ### Objectif
-Harmoniser toutes les dimensions selon la grille de 4px d'AnkiForge (`4, 8, 12, 16, 24px`) et aligner optiquement les composants.
+Harmoniser toutes les dimensions selon la grille de 4px d'AnkiDraft (`4, 8, 12, 16, 24px`) et aligner optiquement les composants.
 
 ### Protocole d'Exécution
 1. **Marges de Conteneur** :

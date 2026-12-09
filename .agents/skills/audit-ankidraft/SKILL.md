@@ -26,7 +26,7 @@ uname -s 2>/dev/null || ver                       # darwin / linux / windows
 command -v uv >/dev/null && uv --version || echo "uv absent"
 ls c_ext/*.so c_ext/*.dll c_ext/*.pyd 2>/dev/null || echo "extension C non compilée (fallback Python)"
 python3 -c "import os; print('nproc≈', os.cpu_count())"
-echo "CI=${CI:-non} GITHUB_ACTIONS=${GITHUB_ACTIONS:-non} ANKIFORGE_ENV=${ANKIFORGE_ENV:-dev}"
+echo "CI=${CI:-non} GITHUB_ACTIONS=${GITHUB_ACTIONS:-non} ANKIDRAFT_ENV=${ANKIDRAFT_ENV:-dev}"
 curl -sI --max-time 3 https://pypi.org 2>/dev/null | head -1 || echo "réseau indisponible"
 [ -n "$DISPLAY" ] && echo "display OK" || echo "headless (sans DISPLAY)"
 ```
@@ -38,7 +38,7 @@ curl -sI --max-time 3 https://pypi.org 2>/dev/null | head -1 || echo "réseau in
 | OS `windows` | binaire C = `.dll` ; même commandes `uv run` ; scripts bash → équivalents PowerShell/Cmd si nécessaire |
 | `uv` absent | basculer sur `python -m` (ruff/mypy/pytest/bandit) ; signaler le risque de divergence d'environnement |
 | extension C absente | fallback Python pur prévu (`utils/c_bridge.py`) : vérifier son utilisation, pas une erreur |
-| headless (pas de DISPLAY) | ne JAMAIS ouvrir de fenêtre Qt : tests UI via pytest-qt headless (`QT_QPA_PLATFORM=offscreen`, `QTWEBENGINE_DISABLE_SANDBOX=1`, `ANKIFORGE_MOCK_WEBENGINE=1` posés par conftest) ; pas de capture visuelle non sollicitée |
+| headless (pas de DISPLAY) | ne JAMAIS ouvrir de fenêtre Qt : tests UI via pytest-qt headless (`QT_QPA_PLATFORM=offscreen`, `QTWEBENGINE_DISABLE_SANDBOX=1`, `ANKIDRAFT_MOCK_WEBENGINE=1` posés par conftest) ; pas de capture visuelle non sollicitée |
 | réseau indisponible | WPs `pip-audit`, `zensical build` → `SKIPPED - réseau` (noté au rapport) ; le reste reste exécutable localement |
 | en CI (`GITHUB_ACTIONS`/`CI`) | budget court : `-k "not slow"`, sans coverage longue ni mutation testing ; couverture uniquement en série `-n 0` |
 | `nproc` (cœurs) ≥ 8 | pytest `-n auto` (addopts) ; sinon forcer `-n 0` pour éviter la sur-allocation |
@@ -56,7 +56,7 @@ dans l'ordre de priorité ci-dessous). Chaque WP cartographie vers un skill d'au
 | W1 | Lint & format `ruff` | `audit-qualite-code` | `uv run ruff check . ; uv run ruff format --check .` | toujours |
 | W2 | Typage strict `mypy` | `audit-qualite-code` | `uv run mypy src/ankidraft` | toujours |
 | W3 | Tests rapides pytest | `audit-tests-ci` | `uv run pytest tests/ -k "not slow" -q` | toujours |
-| W4 | Couverture + SÉRIEL | `audit-tests-ci` | `uv run pytest tests/ -k "not slow" -n 0 --cov=ankiforge --cov-fail-under=70` | en mode full |
+| W4 | Couverture + SÉRIEL | `audit-tests-ci` | `uv run pytest tests/ -k "not slow" -n 0 --cov=ankidraft --cov-fail-under=70` | en mode full |
 | W5 | Sécurité `bandit`+`gitleaks` | `audit-securite` | `uv run bandit -c pyproject.toml -r src/` | toujours (bandit), gitleaks si dispo |
 | W6 | Dépendances `pip-audit`+outdated | `audit-dependances` | `uv run --with pip-audit pip-audit --local --skip-editable` | réseau OK |
 | W7 | BDD/Peewee (CASCADE, atomic, NOT NULL) | `audit-donnees` | inspection `src/ankidraft/database/` (statique) | toujours |

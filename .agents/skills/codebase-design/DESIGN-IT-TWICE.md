@@ -32,4 +32,4 @@ Présenter les variantes successivement, puis les confronter :
 - Par **localité** (concentration des responsabilités).
 - Par **pertinence du placement de la couture**.
 
-Formuler une recommandation tranchée et argumentée pour AnkiForge.
+Formuler une recommandation tranchée et argumentée pour AnkiDraft.

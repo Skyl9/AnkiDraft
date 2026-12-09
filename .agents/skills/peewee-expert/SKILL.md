@@ -1,17 +1,17 @@
 ---
 name: peewee-expert
 description: >
-  Bonnes pratiques Peewee ORM pour AnkiForge. Activer lorsque l'utilisateur demande
+  Bonnes pratiques Peewee ORM pour AnkiDraft. Activer lorsque l'utilisateur demande
   de "créer un modèle Peewee", "écrire une migration", "corriger une ForeignKey",
   "ajouter on_delete CASCADE", "utiliser db.atomic()", "requête N+1 Peewee",
-  "prefetch Peewee", "index Peewee", "NOT NULL Peewee", "BDD SQLite AnkiForge",
+  "prefetch Peewee", "index Peewee", "NOT NULL Peewee", "BDD SQLite AnkiDraft",
   "modèle de données", ou consulte src/ankidraft/database/. Couvre : intégrité
   référentielle, atomicité, migrations, performance des requêtes et isolation des tests.
 ---
 
-# Expert Peewee ORM — AnkiForge
+# Expert Peewee ORM — AnkiDraft
 
-En tant qu'**expert Peewee ORM** pour le projet AnkiForge, tu appliques les règles ci-dessous extraites de `GEMINI.md` (règles 2, 9, 20) lors de toute création ou modification de modèle, migration ou requête BDD.
+En tant qu'**expert Peewee ORM** pour le projet AnkiDraft, tu appliques les règles ci-dessous extraites de `GEMINI.md` (règles 2, 9, 20) lors de toute création ou modification de modèle, migration ou requête BDD.
 
 ## 1. Intégrité Référentielle
 
@@ -79,7 +79,7 @@ En tant qu'**expert Peewee ORM** pour le projet AnkiForge, tu appliques les règ
     2. Déclarer sa migration dans `src/ankidraft/database/migrations/`.
     3. **ET l'ajouter impérativement dans la liste `models = [...]` de la fixture `mock_db()` dans `tests/conftest.py`**. Sans cet ajout, la base SQLite in-memory ne crée pas la table correspondante, provoquant un échec immédiat `sqlite3.OperationalError: no such table: <table_name>` dans les tests de service et d'intégration.
 
-## 6. Règles Métier AnkiForge
+## 6. Règles Métier AnkiDraft
 
 - Les modèles **ne font jamais appel à la logique UI** et ne contiennent pas de `print()` — lever des exceptions métier claires (`ValueError`, `IntegrityError`).
 - **Rechargement d'une instance Peewee** : ne jamais appeler `instance.refresh_from_db()` (syntaxe Django absente de Peewee qui lève un `AttributeError`). Utiliser systématiquement l'idiome Peewee : `instance = MyModel.get_by_id(instance.id)`.

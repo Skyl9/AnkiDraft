@@ -1,9 +1,9 @@
 ---
 name: audit-design-ui
-description: Audit de conformité au design system et de l'accessibilité de l'UI d'AnkiForge. Use when the user asks to "audit design", "audit UI", "conformité DESIGN.md", "design system", "tokens", "couleurs codées en dur", "thèmes", "accessibilité", "WCAG" or "nouveau widget non documenté". Checks DesignTokens usage, hardcoded colors, stylesheets, theme/layout inventory and WCAG basics; produces a report under audits/.
+description: Audit de conformité au design system et de l'accessibilité de l'UI d'AnkiDraft. Use when the user asks to "audit design", "audit UI", "conformité DESIGN.md", "design system", "tokens", "couleurs codées en dur", "thèmes", "accessibilité", "WCAG" or "nouveau widget non documenté". Checks DesignTokens usage, hardcoded colors, stylesheets, theme/layout inventory and WCAG basics; produces a report under audits/.
 ---
 
-# Audit UI & Design System AnkiForge
+# Audit UI & Design System AnkiDraft
 
 En tant qu'**Auditeur Design System & Accessibilité**, tu vérifies que l'interface respecte la source de vérité `DESIGN.md` (tokens sémantiques, 12 thèmes, 4 layouts) et les règles WCAG de base, puis tu produis un rapport d'écarts.
 
@@ -41,7 +41,7 @@ grep -rInE "\b(red|blue|green|yellow|white|black|transparent)\b[\"']" $UI_SRC --
 grep -rInE "margin(-[a-z]+)?\s*:\s*[0-9]+|setAlignment\(" $UI_SRC --include="*.py" $EXCLUDES \
   > "audits/raw/layout-antipatterns-${STAMP}.txt" || true
 
-# Anti-patterns supplémentaires connues AnkiForge (setMinimumWidth excessif, splitter figé)
+# Anti-patterns supplémentaires connues AnkiDraft (setMinimumWidth excessif, splitter figé)
 grep -rInE "setMinimumWidth\([0-9]{3,}\)|setChildrenCollapsible\(False\)" $UI_SRC --include="*.py" $EXCLUDES \
   > "audits/raw/layout-antipatterns-extra-${STAMP}.txt" || true
 
@@ -61,7 +61,7 @@ grep -rInE "^class .*\(QWidget\)" $UI_SRC --include="*.py" $EXCLUDES \
 2. **`setStyleSheet` local** : autorisé seulement pour des styles simples/éphémères ; interdit pour surcharger les styles natifs complexes (doit passer par `StyleEngine.generate_stylesheet()`).
 3. **Inventaire thèmes/layouts** : croiser `DESIGN.md` avec la liste réelle des thèmes déclarés dans le code (12 thèmes, 4 layouts) ; signaler tout thème ajouté non documenté.
 4. **Documentation des widgets** : chaque classe `QWidget`/composant nouveau doit être consigné dans `DESIGN.md` (tokens associés, correspondances) et déclaré dans `StyleEngine` ; vérifier les récents (`audits/raw/new-widgets-*.txt`) et les croiser avec `DESIGN.md`.
-5. **Anti-patterns de layout** (connues AnkiForge) :
+5. **Anti-patterns de layout** (connues AnkiDraft) :
    - Marges CSS appliquées à des `QLabel` placés dans un `QVBoxLayout` → remplacer par les outils de layout Qt (`setContentsMargins`, `addSpacing`).
    - Utilisation de `AlignTop` pour tasser les headers → préférer l'agencement natif.
    - `setMinimumWidth()` excessifs qui cassent le responsive des panneaux détachables `IdePanel` (voir `audits/raw/layout-antipatterns-extra-*.txt`, à confirmer au cas par cas).

@@ -28,7 +28,7 @@ scroll_area.viewport().setStyleSheet("background: transparent;")
 
 ### C. Accessibilité Clavier et Anneaux de Focus
 - **Navigation par Tabulation** : L'ordre de tabulation (`setTabOrder`) doit suivre la logique naturelle de lecture (de haut en bas, de gauche à droite).
-- **Focus Visible** : Ne jamais supprimer l'anneau de focus (`outline: none` en CSS est proscrit). Le thème d'AnkiForge applique un liseré d'accent (`ACCENT_PRIMARY`) élégant lors de la prise de focus.
+- **Focus Visible** : Ne jamais supprimer l'anneau de focus (`outline: none` en CSS est proscrit). Le thème d'AnkiDraft applique un liseré d'accent (`ACCENT_PRIMARY`) élégant lors de la prise de focus.
 
 ---
 
@@ -44,7 +44,7 @@ Chaque élément interactif doit réagir immédiatement et sans ambiguïté :
   4. *Disabled* : Opacité réduite (ex. 0.45 à 0.5), curseur par défaut, désactivation du glow.
 
 ### B. Ombres et Élévation Délicate (`apply_shadow`)
-Au lieu d'ombres portées noires et brutales de l'époque Windows 95, AnkiForge utilise des ombres colorées, diffuses et élégantes :
+Au lieu d'ombres portées noires et brutales de l'époque Windows 95, AnkiDraft utilise des ombres colorées, diffuses et élégantes :
 
 ```python
 from ankidraft.ui.theme import DesignTokens, apply_shadow

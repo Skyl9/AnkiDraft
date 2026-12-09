@@ -1,12 +1,12 @@
-# Guide du Nouvel Utilisateur & UX Writing — AnkiForge
+# Guide du Nouvel Utilisateur & UX Writing — AnkiDraft
 
-Ce guide formalise l'audit d'onboarding et l'évaluation avec un regard extérieur ("Fresh Eyes"), ainsi que le dictionnaire d'éradication du jargon technique dans l'interface PySide6 d'AnkiForge.
+Ce guide formalise l'audit d'onboarding et l'évaluation avec un regard extérieur ("Fresh Eyes"), ainsi que le dictionnaire d'éradication du jargon technique dans l'interface PySide6 d'AnkiDraft.
 
 ---
 
 ## 1. Protocole du "Cognitive Walkthrough" en 4 Questions (Lentille `/first-eyes`)
 
-Lorsqu'un développeur conçoit une vue d'AnkiForge, il est biaisé par sa connaissance intime du code (modèles Peewee, serveur MCP, DAG, tokens). La passe `/first-eyes` force l'agent à adopter la posture d'un étudiant ou enseignant qui découvre l'application pour la première fois.
+Lorsqu'un développeur conçoit une vue d'AnkiDraft, il est biaisé par sa connaissance intime du code (modèles Peewee, serveur MCP, DAG, tokens). La passe `/first-eyes` force l'agent à adopter la posture d'un étudiant ou enseignant qui découvre l'application pour la première fois.
 
 ### A. Le Test des 3 Secondes à Froid
 En ouvrant cet écran pour la toute première fois sans documentation, le nouvel utilisateur doit pouvoir répondre instantanément à trois questions fondamentales :
@@ -19,7 +19,7 @@ Si le regard erre plus de 3 secondes sans point focal évident, la vue échoue a
 ---
 
 ### B. Le Crash-Test "Jour 1 / Base Vierge" (Cold Start)
-Que voit l'utilisateur qui vient tout juste d'installer AnkiForge ?
+Que voit l'utilisateur qui vient tout juste d'installer AnkiDraft ?
 - **Interdiction formelle des tables et listes vides muettes** : un tableau vide avec des en-têtes grisâtres donne l'impression d'une application cassée ou inachevée.
 - **Obligation de l'état d'accueil engageant (`EmptyStateWidget`)** :
   - Une illustration vectorielle ou icône Phosphor thématique (ex. `ph.sparkle` ou `ph.cards`).
@@ -57,13 +57,13 @@ else:
 
 ---
 
-## 2. Dictionnaire UX Writing & Anti-Jargon d'AnkiForge (Lentille `/clarify`)
+## 2. Dictionnaire UX Writing & Anti-Jargon d'AnkiDraft (Lentille `/clarify`)
 
 Le vocabulaire interne des développeurs ne doit jamais contaminer la surface utilisateur.
 
 ### Table de Traduction Concrète UI
 
-| ❌ Jargon Développeur / Interne | ✅ Microcopy Humaine (Orientée Action/Bénéfice) | Contexte UI Réel dans AnkiForge |
+| ❌ Jargon Développeur / Interne | ✅ Microcopy Humaine (Orientée Action/Bénéfice) | Contexte UI Réel dans AnkiDraft |
 | :--- | :--- | :--- |
 | `Serveur MCP in-process` / `Outils MCP` | **Assistant IA connecté** / **Actions de l'assistant** | En-têtes d'inspecteur, dialogue d'outils |
 | `init_workspace` / `Init Workspace` | **Préparer le dossier du projet** | Écran d'accueil et configuration initiale |

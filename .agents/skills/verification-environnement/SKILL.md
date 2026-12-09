@@ -1,13 +1,13 @@
 ---
 name: verification-environnement
 description: >
-  Guide préventif des règles d'ingénierie et de codage pour les agents opérant dans AnkiForge. Énonce les interdits structurels non négociables (annotations complètes, logging sans print, Qt offscreen, exclusion des emojis, isolation des tests LLM) et détaille l'exécution de la porte canonique verify.py.
+  Guide préventif des règles d'ingénierie et de codage pour les agents opérant dans AnkiDraft. Énonce les interdits structurels non négociables (annotations complètes, logging sans print, Qt offscreen, exclusion des emojis, isolation des tests LLM) et détaille l'exécution de la porte canonique verify.py.
   Use when preparing code changes, implementing new features or bugfixes, starting a coding task, checking environment constraints, or when asked to "règles d'écriture", "règles de dev", "conventions agent", "non négociables", "vérifier environnement", or "règles projet".
 ---
 
-# 🛡️ Règles d'Ingénierie & Vérification par Environnement — AnkiForge
+# 🛡️ Règles d'Ingénierie & Vérification par Environnement — AnkiDraft
 
-En tant qu'**Agent de Développement opérant dans le dépôt AnkiForge**, ton rôle est d'assimiler les règles non négociables d'écriture et de conformité logicielle avant de coder, et d'exécuter la porte de vérification canonique à la fin de tes modifications.
+En tant qu'**Agent de Développement opérant dans le dépôt AnkiDraft**, ton rôle est d'assimiler les règles non négociables d'écriture et de conformité logicielle avant de coder, et d'exécuter la porte de vérification canonique à la fin de tes modifications.
 
 ## 1. Principes Directeurs : La Prière et la Contrainte
 
@@ -24,7 +24,7 @@ En tant qu'**Agent de Développement opérant dans le dépôt AnkiForge**, ton r
    - *Garantie automatique* : Ruff règle T20 (`uv run ruff check .`), étape 1 de `verify.py`.
 
 3. **Exécution Qt headless (`QT_QPA_PLATFORM=offscreen`)** :
-   - *Pourquoi* : Les environnements de test, de CI et d'agents opèrent sans serveur graphique X11/Wayland. Tout widget instancié doit fonctionner en mode headless (`QT_QPA_PLATFORM=offscreen`, `ANKIFORGE_MOCK_WEBENGINE=1`), sans dialogue bloquant, et être systématiquement nettoyé via la fixture `cleanup_qt_widgets` ou `qtbot`.
+   - *Pourquoi* : Les environnements de test, de CI et d'agents opèrent sans serveur graphique X11/Wayland. Tout widget instancié doit fonctionner en mode headless (`QT_QPA_PLATFORM=offscreen`, `ANKIDRAFT_MOCK_WEBENGINE=1`), sans dialogue bloquant, et être systématiquement nettoyé via la fixture `cleanup_qt_widgets` ou `qtbot`.
    - *Garantie automatique* : `conftest.py` + pytest-qt headless, étape 5 de `verify.py`.
 
 4. **Zéro emoji dans le code source** :
@@ -33,7 +33,7 @@ En tant qu'**Agent de Développement opérant dans le dépôt AnkiForge**, ton r
 
 5. **Mocks obligatoires pour tout appel LLM & Réseau** :
    - *Pourquoi* : Les tests doivent être déterministes et autonomes. Aucun appel réel externe vers des API payantes ou locales (OpenAI, Gemini, Anthropic, Ollama) n'est toléré en test. Les fixtures pytest mockent systématiquement les réponses.
-   - *Garantie automatique* : `ANKIFORGE_ENV=testing` + suite de tests mockés.
+   - *Garantie automatique* : `ANKIDRAFT_ENV=testing` + suite de tests mockés.
 
 6. **Conventions d'arborescence et anglais technique** :
    - *Pourquoi* : L'architecture interne s'organise exclusivement en anglais technique (`src/ankidraft/utils/`, `services/`, etc.). L'usage de répertoires francisés alternatifs (ex. `ressources/` au lieu de `utils/`) est banni pour éliminer les divergences d'import constatées dans `initial_seed.py`.

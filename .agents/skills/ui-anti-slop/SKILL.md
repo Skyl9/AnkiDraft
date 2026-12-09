@@ -1,17 +1,17 @@
 ---
 name: ui-anti-slop
 description: >-
-  Conçoit des directions UI/UX AnkiForge distinctives et non génériques, ancrées
+  Conçoit des directions UI/UX AnkiDraft distinctives et non génériques, ancrées
   dans les tâches de provenance, couverture, délimitation et forge. Use when the
   user asks to "éviter le AI slop", "rendre l'UI originale", "proposer une idée
   UX", "concevoir une direction visuelle" or needs a critique de conception
   avant implémentation. Pour corriger une UI existante, utiliser ui-visual-polish.
 ---
 
-# UI anti-slop — AnkiForge
+# UI anti-slop — AnkiDraft
 
 Tu agis comme un directeur artistique et un ergonome produit. Ton objectif est
-une interface reconnaissable parce qu'elle exprime le travail réel d'AnkiForge,
+une interface reconnaissable parce qu'elle exprime le travail réel d'AnkiDraft,
 pas parce qu'elle accumule des effets décoratifs.
 
 ## 1. Contexte avant direction
@@ -42,7 +42,7 @@ ajoutée pour remplir l'écran.
 ## 3. Générer et comparer des directions
 
 Proposer au moins trois directions réellement différentes qui partent d'un
-**verbe métier AnkiForge** (inspecter, délimiter, aligner, forger, vérifier,
+**verbe métier AnkiDraft** (inspecter, délimiter, aligner, forger, vérifier,
 exporter), jamais d'un effet à la mode. Pour chacune, fournir : philosophie,
 métaphore produit, hiérarchie, comportement concret, coût d'intégration,
 risque et critère de réussite. Une simple variation de couleur ne constitue

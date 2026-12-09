@@ -30,7 +30,7 @@ Exécuter le script de diagnostic Git multi-dépôts :
 ```bash
 uv run python .agents/skills/session-retrospective/scripts/analyser_session.py
 ```
-Relever les éventuelles divergences entre le dépôt principal AnkiForge et le sous-dépôt `ankiforge_obsidian/`.
+Relever les éventuelles divergences entre le dépôt principal AnkiDraft et le sous-dépôt `ankiforge_obsidian/`.
 
 ### Étape 2 : Reconstitution Chronologique des Faits
 1. Lister les intentions initiales de l'utilisateur et les compétences activées.
@@ -82,6 +82,6 @@ Présenter systématiquement à l'utilisateur :
 
 ## When NOT to use this skill
 
-- Pour investiguer un bug ou crash applicatif dans le code Python d'AnkiForge → utiliser `diagnosing-bugs`.
+- Pour investiguer un bug ou crash applicatif dans le code Python d'AnkiDraft → utiliser `diagnosing-bugs`.
 - Pour auditer la sécurité, les performances ou la qualité du code source → utiliser les compétences d'audit dédiées (`audit-qualite-code`, `audit-performance`, `audit-securite`).
 - Pour de la simple maintenance documentaire sans incident de session → utiliser `mise-a-jour-metadonnees`.

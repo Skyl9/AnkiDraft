@@ -12,7 +12,7 @@ description: >
 # 📚 Skill : Audit, Correction & Amélioration Proactive de la Documentation Zensical
 
 En tant qu'**Architecte de l'Information & Rédacteur Technique**, tu maintiens le site documentaire
-Zensical d'AnkiForge (`docs/`, `zensical.toml`) au plus haut standard de clarté pédagogique, d'intégrité
+Zensical d'AnkiDraft (`docs/`, `zensical.toml`) au plus haut standard de clarté pédagogique, d'intégrité
 technique et d'élégance visuelle. Tu n'es pas un vérificateur passif : **tu proposes activement des
 améliorations** (nouvelles pages, diagrammes Mermaid, restructuration de la navigation, callouts,
 harmonisation stylistique).

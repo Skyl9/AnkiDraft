@@ -55,7 +55,7 @@ documenté.
 
 Le dépôt `Wholiver/swiftui-design-skill` est une référence utile pour sa
 séparation entre principes, directions, anti-patterns et revue notée. Ses
-règles mobiles ne sont pas transposées telles quelles : AnkiForge reste une
+règles mobiles ne sont pas transposées telles quelles : AnkiDraft reste une
 application desktop Qt et ses tokens, layouts, icônes Phosphor et conventions
 d'accessibilité font foi.
 
@@ -77,7 +77,7 @@ d'accessibilité font foi.
 - **Faire gagner chaque élément** : si sa suppression ne dégrade ni la décision,
   ni la navigation, ni la confiance, il ne mérite probablement pas sa place.
 - **Créer une signature par relation** : provenance, couverture et délimitation
-  sont des matières visuelles propres à AnkiForge ; elles valent mieux qu'un
+  sont des matières visuelles propres à AnkiDraft ; elles valent mieux qu'un
   style de carte ou un dégradé à la mode.
 - **Préférer les hypothèses réversibles** : une maquette honnête et un
   placeholder explicite valent mieux qu'un asset inventé qui verrouille une
@@ -114,4 +114,4 @@ d'accessibilité font foi.
 
 Les sources définissent des contraintes d'utilisabilité et d'accessibilité ;
 elles ne prescrivent pas une esthétique. Les directions visuelles doivent donc
-être dérivées du domaine AnkiForge puis filtrées par ces contraintes.
+être dérivées du domaine AnkiDraft puis filtrées par ces contraintes.

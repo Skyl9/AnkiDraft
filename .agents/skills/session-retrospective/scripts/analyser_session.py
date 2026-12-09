@@ -49,7 +49,7 @@ def main() -> int:
     _print("🔍 Rétrospective de Session — Diagnostic de l'Espace de Travail")
     _print("============================================================")
 
-    clean_root = check_git_status(repo_root, "Dépôt Principal AnkiForge")
+    clean_root = check_git_status(repo_root, "Dépôt Principal AnkiDraft")
     clean_obsidian = check_git_status(obsidian_root, "Sous-Dépôt Obsidian Vault")
 
     _print("\n── Synthèse des Garde-Fous ──")

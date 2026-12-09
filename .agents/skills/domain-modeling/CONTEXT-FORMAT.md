@@ -1,11 +1,11 @@
 # Format et Conventions du Glossaire CONTEXT.md 📖
 
-## 1. Structure du Glossaire Mono-Contexte (AnkiForge)
+## 1. Structure du Glossaire Mono-Contexte (AnkiDraft)
 
-Dans AnkiForge, l'architecture documentaire repose sur un **unique `CONTEXT.md` à la racine du dépôt** couplé au registre de décisions d'architecture `docs/adr/`.
+Dans AnkiDraft, l'architecture documentaire repose sur un **unique `CONTEXT.md` à la racine du dépôt** couplé au registre de décisions d'architecture `docs/adr/`.
 
 ```markdown
-# Contexte Métier & Domaine — AnkiForge
+# Contexte Métier & Domaine — AnkiDraft
 
 Environnement de création et de révision assistée par IA de cartes mémoire Anki, modélisation relationnelle locale et couverture documentaire.
 
@@ -32,7 +32,7 @@ _Avoid_: Supprimer, masquer, purger
 
 - **Prise de position tranchée** : lorsqu'il existe plusieurs termes concurrents pour désigner la même notion, choisir le terme canonique du projet et consigner impérativement les faux synonymes sous `_Avoid_`.
 - **Définitions resserrées** : une ou deux phrases maximum. Définir ce que le concept *EST*, non son implémentation de bas niveau.
-- **Périmètre métier exclusif** : n'inclure que les concepts propres au domaine applicatif d'AnkiForge (modélisation de cartes, RAG, traçabilité, profils). Bannir les notions génériques de programmation (threads, timeouts, exceptions).
+- **Périmètre métier exclusif** : n'inclure que les concepts propres au domaine applicatif d'AnkiDraft (modélisation de cartes, RAG, traçabilité, profils). Bannir les notions génériques de programmation (threads, timeouts, exceptions).
 - **Regroupement thématique** : structurer par sous-sections logiques (`### Modélisation des Cartes`, `### Couverture & RAG`, `### Profils & Stockage`).
 
 ## 3. Articulation avec les ADRs (`docs/adr/`)

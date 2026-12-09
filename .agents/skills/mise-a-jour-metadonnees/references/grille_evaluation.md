@@ -1,4 +1,4 @@
-# Grille d'Évaluation de la Qualité des Skills — AnkiForge 📐
+# Grille d'Évaluation de la Qualité des Skills — AnkiDraft 📐
 
 Cette grille formalise les standards de qualité, de prompt engineering et d'architecture attendus pour chaque skill du dossier `.agents/skills/`.
 
@@ -42,7 +42,7 @@ Cette grille formalise les standards de qualité, de prompt engineering et d'arc
 
 ---
 
-### 4. Conformité aux Standards & Écosystème AnkiForge — 4 points
+### 4. Conformité aux Standards & Écosystème AnkiDraft — 4 points
 *Le skill respecte-t-il l'architecture et les 20 règles de `GEMINI.md` ?*
 
 | Note | Critères |

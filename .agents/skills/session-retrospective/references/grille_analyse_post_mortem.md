@@ -1,6 +1,6 @@
 # Grille d'Analyse Post-Mortem & Typologie des Erreurs Agentiques 🔍
 
-Ce document fournit la typologie canonique des défaillances agentiques observées lors des sessions de développement et les stratégies de remédiation associées pour durcir les compétences dans AnkiForge.
+Ce document fournit la typologie canonique des défaillances agentiques observées lors des sessions de développement et les stratégies de remédiation associées pour durcir les compétences dans AnkiDraft.
 
 ---
 
@@ -94,7 +94,7 @@ Ce document fournit la typologie canonique des défaillances agentiques observé
 
 ### T-18 : Test Asynchrone sous Pytest sans Marqueur Déclaré (Undeclared Asyncio Marker in Pytest)
 - **Symptôme** : Utilisation du décorateur `@pytest.mark.asyncio` déclenchant des avertissements de marqueurs inconnus ou des erreurs de collection.
-- **Cause racine** : Présomption de configuration du plugin pytest-asyncio alors que la convention du dépôt AnkiForge est l'encapsulation synchrone déterministe via `asyncio.run(...)`.
+- **Cause racine** : Présomption de configuration du plugin pytest-asyncio alors que la convention du dépôt AnkiDraft est l'encapsulation synchrone déterministe via `asyncio.run(...)`.
 - **Remédiation** : Règle formelle dans `verification-environnement/SKILL.md` et `implement/SKILL.md` : encapsuler systématiquement les tests de coroutines asynchrones dans une fonction synchrone standard `def test_...(): asyncio.run(_run())`.
 
 ### T-19 : Boucle de Polling Inutile sur Tâche d'Arrière-Plan (Pointless Background Task Polling)
