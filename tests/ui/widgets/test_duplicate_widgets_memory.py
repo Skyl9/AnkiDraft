@@ -1,16 +1,29 @@
 """Tests pour l'optimisation mémoire et le recyclage des vues dans DuplicateMergeInspector."""
 
 import pytest
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QWidget
 from pytestqt.qtbot import QtBot
 
+import ankidraft.ui.components.duplicate_widgets as duplicate_widgets
 from ankidraft.database.models import DeckModel, NoteModel, NoteTypeModel
 from ankidraft.ui.components.duplicate_widgets import DuplicateMergeInspector
-from ankidraft.ui.widgets.safe_web_preview import SafeWebEngineView
 
 pytestmark = pytest.mark.ui
 
 
-def test_duplicate_merge_inspector_lazy_loading_and_recycling(qtbot: QtBot) -> None:
+class _MockSafeWebEngineView(QWidget):
+    action_requested = Signal(str, dict)
+
+    def setHtmlSafe(self, _html: str, _base_url: object) -> None:
+        return
+
+    def cleanup(self) -> None:
+        return
+
+
+def test_duplicate_merge_inspector_lazy_loading_and_recycling(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(duplicate_widgets, "SafeWebEngineView", _MockSafeWebEngineView)
     inspector = DuplicateMergeInspector()
     qtbot.addWidget(inspector)
 
@@ -50,7 +63,7 @@ def test_duplicate_merge_inspector_lazy_loading_and_recycling(qtbot: QtBot) -> N
 
     # Une seule vue WebEngine créée pour la colonne A
     assert inspector.web_a is not None
-    assert isinstance(inspector.web_a, SafeWebEngineView)
+    assert isinstance(inspector.web_a, _MockSafeWebEngineView)
     assert inspector.stack_a.currentIndex() == 1
     # Colonnes B et Fusion toujours sans vue WebEngine
     assert inspector.web_b is None
