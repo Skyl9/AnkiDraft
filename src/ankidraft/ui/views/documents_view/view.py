@@ -2196,6 +2196,20 @@ class DocumentsView(FileDropMixin, QWidget):
                 ext_clean = pathlib.Path(path_or_url).suffix.replace(".", "").lower()
                 file_type = "audio" if ext_clean in ("mp3", "m4a", "wav", "ogg", "flac", "aac", "wma") else ext_clean or "txt"
 
+        total_pages = None
+        if file_type == "pdf":
+            from ankidraft.services.cards.media_manager import MediaManager
+            from ankidraft.services.parsing.document_parser import DocumentParser
+
+            try:
+                source_path = MediaManager.resolve_document_source_path(original_media.filename) if original_media else pathlib.Path(path_or_url)
+                total_pages = DocumentParser.get_pdf_page_count(source_path)
+                if total_pages < 1:
+                    total_pages = 0
+            except Exception as error:
+                logger.warning("Pagination physique inconnue pour le PDF '%s' : %s", title, error)
+                total_pages = 0
+
         return self.doc_repo.save_imported_document(
             title=title,
             content=content,
@@ -2203,6 +2217,7 @@ class DocumentsView(FileDropMixin, QWidget):
             source_url=source_url,
             doc_id_to_update=doc_id_to_update,
             original_media=original_media,
+            total_pages=total_pages,
         )
 
     @Slot(str)

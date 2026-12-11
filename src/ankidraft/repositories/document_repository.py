@@ -270,6 +270,7 @@ class DocumentRepository(BaseRepository):
         doc_id_to_update: int | None = None,
         folder: FolderModel | None = None,
         original_media: MediaModel | None = None,
+        total_pages: int | None = None,
     ) -> DocumentModel:
         """Crée (ou met à jour) un document importé et régénère ses chunks RAG.
 
@@ -287,6 +288,8 @@ class DocumentRepository(BaseRepository):
 
         doc.content = content
         doc.file_type = file_type
+        if total_pages is not None and file_type == "pdf":
+            doc.total_pages = total_pages
         if source_url:
             doc.source_url = source_url
         if folder is not None:

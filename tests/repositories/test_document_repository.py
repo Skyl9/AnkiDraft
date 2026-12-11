@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import pytest
 
@@ -665,3 +666,15 @@ def test_get_section_exclusion_scope(mock_db) -> None:
     doc_fresh = repo.get_document_by_id(doc.id)
     assert repo.get_section_exclusion_scope(doc_fresh, "Chapitre") is RegionScope.HEADING
     assert repo.get_section_exclusion_scope(doc_fresh, "Chapitre > Section") is RegionScope.HEADING
+
+
+def test_save_imported_document_persists_physical_pdf_page_count(mock_db: Any) -> None:
+    repository = DocumentRepository()
+    document = repository.save_imported_document(
+        title="PDF de 21 pages",
+        content="## Page 1\n\nTexte",
+        file_type="pdf",
+        total_pages=21,
+    )
+
+    assert DocumentModel.get_by_id(document.id).total_pages == 21

@@ -58,6 +58,37 @@ DOCUMENTS_RAG_SCHEMAS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "get_pdf_page_inventory",
+            "description": ("Inventorie les pages physiques d'un PDF du profil actif, leur présence de fragments et la pagination. Lecture seule : aucun chemin local ni fichier PDF n'est exposé."),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "document_id": {"type": "integer", "description": "Identifiant du document PDF dans le profil actif"},
+                    "limit": {"type": "integer", "description": "Nombre de pages à retourner (1 à 500, défaut: 100)"},
+                    "offset": {"type": "integer", "description": "Index de la première page à retourner (défaut: 0)"},
+                },
+                "required": ["document_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_pdf_page",
+            "description": ("Retourne le texte extrait d'une page physique d'un PDF du profil actif, y compris sans fragment. Lecture seule : aucun chemin local ni binaire PDF n'est exposé."),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "document_id": {"type": "integer", "description": "Identifiant du document PDF dans le profil actif"},
+                    "page_number": {"type": "integer", "description": "Numéro physique de page à partir de 1"},
+                },
+                "required": ["document_id", "page_number"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "get_document_outline",
             "description": "Extrait l'arborescence hiérarchique des titres (Outline) d'un document Markdown avec numéros de lignes et ancres.",
             "parameters": {

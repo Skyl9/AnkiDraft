@@ -755,7 +755,7 @@ Voulez-vous vraiment continuer ?</source>
         <location line="+50"/>
         <location line="+5"/>
         <location filename="../../ui/views/agents_view/widgets/persona_item.py" line="+49"/>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_tool_catalog_widget.py" line="+731"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_tool_catalog_widget.py" line="+741"/>
         <location filename="../../ui/views/edition_view/view.py" line="-626"/>
         <location line="+211"/>
         <location line="+8"/>
@@ -3195,7 +3195,7 @@ Insère : %2</source>
     <message>
         <location line="-76"/>
         <location line="+78"/>
-        <location filename="../../ui/views/documents_view/view.py" line="+747"/>
+        <location filename="../../ui/views/documents_view/view.py" line="+762"/>
         <source>%1
 Hors périmètre : cette section ne compte plus dans la couverture du document.</source>
         <translation type="unfinished"></translation>
@@ -4920,7 +4920,7 @@ Cette action est irréversible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_tool_catalog_widget.py" line="-507"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_tool_catalog_widget.py" line="-515"/>
         <source>Lecture seule des versions actives des notes du profil.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4930,7 +4930,7 @@ Cette action est irréversible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+255"/>
+        <location line="+263"/>
         <source>(Aucune description fournie)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5244,7 +5244,7 @@ Voulez-vous y déployer l&apos;arborescence du workspace agentique (AGENT.md, .a
     </message>
     <message>
         <location line="+6"/>
-        <location filename="../../ui/views/documents_view/view.py" line="-1330"/>
+        <location filename="../../ui/views/documents_view/view.py" line="-1345"/>
         <source>%1 (Non extrait)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5792,7 +5792,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+110"/>
+        <location line="+125"/>
         <source>Dossier &apos;%1&apos; créé.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15311,7 +15311,7 @@ exact → section → page → lexical</source>
 <context>
     <name>DocumentsView</name>
     <message>
-        <location filename="../../ui/views/documents_view/view.py" line="-2843"/>
+        <location filename="../../ui/views/documents_view/view.py" line="-2858"/>
         <source>Importer depuis le Web / YouTube</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15322,12 +15322,12 @@ exact → section → page → lexical</source>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+2093"/>
+        <location line="+2108"/>
         <source>Supprimer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2089"/>
+        <location line="-2104"/>
         <source>Importer des documents depuis un autre profil</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15458,25 +15458,25 @@ exact → section → page → lexical</source>
     </message>
     <message>
         <location line="+100"/>
-        <location line="+1857"/>
+        <location line="+1872"/>
         <location line="+21"/>
         <source>Couverture : 0%</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1874"/>
+        <location line="-1889"/>
         <source>Ouvrir le diagnostic complet du document dans Analyse &amp; Audit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+25"/>
-        <location line="+1831"/>
+        <location line="+1846"/>
         <location line="+21"/>
         <source>0 sections analysées • 0 cartes liées</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1846"/>
+        <location line="-1861"/>
         <source>Associer les fiches portant les tags de traçabilité (source:/section:/page:) aux sections de ce document</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15687,7 +15687,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+215"/>
+        <location line="+230"/>
         <source>Nouveau dossier racine...</source>
         <translation type="unfinished"></translation>
     </message>

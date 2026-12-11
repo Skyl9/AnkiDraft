@@ -74,6 +74,24 @@ class DocumentParser:
         """
         self.media_manager = media_manager or MediaManager()
 
+    @staticmethod
+    def get_pdf_page_count(file_path: str | Path) -> int:
+        """Retourne le nombre de pages physiques du PDF, y compris les pages vides."""
+        from pypdf import PdfReader
+
+        reader = PdfReader(str(file_path))
+        return len(reader.pages)
+
+    @staticmethod
+    def extract_pdf_page_text(file_path: str | Path, page_number: int) -> str:
+        """Extrait le texte d'une page PDF numérotée à partir de 1."""
+        from pypdf import PdfReader
+
+        reader = PdfReader(str(file_path))
+        if page_number < 1 or page_number > len(reader.pages):
+            raise IndexError("Le numéro de page demandé est hors limites.")
+        return (reader.pages[page_number - 1].extract_text() or "").strip()
+
     # ------------------------------------------------------------------
     # Filtrage géométrique des figures (ADR 0025)
     # ------------------------------------------------------------------

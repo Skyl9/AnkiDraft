@@ -15,6 +15,16 @@ def search_document(query: str, document_id: int) -> str:
     return MCPToolRegistry.search_document(query=query, document_id=document_id)
 
 
+def get_pdf_page_inventory(document_id: int, limit: int = 100, offset: int = 0) -> str:
+    """Retourne une tranche de l'inventaire physique d'un PDF et de sa couverture par fragments."""
+    return MCPToolRegistry.get_pdf_page_inventory(document_id=document_id, limit=limit, offset=offset)
+
+
+def get_pdf_page(document_id: int, page_number: int) -> str:
+    """Retourne le texte extrait d'une page physique d'un PDF."""
+    return MCPToolRegistry.get_pdf_page(document_id=document_id, page_number=page_number)
+
+
 def format_markdown_document(
     document_id: int = 0,
     content: str = "",
@@ -219,6 +229,8 @@ def query_peewee(sql_query: str, limit: int = 50, offset: int = 0) -> str:
 DOCUMENTS_ENDPOINT_NAMES = (
     "search_knowledge_context",
     "search_document",
+    "get_pdf_page_inventory",
+    "get_pdf_page",
     "format_markdown_document",
     "render_anki_html",
     "get_document_outline",

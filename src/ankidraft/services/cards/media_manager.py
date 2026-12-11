@@ -14,7 +14,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from ankidraft.utils.paths import get_app_data_dir, get_media_dir
+from ankidraft.utils.paths import get_active_profile, get_app_data_dir, get_media_dir
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +32,16 @@ class MediaManager:
         self.media_dir = media_dir or get_media_dir()
         self.media_dir.mkdir(parents=True, exist_ok=True)
         self.base_dir = get_app_data_dir()
+
+    @staticmethod
+    def resolve_document_source_path(filename: str) -> Path:
+        """Résout un média documentaire dans le répertoire du profil actif."""
+        media_dir = (get_app_data_dir() / "profiles" / get_active_profile() / "media").resolve()
+        candidate = (media_dir / filename).resolve()
+        if Path(filename).name != filename or not candidate.is_relative_to(media_dir):
+            raise ValueError("Le nom de média doit désigner un fichier du profil actif.")
+
+        return candidate
 
     @staticmethod
     def _calculate_md5(file_path: str) -> str:

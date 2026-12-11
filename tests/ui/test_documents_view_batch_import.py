@@ -689,12 +689,13 @@ def test_single_pdf_import_uses_persist_imported_document_and_preserves_flow(qtb
     view = DocumentsView(ai_manager=None)
     qtbot.addWidget(view)
 
-    with patch.object(view, "_start_document_worker") as start_worker:
+    with patch.object(view, "_start_document_worker") as start_worker, patch("ankidraft.services.parsing.document_parser.DocumentParser.get_pdf_page_count", return_value=21):
         view._import_pdf_directly(str(pdf_file))
 
     assert DocumentModel.select().where(DocumentModel.title == "cours_unitaire").exists()
     doc = DocumentModel.get(DocumentModel.title == "cours_unitaire")
     assert doc.file_type == "pdf"
+    assert doc.total_pages == 21
     assert doc.content == ""
     assert start_worker.called
     assert start_worker.call_args.kwargs.get("doc_id") == doc.id

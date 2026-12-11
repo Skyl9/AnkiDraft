@@ -52,6 +52,19 @@ def test_parse_text_file(tmp_path):
     mock_callback.assert_called_with("Lecture du fichier texte immédiate...")
 
 
+def test_pdf_page_count_includes_empty_final_page(tmp_path: Path) -> None:
+    pdf_path = tmp_path / "21_pages.pdf"
+    pdf = pymupdf.open()
+    for page_number in range(21):
+        page = pdf.new_page()
+        if page_number < 20:
+            page.insert_text((72, 72), f"Page {page_number + 1}")
+    pdf.save(pdf_path)
+    pdf.close()
+
+    assert DocumentParser.get_pdf_page_count(pdf_path) == 21
+
+
 # ==========================================
 # TESTS BUREAUTIQUE (DOCX / PPTX)
 # ==========================================

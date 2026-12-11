@@ -37,6 +37,8 @@ SCHEMA_ORDER: tuple[str, ...] = (
     "list_app_doc_topics",
     "get_feature_quick_help",
     "format_markdown_document",
+    "get_pdf_page_inventory",
+    "get_pdf_page",
     "get_document_outline",
     "structure_document_sections",
     "structure_transcript_for_ai",

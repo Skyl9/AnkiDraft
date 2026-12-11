@@ -140,6 +140,8 @@ TOOL_DOMAIN_MAP: dict[str, str] = {
     # 4. RAG & Documents (13)
     "search_knowledge_context": DOMAIN_DOCUMENTS,
     "search_document": DOMAIN_DOCUMENTS,
+    "get_pdf_page_inventory": DOMAIN_DOCUMENTS,
+    "get_pdf_page": DOMAIN_DOCUMENTS,
     "format_markdown_document": DOMAIN_DOCUMENTS,
     "render_anki_html": DOMAIN_DOCUMENTS,
     "get_document_outline": DOMAIN_DOCUMENTS,
@@ -227,6 +229,14 @@ def _check_card_exists_safeguards() -> list[str]:
 
 
 TOOL_SAFEGUARDS_MAP: dict[str, list[str] | Callable[[], list[str]]] = {
+    "get_pdf_page_inventory": [
+        "Lecture seule : aucune mutation de la base, des fragments ou de l'index RAG.",
+        "Le PDF est résolu dans le profil actif ; aucun chemin local ni binaire n'est retourné.",
+    ],
+    "get_pdf_page": [
+        "Lecture seule : retourne uniquement le texte extrait de la page demandée.",
+        "Le PDF est résolu dans le profil actif ; aucun chemin local ni binaire n'est retourné.",
+    ],
     "check_card_exists": _check_card_exists_safeguards,
     "diagnose_domain_knowledge_gaps": [
         "Lecture seule : aucun effet de bord physique sur la collection ni sur la base SQLite.",

@@ -17,10 +17,10 @@ from ankidraft.services.ai.mcp_tool_registry import (
 
 
 def test_mcp_endpoint_catalogue_and_consultant_schemas_keep_parity() -> None:
-    assert len(mcp._tool_manager.list_tools()) == 94
+    assert len(mcp._tool_manager.list_tools()) == 96
     assert len(mcp._resource_manager.list_resources()) + len(mcp._resource_manager.list_templates()) == 7
     assert len(mcp._prompt_manager.list_prompts()) == 3
-    assert len(DEFAULT_CONSULTANT_TOOLS) == 74
+    assert len(DEFAULT_CONSULTANT_TOOLS) == 76
     assert ConsultantToolRegistry is MCPToolRegistry
     assert mcp_server.MCP_MUTATION_DOMAINS is mcp_events.MCP_MUTATION_DOMAINS
     assert mcp_server._MUTATION_DOMAIN_BY_TYPE is mcp_events._MUTATION_DOMAIN_BY_TYPE
@@ -76,7 +76,7 @@ def test_register_all_endpoints_is_idempotent_for_each_server() -> None:
 
     source_tools = mcp._tool_manager.list_tools()
     copied_tools = server._tool_manager.list_tools()
-    assert len(copied_tools) == len(source_tools) == 94
+    assert len(copied_tools) == len(source_tools) == 96
     assert [(tool.name, tool.parameters) for tool in copied_tools] == [(tool.name, tool.parameters) for tool in source_tools]
     assert len(server._resource_manager.list_resources()) == 3
     assert len(server._resource_manager.list_templates()) == 4
@@ -168,7 +168,7 @@ def test_decks_and_note_type_endpoint_modules_declare_28_tools() -> None:
     assert all(tool.fn.__module__.startswith("ankidraft.services.ai.mcp_endpoints.") for tool in tools)
 
 
-def test_documents_endpoint_module_declares_14_tools() -> None:
+def test_documents_endpoint_module_declares_16_tools() -> None:
     from ankidraft.services.ai.mcp_endpoints.documents_endpoints import (
         DOCUMENTS_ENDPOINTS,
         register_documents_endpoints,
@@ -181,6 +181,8 @@ def test_documents_endpoint_module_declares_14_tools() -> None:
     expected_names = {
         "search_knowledge_context",
         "search_document",
+        "get_pdf_page_inventory",
+        "get_pdf_page",
         "format_markdown_document",
         "render_anki_html",
         "get_document_outline",
@@ -194,7 +196,7 @@ def test_documents_endpoint_module_declares_14_tools() -> None:
         "ingest_authority_source",
         "query_peewee",
     }
-    assert len(DOCUMENTS_ENDPOINTS) == len(tools) == 14
+    assert len(DOCUMENTS_ENDPOINTS) == len(tools) == 16
     assert {tool.name for tool in tools} == set(DOCUMENTS_ENDPOINTS) == expected_names
     assert all(tool.fn.__module__.endswith("mcp_endpoints.documents_endpoints") for tool in tools)
 

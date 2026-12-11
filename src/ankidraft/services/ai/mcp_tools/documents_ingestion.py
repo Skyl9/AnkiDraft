@@ -34,7 +34,7 @@ def _validate_authority_metadata(raw_metadata: str) -> tuple[dict[str, Any], flo
     return metadata, score, authority_type, None
 
 
-def _extract_authority_source(mode: str, locator: str, title: str, inline_content: str) -> tuple[str, str | None, str, MediaModel | None, str] | str:
+def _extract_authority_source(mode: str, locator: str, title: str, inline_content: str) -> tuple[str, str | None, str, MediaModel | None, str, int | None] | str:
     if mode == "url":
         return _extract_authority_url(locator, title)
     if mode == "file_staging":
@@ -42,17 +42,17 @@ def _extract_authority_source(mode: str, locator: str, title: str, inline_conten
     return _extract_authority_inline(inline_content, title)
 
 
-def _extract_authority_url(locator: str, title: str) -> tuple[str, str, str, MediaModel | None, str] | str:
+def _extract_authority_url(locator: str, title: str) -> tuple[str, str, str, MediaModel | None, str, None] | str:
     from ankidraft.services.parsing.web_importer import WebImporter, WebImportRequest
 
     if not locator:
         return _authority_error("Mode 'url' : le paramètre 'locator' (URL) est requis")
     source_url = locator.strip()
     result = WebImporter().analyze_url(WebImportRequest(url=source_url, timeout=30.0))
-    return result.content, source_url, "web", None, title.strip() or result.title or "Source d'Autorité Web"
+    return result.content, source_url, "web", None, title.strip() or result.title or "Source d'Autorité Web", None
 
 
-def _extract_authority_staged_file(locator: str, title: str) -> tuple[str, None, str, MediaModel | None, str] | str:
+def _extract_authority_staged_file(locator: str, title: str) -> tuple[str, None, str, MediaModel | None, str, int | None] | str:
     from pathlib import Path
 
     from ankidraft.services.parsing.document_parser import DocumentParser
@@ -83,19 +83,27 @@ def _extract_authority_staged_file(locator: str, title: str) -> tuple[str, None,
     file_type = resolved_path.suffix.lower().lstrip(".") or "md"
     content = DocumentParser().parse_document(resolved_path)
     original_media = None
+    total_pages = None
     if file_type == "pdf":
         from ankidraft.services.cards.media_manager import MediaManager
 
+        try:
+            total_pages = DocumentParser.get_pdf_page_count(resolved_path)
+            if total_pages < 1:
+                total_pages = 0
+        except Exception as error:
+            logger.warning("Pagination physique inconnue pour le PDF '%s' : %s", deduced_title, error)
+            total_pages = 0
         original_media = MediaManager().store_document_source(str(resolved_path))
     try:
         resolved_path.unlink()
         logger.info("Fichier staging nettoyé : %s", resolved_path)
     except OSError as error:
         logger.warning("Impossible de supprimer le fichier staging %s : %s", resolved_path, error)
-    return content, None, file_type, original_media, deduced_title
+    return content, None, file_type, original_media, deduced_title, total_pages
 
 
-def _extract_authority_inline(content: str, title: str) -> tuple[str, None, str, None, str] | str:
+def _extract_authority_inline(content: str, title: str) -> tuple[str, None, str, None, str, None] | str:
     if not content:
         return _authority_error("Mode 'inline_markdown' : le paramètre 'inline_content' est requis")
     if len(content) > 32000:
@@ -106,7 +114,7 @@ def _extract_authority_inline(content: str, title: str) -> tuple[str, None, str,
     deduced_title = title.strip()
     if not deduced_title:
         deduced_title = next((line[2:].strip() for line in content.splitlines() if line.startswith("# ")), "Source d'Autorité Markdown")
-    return content, None, "md", None, deduced_title
+    return content, None, "md", None, deduced_title, None
 
 
 def _authority_error(message: str) -> str:
@@ -123,6 +131,7 @@ def _persist_authority_source(
     score: float | None,
     authority_type: str | None,
     force_update: bool,
+    physical_page_count: int | None,
 ) -> str:
     import hashlib
 
@@ -130,6 +139,9 @@ def _persist_authority_source(
     from ankidraft.services.reindex_service import reindex_document
 
     repository = DocumentRepository()
+    total_pages = physical_page_count if file_type == "pdf" else None
+    if file_type == "pdf" and total_pages is None:
+        total_pages = 0
     final_title = repository._unique_title(title, source_url)
     normalized_content = content.strip()
     source_sha256 = hashlib.sha256(normalized_content.encode("utf-8")).hexdigest()
@@ -157,6 +169,7 @@ def _persist_authority_source(
         source_url=source_url,
         doc_id_to_update=existing.id if existing and force_update else None,
         original_media=original_media,
+        total_pages=total_pages,
     )
     document.authority_score = score
     document.authority_type = authority_type
@@ -400,7 +413,7 @@ class DocumentsIngestionMixin:
             extracted = _extract_authority_source(transport_mode, locator, title, inline_content)
             if isinstance(extracted, str):
                 return extracted
-            content, source_url, file_type, original_media, deduced_title = extracted
+            content, source_url, file_type, original_media, deduced_title, physical_page_count = extracted
             return _persist_authority_source(
                 content,
                 source_url,
@@ -411,6 +424,7 @@ class DocumentsIngestionMixin:
                 authority_score,
                 authority_type,
                 force_update,
+                physical_page_count,
             )
         except WebImportError as e:
             logger.error("Erreur import web pour '%s' : %s", locator, e)
