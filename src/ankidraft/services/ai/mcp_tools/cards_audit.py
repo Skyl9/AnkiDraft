@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass, field
 
 from ankidraft.services.ai.mcp_tools._dependencies import (
     JOIN,
@@ -32,7 +33,14 @@ from ankidraft.services.ai.mcp_tools._dependencies import (
     robust_json_loads,
     unicodedata,
 )
-from ankidraft.utils.anki_renderer import project_audit_text, render_card_text, should_generate_card
+from ankidraft.utils.anki_renderer import (
+    duplicate_math_discriminants,
+    normalize_duplicate_text,
+    project_audit_text,
+    render_card_text,
+    should_generate_card,
+)
+from ankidraft.utils.c_bridge import levenshtein_distance
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +100,53 @@ def _duplicate_candidate_front(content: str, note_type: NoteTypeModel) -> str:
     return fields.strip() if isinstance(fields, str) else ""
 
 
-type _DuplicateNote = tuple[int, str, str | None]
+@dataclass(frozen=True)
+class _DuplicateNote:
+    note_id: int
+    answer: str
+    occlusion_group: str | None
+
+
+@dataclass
+class _BKNode:
+    value: str
+    children: dict[int, _BKNode] = field(default_factory=dict)
+
+
+class _LevenshteinBKTree:
+    """Indexe les rectos distincts pour limiter la recherche aux voisins proches."""
+
+    def __init__(self) -> None:
+        self._root: _BKNode | None = None
+
+    def add(self, value: str) -> None:
+        if self._root is None:
+            self._root = _BKNode(value)
+            return
+        node = self._root
+        while True:
+            distance = levenshtein_distance(value, node.value)
+            child = node.children.get(distance)
+            if child is None:
+                node.children[distance] = _BKNode(value)
+                return
+            node = child
+
+    def search(self, query: str, max_distance: int) -> list[str]:
+        if self._root is None:
+            return []
+        matches: list[str] = []
+        pending = [self._root]
+        while pending:
+            node = pending.pop()
+            distance = levenshtein_distance(query, node.value)
+            if distance <= max_distance:
+                matches.append(node.value)
+            lower = max(0, distance - max_distance)
+            upper = distance + max_distance
+            pending.extend(child for edge, child in node.children.items() if lower <= edge <= upper)
+        return matches
+
 
 _DUPLICATE_QUESTION_FIELDS = ("recto", "front", "text", "texte", "question")
 
@@ -130,21 +184,34 @@ def _unordered_pair_count(size: int) -> int:
     return size * (size - 1) // 2
 
 
-def _count_duplicate_pairs(notes: list[_DuplicateNote]) -> tuple[int, int]:
-    answers = Counter(answer for _, answer, _ in notes)
-    occlusions = Counter(group for _, _, group in notes if group is not None)
-    answer_occlusions = Counter((answer, group) for _, answer, group in notes if group is not None)
-    matching_pairs = sum(map(_unordered_pair_count, answers.values())) - sum(map(_unordered_pair_count, answer_occlusions.values()))
-    admissible_pairs = _unordered_pair_count(len(notes)) - sum(map(_unordered_pair_count, occlusions.values()))
+def _count_duplicate_pairs(first: list[_DuplicateNote], second: list[_DuplicateNote] | None = None) -> tuple[int, int]:
+    same_front = second is None
+    other = first if second is None else second
+    admissible_pairs = _unordered_pair_count(len(first)) if same_front else len(first) * len(other)
+    first_occlusions = Counter(note.occlusion_group for note in first if note.occlusion_group is not None)
+    second_occlusions = first_occlusions if same_front else Counter(note.occlusion_group for note in other if note.occlusion_group is not None)
+    same_group_pairs = sum(map(_unordered_pair_count, first_occlusions.values())) if same_front else sum(count * second_occlusions[group] for group, count in first_occlusions.items())
+    admissible_pairs -= same_group_pairs
+
+    first_answers = Counter(note.answer for note in first if note.answer)
+    second_answers = first_answers if same_front else Counter(note.answer for note in other if note.answer)
+    matching_pairs = sum(map(_unordered_pair_count, first_answers.values())) if same_front else sum(count * second_answers[answer] for answer, count in first_answers.items())
+    first_answer_occlusions = Counter((note.answer, note.occlusion_group) for note in first if note.answer and note.occlusion_group is not None)
+    second_answer_occlusions = first_answer_occlusions if same_front else Counter((note.answer, note.occlusion_group) for note in other if note.answer and note.occlusion_group is not None)
+    excluded_matching_pairs = (
+        sum(map(_unordered_pair_count, first_answer_occlusions.values())) if same_front else sum(count * second_answer_occlusions[key] for key, count in first_answer_occlusions.items())
+    )
+    matching_pairs -= excluded_matching_pairs
     return matching_pairs, admissible_pairs - matching_pairs
 
 
-def _duplicate_examples(front: str, notes: list[_DuplicateNote]) -> Iterator[str]:
-    for (first_id, first_answer, first_group), (second_id, second_answer, second_group) in combinations(notes, 2):
-        if first_group is not None and first_group == second_group:
+def _duplicate_examples(front: str, first: list[_DuplicateNote], second: list[_DuplicateNote] | None = None) -> Iterator[str]:
+    pairs = combinations(first, 2) if second is None else ((left, right) for left in first for right in second)
+    for left, right in pairs:
+        if left.occlusion_group is not None and left.occlusion_group == right.occlusion_group:
             continue
-        label = "Paire à fusionner" if first_answer == second_answer else "Ambiguïté à reformuler"
-        yield f"  • {label} : Note #{first_id} vs Note #{second_id} — {front[:80]}"
+        label = "Paire à fusionner" if left.answer and left.answer == right.answer else "Ambiguïté à reformuler"
+        yield f"  • {label} : Note #{left.note_id} vs Note #{right.note_id} — {front[:80]}"
 
 
 def _active_audit_version_id(note_id: ColumnBase) -> ModelSelect[NoteVersionModel]:
@@ -162,24 +229,45 @@ def _qualify_duplicate_notes(notes: ModelSelect[NoteModel], threshold: float) ->
     )
     available = examined = 0
     by_front: dict[str, list[_DuplicateNote]] = {}
+    front_discriminants: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] = {}
     for note in rows.iterator():
         available += 1
         active = getattr(note, "active_version", None)
         if active is not None:
-            front, answer, occlusion_group = _duplicate_faces(active.content, note.note_type)
-            if front and answer:
+            raw_front, raw_answer, occlusion_group = _duplicate_faces(active.content, note.note_type)
+            front = normalize_duplicate_text(raw_front)
+            answer = normalize_duplicate_text(raw_answer)
+            if front:
                 examined += 1
-                by_front.setdefault(front, []).append((note.id, answer, occlusion_group))
+                by_front.setdefault(front, []).append(_DuplicateNote(note.id, answer, occlusion_group))
+                front_discriminants[front] = duplicate_math_discriminants(raw_front)
 
     matching_pairs = ambiguities = 0
     examples: list[str] = []
-    if threshold <= 1.0:
-        for front, group in by_front.items():
-            matching, ambiguous = _count_duplicate_pairs(group)
+    if by_front:
+        tree = _LevenshteinBKTree()
+        max_front_length = max(map(len, by_front))
+        candidate_radius = math.floor((1.0 - threshold) * max_front_length)
+        candidate_pairs: list[tuple[str, str]] = []
+        for front in sorted(by_front):
+            if len(by_front[front]) > 1:
+                candidate_pairs.append((front, front))
+            for candidate in tree.search(front, candidate_radius):
+                max_length = max(len(front), len(candidate))
+                similarity = 1.0 - levenshtein_distance(front, candidate) / max_length
+                if similarity >= threshold and front_discriminants[front] == front_discriminants[candidate]:
+                    candidate_pairs.append((candidate, front))
+            tree.add(front)
+
+        for first_front, second_front in candidate_pairs:
+            first_group = by_front[first_front]
+            second_group = by_front[second_front]
+            second_notes = None if first_front == second_front else second_group
+            matching, ambiguous = _count_duplicate_pairs(first_group, second_notes)
             matching_pairs += matching
             ambiguities += ambiguous
             if (matching or ambiguous) and len(examples) < 8:
-                examples.extend(islice(_duplicate_examples(front, group), 8 - len(examples)))
+                examples.extend(islice(_duplicate_examples(first_front, first_group, second_notes), 8 - len(examples)))
     coverage = f"{examined} notes examinées sur {available}"
     if not matching_pairs and not ambiguities:
         return f"Aucun doublon détecté parmi les {coverage}."
@@ -563,6 +651,8 @@ class CardsAuditMixin:
     @staticmethod
     def find_duplicate_cards(deck_name: str = "", threshold: float = 0.75, recursive: bool = True) -> str:
         """Qualifie les doublons et ambiguïtés entre notes distinctes dans la portée demandée."""
+        if not math.isfinite(threshold) or not 0.1 <= threshold <= 1.0:
+            return "Erreur : le seuil doit être fini et compris entre 0.1 et 1.0 inclus."
         try:
             deck_label = deck_name.strip()
             cards = CardModel.select(CardModel.note_id)

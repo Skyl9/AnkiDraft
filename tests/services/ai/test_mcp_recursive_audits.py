@@ -225,6 +225,85 @@ def test_recursive_duplicates_beyond_legacy_limit() -> None:
     assert "Erreur" in MCPToolRegistry.find_duplicate_cards("Introuvable")
 
 
+def test_duplicate_audit_applies_inclusive_threshold_and_rejects_invalid_values() -> None:
+    deck = DeckModel.create(name="Seuil des doublons")
+    note_type = NoteTypeModel.create(name="Questions courtes")
+    for front in ("abcd", "abce"):
+        note = NoteModel.create(note_type=note_type)
+        note.add_version({"Front": front, "Back": "Même réponse"})
+        CardModel.create(deck=deck, note=note)
+
+    assert "1 paire(s) à fusionner" in MCPToolRegistry.find_duplicate_cards(deck.name, threshold=0.75)
+    assert "Aucun doublon détecté" in MCPToolRegistry.find_duplicate_cards(deck.name, threshold=0.751)
+    for threshold in (float("nan"), float("inf"), 0.099, 1.001):
+        assert "Erreur" in MCPToolRegistry.find_duplicate_cards(deck.name, threshold=threshold)
+
+
+def test_duplicate_audit_preserves_math_discriminants_and_canonicalizes_equivalent_norms() -> None:
+    deck = DeckModel.create(name="Normalisation mathématique")
+    note_type = NoteTypeModel.create(name="Questions mathématiques")
+    questions = (
+        ("Quelle est la norme 1 de A ?", "Réponse 1"),
+        ("Quelle est la norme 2 de A ?", "Réponse 2"),
+        (r"Quelle est la norme de $\tilde{\|A\|}_{\infty}$ ?", "Norme infinie"),
+        (r"Quelle est la norme de $|||A|||_{\infty}$ ?", "Norme infinie"),
+    )
+    for front, answer in questions:
+        note = NoteModel.create(note_type=note_type)
+        note.add_version({"Front": front, "Back": answer})
+        CardModel.create(deck=deck, note=note)
+
+    report = MCPToolRegistry.find_duplicate_cards(deck.name)
+
+    assert "1 paire(s) à fusionner" in report
+    assert "0 ambiguïté(s) à reformuler" in report
+    assert "Note #3 vs Note #4" in report
+    assert "Note #1 vs Note #2" not in report
+
+
+def test_duplicate_audit_preserves_indices_operators_and_greek_symbols() -> None:
+    deck = DeckModel.create(name="Discriminants mathématiques")
+    note_type = NoteTypeModel.create(name="Expressions")
+    for front in (
+        "Calculer x_1 + 1",
+        "Calculer x_2 + 1",
+        "Calculer x_i + 1",
+        "Calculer x_j + 1",
+        "Calculer x_i - 1",
+        "Calculer α_i",
+        "Calculer β_i",
+        "Déterminer si la somme de la suite x_{i+1} converge vers zéro dans ce contexte",
+        "Déterminer si la somme de la suite x_{j+1} converge vers zéro dans ce contexte",
+        "Déterminer si l'expression x_i - y converge vers zéro dans ce contexte",
+        "Déterminer si l'expression x_i y converge vers zéro dans ce contexte",
+    ):
+        note = NoteModel.create(note_type=note_type)
+        note.add_version({"Front": front, "Back": "Même résultat"})
+        CardModel.create(deck=deck, note=note)
+
+    report = MCPToolRegistry.find_duplicate_cards(deck.name)
+
+    assert "Aucun doublon détecté" in report
+
+
+def test_duplicate_audit_classifies_divergent_or_missing_answers_as_ambiguities() -> None:
+    deck = DeckModel.create(name="Réponses ambiguës")
+    note_type = NoteTypeModel.create(name="Questions ambiguës")
+    for front, answer in (
+        ("Question commune", "Paris"),
+        ("Question commune", "Rome"),
+        ("Question commune", ""),
+    ):
+        note = NoteModel.create(note_type=note_type)
+        note.add_version({"Front": front, "Back": answer})
+        CardModel.create(deck=deck, note=note)
+
+    report = MCPToolRegistry.find_duplicate_cards(deck.name)
+
+    assert "0 paire(s) à fusionner" in report
+    assert "3 ambiguïté(s) à reformuler" in report
+
+
 def test_duplicate_audit_uses_remarks_for_native_image_occlusion() -> None:
     deck = DeckModel.create(name="Occlusions")
     note_type = NoteTypeModel.create(name="Image Occlusion Enhanced", fields_schema=json.dumps(IOE_FIELDS))

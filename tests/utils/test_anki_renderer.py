@@ -11,12 +11,29 @@ from ankidraft.utils.anki_renderer import (
     _process_front_side,
     _process_latex_blocks,
     _sanitize_fields,
+    normalize_duplicate_text,
     project_audit_text,
     render_anki_card,
     render_card_text,
 )
 
 pytestmark = pytest.mark.unit
+
+
+def test_normalize_duplicate_text_canonicalizes_math_presentation_without_erasing_discriminants() -> None:
+    first = normalize_duplicate_text(r"<p>Norme 1 : $\tilde{\|A\|}_{\infty}$</p>")
+    equivalent = normalize_duplicate_text(r"<p>norme 1: $|||a|||_{\infty}$</p>")
+    distinct = normalize_duplicate_text(r"<p>Norme 2 : $|||A|||_{\infty}$</p>")
+
+    assert first == equivalent
+    assert first != distinct
+
+
+def test_normalize_duplicate_text_removes_markup_and_media_paths_but_keeps_visible_unicode() -> None:
+    rendered = normalize_duplicate_text('<div>Énergie&nbsp; <img src="long/private/path/schema.svg"> α</div>')
+
+    assert rendered == "énergie x α"
+    assert normalize_duplicate_text("Énergie") == normalize_duplicate_text("E\u0301nergie")
 
 
 def test_project_audit_text_ignores_markup_media_names_and_math_source() -> None:

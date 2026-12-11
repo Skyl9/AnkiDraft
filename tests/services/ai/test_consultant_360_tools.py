@@ -199,8 +199,10 @@ def test_find_duplicate_cards_compares_image_occlusion_text_across_groups(sample
     result = MCPToolRegistry.find_duplicate_cards(deck.name, threshold=0.8)
 
     pair = f"Note #{group_notes[0].id} vs Note #{group_notes[1].id}"
-    assert (pair in result) == bool(answer)
-    assert ("4 notes examinées sur 4" if answer else "2 notes examinées sur 4") in result
+    assert pair in result
+    expected_qualification = "1 paire(s) à fusionner" if answer else "1 ambiguïté(s) à reformuler"
+    assert expected_qualification in result
+    assert "4 notes examinées sur 4" in result
 
 
 def test_find_duplicate_cards_ignores_image_occlusion_technical_fields(sample_data):

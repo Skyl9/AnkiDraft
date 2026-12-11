@@ -4,6 +4,7 @@ import html
 import json
 import logging
 import re
+import unicodedata
 from collections.abc import Mapping
 from html import escape as html_escape
 from html.entities import html5
@@ -64,6 +65,13 @@ _AUDIT_MATH_PATTERNS = (
     re.compile(r"(?<!\$)\$(?!\$).*?(?<!\$)\$(?!\$)", re.DOTALL),
 )
 
+_DUPLICATE_MATH_PATTERNS = (
+    re.compile(r"\[(latex|math)\](.*?)\[/\1\]", re.DOTALL | re.IGNORECASE),
+    re.compile(r"\[\$\$\](.*?)\[/\$\$\]|\[\$\](.*?)\[/\$\]", re.DOTALL),
+    re.compile(r"\\\[(.*?)\\\]|\\\((.*?)\\\)|\$\$(.*?)\$\$", re.DOTALL),
+    re.compile(r"(?<!\$)\$(?!\$)(.*?)(?<!\$)\$(?!\$)", re.DOTALL),
+)
+
 
 def project_audit_text(rendered_text: str) -> str:
     """Projette une face rendue en texte visible où chaque formule et média vaut un caractère."""
@@ -83,6 +91,81 @@ def project_audit_text(rendered_text: str) -> str:
     parser.feed(text)
     parser.close()
     return " ".join("".join(parser.parts).split())
+
+
+def _normalize_duplicate_math(source: str) -> str:
+    """Retire la présentation LaTeX tout en conservant les symboles mathématiques."""
+    math_text = html.unescape(source).casefold()
+    math_text = re.sub(r"\\tilde\s*\{\s*(\\\|[^{}]*\\\|)\s*\}", r"\1", math_text)
+    math_text = re.sub(r"\\(?:left|right|middle)\b", "", math_text)
+    math_text = re.sub(r"\\(?:displaystyle|textstyle|limits|nolimits)\b", "", math_text)
+    math_text = re.sub(r"\\(?:,|;|:|!|quad|qquad)", "", math_text)
+    math_text = math_text.replace(r"\lVert", "||").replace(r"\rVert", "||")
+    math_text = math_text.replace(r"\|", "|||")
+    math_text = re.sub(r"\|{2,}", "||", math_text)
+    math_text = math_text.replace(r"\infty", "∞")
+    math_text = re.sub(r"_\s*\{\s*([^{}]+?)\s*\}", r"_\1", math_text)
+    math_text = re.sub(r"\s+", "", math_text)
+    return math_text
+
+
+def _replace_duplicate_math(source: str, replacement: Any) -> str:
+    text = source
+    for pattern in _DUPLICATE_MATH_PATTERNS:
+        text = pattern.sub(replacement, text)
+    return text
+
+
+def duplicate_math_discriminants(source: str) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
+    """Expose les formules et nombres qui doivent rester identiques entre deux questions."""
+    formulas: list[str] = []
+
+    def preserve_formula(match: re.Match[str]) -> str:
+        formula_source = next((value for value in match.groups() if value is not None), "")
+        formulas.append(_normalize_duplicate_math(formula_source))
+        return " "
+
+    visible_source = _replace_duplicate_math(source, preserve_formula)
+    visible_source = re.sub(r"<(script|style)\b[^>]*>.*?</\1\s*>", "", visible_source, flags=re.DOTALL | re.IGNORECASE)
+    visible_source = re.sub(r"<img\b[^>]*?/?>|<svg\b[^>]*>.*?</svg\s*>", " ", visible_source, flags=re.DOTALL | re.IGNORECASE)
+    visible_source = re.sub(r"\[sound:[^\]]+\]", " ", visible_source, flags=re.IGNORECASE)
+    parser = _AuditVisibleTextParser()
+    parser.feed(visible_source)
+    parser.close()
+    visible = html.unescape("".join(parser.parts))
+    numbers = tuple(re.findall(r"(?<!\d)\d+(?:[.,]\d+)*(?!\d)", unicodedata.normalize("NFC", visible)))
+    symbols = tuple(re.findall(r"[α-ωΑ-Ω+\-−*/=<>≤≥±∓×÷∈∉⊂⊃∩∪→⇒⇔∧∨¬∑∫∂√∞∇≠≈≡^_₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹]", visible))
+    indexed_variables = tuple(f"index:{match.casefold()}" for match in re.findall(r"(?<![A-Za-z0-9])[A-Za-z][A-Za-z0-9]*[_^](?:\{[^{}]+\}|[A-Za-z0-9]+)", visible))
+    return tuple(formulas), numbers, symbols + indexed_variables
+
+
+def normalize_duplicate_text(source: str) -> str:
+    """Normalise le texte visible d'une face en préservant les discriminants des formules."""
+    formulas: list[str] = []
+
+    def protect_formula(match: re.Match[str]) -> str:
+        formula_source = next((value for value in match.groups() if value is not None), "")
+        index = len(formulas)
+        formulas.append(_normalize_duplicate_math(formula_source))
+        return f"\ufff0{index}\ufff1"
+
+    text = _replace_duplicate_math(source, protect_formula)
+    text = re.sub(r"<img\b[^>]*?/?>", " x ", text, flags=re.IGNORECASE)
+    text = re.sub(r"<svg\b[^>]*>.*?</svg\s*>", " x ", text, flags=re.DOTALL | re.IGNORECASE)
+    text = re.sub(r"\[sound:[^\]]+\]", " x ", text, flags=re.IGNORECASE)
+    text = re.sub(r"<(audio|video|object|embed)\b[^>]*>.*?</\1\s*>", " x ", text, flags=re.DOTALL | re.IGNORECASE)
+    text = re.sub(r"<(audio|video|object|embed)\b[^>]*/?>", " x ", text, flags=re.IGNORECASE)
+    text = re.sub(r"<source\b[^>]*?/?>", "", text, flags=re.IGNORECASE)
+    parser = _AuditVisibleTextParser()
+    parser.feed(text)
+    parser.close()
+    visible_text = " ".join("".join(parser.parts).split())
+    visible_text = html.unescape(visible_text)
+    visible_text = unicodedata.normalize("NFC", visible_text).casefold()
+    visible_text = re.sub(r"\s+([,.;:!?])", r"\1", visible_text)
+    for index, formula in enumerate(formulas):
+        visible_text = visible_text.replace(f"\ufff0{index}\ufff1", formula)
+    return " ".join(visible_text.split())
 
 
 def strip_html_for_sort(text: Any) -> str:
