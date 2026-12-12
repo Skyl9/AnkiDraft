@@ -14,7 +14,8 @@ from ankidraft.services.ai.mcp_tools.database_sql import DatabaseSqlMixin
 from ankidraft.services.ai.mcp_tools.decks_and_hygiene import DecksAndHygieneMixin
 from ankidraft.services.ai.mcp_tools.documents_ingestion import DocumentsIngestionMixin
 from ankidraft.services.ai.mcp_tools.documents_rag import DocumentsRagMixin
-from ankidraft.services.ai.mcp_tools.note_types import NoteTypeMigrationMixin, NoteTypesMixin
+from ankidraft.services.ai.mcp_tools.note_type_migration import NoteTypeMigrationMixin
+from ankidraft.services.ai.mcp_tools.note_types import NoteTypesMixin
 from ankidraft.services.ai.mcp_tools.pipelines import PipelinesMixin
 from ankidraft.services.ai.mcp_tools.schemas import DEFAULT_CONSULTANT_TOOLS, MCP_TOOLS, TOOL_MAP
 from ankidraft.services.ai.mcp_tools.staged_patches import StagedPatchesMixin

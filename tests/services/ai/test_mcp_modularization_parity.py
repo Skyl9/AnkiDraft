@@ -242,3 +242,10 @@ def test_remaining_endpoint_modules_register_tools_resources_and_prompts() -> No
         "explain_ankiforge_feature",
         "audit_architecture_compliance",
     }
+
+
+def test_note_type_migration_mixin_has_a_dedicated_module() -> None:
+    from ankidraft.services.ai.mcp_tools.note_type_migration import NoteTypeMigrationMixin
+
+    assert NoteTypeMigrationMixin.__module__ == "ankidraft.services.ai.mcp_tools.note_type_migration"
+    assert issubclass(MCPToolRegistry, NoteTypeMigrationMixin)
