@@ -22,6 +22,7 @@ from PySide6.QtWidgets import QApplication
 from ankidraft.services.settings_service import SettingsService
 from ankidraft.utils.environment import AppEnvironment, get_current_environment
 from ankidraft.utils.event_bus import NotificationActivationRequestedEvent, event_bus
+from ankidraft.utils.i18n import tr
 
 if TYPE_CHECKING:
     from PySide6.QtWidgets import QSystemTrayIcon, QWidget
@@ -299,7 +300,7 @@ class LinuxDBusBackend:
         ]
         nav_target = payload.get("nav_target")
         if nav_target:
-            command.extend(["--action=default=Ouvrir", "--wait"])
+            command.extend([f"--action=default={tr('Ouvrir')}", "--wait"])
         command.extend([payload.get("title", "AnkiDraft"), payload.get("message", "")])
         try:
             if nav_target:
@@ -518,7 +519,12 @@ class SystemNotificationService:
         if mode == NotificationMode.DOCK_ONLY:
             self._emit_dock_or_taskbar_alert(None)
             return True
-        payload: OSNotificationPayload = {"title": "AnkiDraft", "message": "Les notifications sont configurées.", "level": "info", "category": "system"}
+        payload: OSNotificationPayload = {
+            "title": "AnkiDraft",
+            "message": tr("Les notifications sont configurées."),
+            "level": "info",
+            "category": "system",
+        }
         if self._send_with_fallback(payload):
             self.last_notification = (payload["title"], payload["message"])
             return True

@@ -391,6 +391,11 @@ L&apos;accès simultané au même profil est formellement bloqué pour éviter t
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../../services/system/notification_service.py" line="+524"/>
+        <source>Les notifications sont configurées.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../ui/components/buttons.py" line="+332"/>
         <source>Ouvrir l&apos;aide contextuelle de cet écran</source>
         <extracomment>Relief de repos : flou et décalage du halo porté par la bordure du bouton.</extracomment>
