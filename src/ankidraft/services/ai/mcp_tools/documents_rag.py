@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import logging
-import stat
-from pathlib import Path
 
 from ankidraft.services.ai.mcp_tools._dependencies import (
     Any,
     DeckModel,
-    DocumentChunkModel,
     DocumentModel,
     DocumentRepository,
     LLMConfigModel,
@@ -20,145 +17,112 @@ from ankidraft.services.ai.mcp_tools._dependencies import (
 logger = logging.getLogger(__name__)
 
 
-def _inspect_pdf_source(document_id: int, filename: str | None) -> tuple[Path | None, int | None, str]:
-    """Lit l'état et la pagination de l'original sans repli interprofil ni écriture."""
-    if not filename:
-        return None, None, "original_missing"
+def _normalise_knowledge_result(result: Any, document: DocumentModel) -> dict[str, Any] | None:
+    from ankidraft.utils.tags import clean_source_slug
 
-    from ankidraft.services.cards.media_manager import MediaManager
-    from ankidraft.services.parsing.document_parser import DocumentParser
+    if isinstance(result, dict):
+        content = str(result.get("content") or result.get("page_content") or "").strip()
+        page_number = result.get("page_number")
+        heading_path = str(result.get("heading_path") or "").strip()
+        score = float(result.get("score") or result.get("rrf_score") or result.get("dense_score") or 0.0)
+        chunk_id = result.get("chunk_id")
+    else:
+        content = str(getattr(result, "page_content", getattr(result, "text", str(result)))).strip()
+        page_number = getattr(result, "page_number", None)
+        heading_path = str(getattr(result, "heading_path", "")).strip()
+        score = float(getattr(result, "score", 0.0))
+        chunk_id = getattr(result, "chunk_id", None)
 
-    try:
-        source_path = MediaManager.resolve_document_source_path(filename)
-        source_mode = source_path.stat().st_mode
-    except FileNotFoundError:
-        return None, None, "original_missing"
-    except (OSError, ValueError) as error:
-        logger.warning("Impossible d'accéder au PDF original %s : %s", document_id, error)
-        return None, None, "source_unreadable"
+    if not content:
+        return None
+    section_slug = None
+    if heading_path:
+        section_slug = clean_source_slug(heading_path.split(">")[-1].strip())
+    return {
+        "doc_id": document.id,
+        "doc_title": document.title,
+        "page_number": page_number,
+        "heading_path": heading_path,
+        "section_slug": section_slug,
+        "chunk_id": chunk_id,
+        "score": score,
+        "content": content,
+    }
 
-    if not stat.S_ISREG(source_mode):
-        return source_path, None, "source_unreadable"
-    try:
-        page_count = DocumentParser.get_pdf_page_count(source_path)
-    except Exception as error:
-        logger.warning("Impossible de lire la pagination du PDF %s : %s", document_id, error)
-        return source_path, None, "source_unreadable"
-    if page_count < 1:
-        return source_path, None, "pagination_unknown"
-    return source_path, page_count, "available"
+
+def _collect_knowledge_candidates(documents: list[DocumentModel], rag: Any, query: str, max_chunks: int) -> list[dict[str, Any]]:
+    candidates: list[dict[str, Any]] = []
+    for document in documents:
+        try:
+            results = rag.search(doc_id=document.id, query=query, top_k=max_chunks)
+        except Exception as error:
+            logger.debug("Erreur rag.search sur doc %s : %s", document.id, error)
+            continue
+        for result in results:
+            candidate = _normalise_knowledge_result(result, document)
+            if candidate is not None:
+                candidates.append(candidate)
+    return candidates
+
+
+def _format_knowledge_candidate(candidate: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    from ankidraft.utils.tags import build_provenance_tags
+
+    parts = [f"Source: {candidate['doc_title']}"]
+    page_value = candidate["page_number"]
+    page_number = None
+    if page_value is not None:
+        try:
+            page_number = int(page_value)
+            if page_number > 0:
+                parts.append(f"p.{page_number}")
+        except (ValueError, TypeError):
+            pass
+
+    section_slug = candidate["section_slug"]
+    if section_slug:
+        parts.append(str(section_slug))
+    citation = f"[{' | '.join(parts)}]"
+    suggested_tags = build_provenance_tags(
+        doc_id=candidate["doc_id"],
+        doc_title=candidate["doc_title"],
+        page_number=page_number,
+        section_name=section_slug,
+    )
+    rendered = f"### {citation}\n> {candidate['content']}\n*(Métadonnées : doc_id={candidate['doc_id']} | score={candidate['score']:.3f} | tags_suggérés={' '.join(suggested_tags)})*"
+    structured = {
+        "doc_id": candidate["doc_id"],
+        "doc_title": candidate["doc_title"],
+        "page_number": candidate["page_number"],
+        "section_slug": section_slug,
+        "similarity_score": round(candidate["score"], 4),
+        "citation": citation,
+        "suggested_tags": suggested_tags,
+        "text": candidate["content"],
+    }
+    return rendered, structured
+
+
+def _format_knowledge_context(query: str, candidates: list[dict[str, Any]], max_chunks: int) -> str:
+    candidates.sort(key=lambda candidate: candidate["score"], reverse=True)
+    top_chunks = candidates[: max(1, max_chunks)]
+    formatted = [_format_knowledge_candidate(candidate) for candidate in top_chunks]
+    formatted_lines = [entry[0] for entry in formatted]
+    structured_data = [entry[1] for entry in formatted]
+    return (
+        f"📚 Contexte Documentaire RAG ({len(top_chunks)} fragments extraits pour '{query}') :\n\n"
+        + "\n\n".join(formatted_lines)
+        + "\n\n### FRAGMENTS STRUCTURÉS (JSON) :\n"
+        + json.dumps(structured_data, ensure_ascii=False, indent=2)
+        + (
+            "\n\n💡 Consigne Consultant : Cite systématiquement la source correspondante et "
+            "intègre les tags de traçabilité suggérés (ex: `source:SLUG`, `section:SLUG`, `page:NUM`) dans toute proposition de carte."
+        )
+    )
 
 
 class DocumentsRagMixin:
     """Regroupe les opérations MCP de ce domaine."""
-
-    @staticmethod
-    def get_pdf_page_inventory(document_id: int, limit: int = 100, offset: int = 0) -> str:
-        """Retourne une tranche de l'inventaire physique d'un PDF et de sa couverture par chunks."""
-        if limit < 1 or limit > 500 or offset < 0:
-            return json.dumps({"status": "error", "code": "invalid_pagination", "message": "limit doit être entre 1 et 500 et offset ne peut pas être négatif."}, ensure_ascii=False)
-
-        document = DocumentModel.get_or_none(DocumentModel.id == document_id)
-        if document is None:
-            return json.dumps({"status": "error", "code": "document_not_found", "document_id": document_id}, ensure_ascii=False)
-        if document.file_type.casefold() != "pdf":
-            return json.dumps({"status": "error", "code": "not_pdf", "document_id": document_id}, ensure_ascii=False)
-
-        media = document.original_media
-        _, physical_page_count, pagination_status = _inspect_pdf_source(document_id, media.filename if media is not None else None)
-
-        if physical_page_count is None and document.total_pages > 1 and pagination_status in {"original_missing", "source_unreadable"}:
-            physical_page_count = document.total_pages
-
-        chunk_pages = {
-            int(chunk.page_number)
-            for chunk in DocumentChunkModel.select(DocumentChunkModel.page_number).where((DocumentChunkModel.document == document_id) & DocumentChunkModel.page_number.is_null(False))
-            if chunk.page_number is not None
-        }
-        chunk_page_range = {"first": min(chunk_pages), "last": max(chunk_pages)} if chunk_pages else None
-        valid_chunk_pages = {page for page in chunk_pages if physical_page_count is not None and 1 <= page <= physical_page_count}
-        pages = (
-            [{"page_number": page_number, "has_chunks": page_number in valid_chunk_pages} for page_number in range(1, physical_page_count + 1)[offset : offset + limit]]
-            if physical_page_count is not None
-            else []
-        )
-        total_entries = physical_page_count or 0
-        return json.dumps(
-            {
-                "status": "success",
-                "document_id": document_id,
-                "title": document.title,
-                "file_type": document.file_type,
-                "pagination_status": pagination_status,
-                "physical_page_count": physical_page_count,
-                "chunk_page_range": chunk_page_range,
-                "pages_with_chunks": len(valid_chunk_pages),
-                "pages_without_chunks": max(0, total_entries - len(valid_chunk_pages)),
-                "chunk_pages_outside_physical_range": sorted(chunk_pages - valid_chunk_pages) if physical_page_count is not None else [],
-                "pages": pages,
-                "total_entries": total_entries,
-                "limit": limit,
-                "offset": offset,
-                "has_more": offset + len(pages) < total_entries,
-            },
-            ensure_ascii=False,
-        )
-
-    @staticmethod
-    def get_pdf_page(document_id: int, page_number: int) -> str:
-        """Retourne le texte d'une page physique PDF sans modifier le document ou ses chunks."""
-        document = DocumentModel.get_or_none(DocumentModel.id == document_id)
-        if document is None:
-            return json.dumps({"status": "error", "code": "document_not_found", "document_id": document_id}, ensure_ascii=False)
-        if document.file_type.casefold() != "pdf":
-            return json.dumps({"status": "error", "code": "not_pdf", "document_id": document_id}, ensure_ascii=False)
-        if page_number < 1:
-            return json.dumps({"status": "error", "code": "invalid_page_number", "document_id": document_id, "page_number": page_number}, ensure_ascii=False)
-
-        from ankidraft.services.parsing.document_parser import DocumentParser
-
-        media = document.original_media
-        source_path, physical_page_count, pagination_status = _inspect_pdf_source(document_id, media.filename if media is not None else None)
-        if pagination_status != "available" or source_path is None or physical_page_count is None:
-            error_code = "original_missing" if pagination_status == "original_missing" else pagination_status
-            return json.dumps(
-                {"status": "error", "code": error_code, "document_id": document_id, "page_number": page_number},
-                ensure_ascii=False,
-            )
-        try:
-            if page_number > physical_page_count:
-                return json.dumps(
-                    {
-                        "status": "error",
-                        "code": "page_out_of_range",
-                        "document_id": document_id,
-                        "page_number": page_number,
-                        "physical_page_count": physical_page_count,
-                    },
-                    ensure_ascii=False,
-                )
-            extracted_text = DocumentParser.extract_pdf_page_text(source_path, page_number)
-        except Exception as error:
-            logger.warning("Impossible de lire la page %d du PDF %s : %s", page_number, document_id, error)
-            return json.dumps(
-                {"status": "error", "code": "source_unreadable", "document_id": document_id, "page_number": page_number},
-                ensure_ascii=False,
-            )
-
-        has_chunks = DocumentChunkModel.select().where((DocumentChunkModel.document == document_id) & (DocumentChunkModel.page_number == page_number)).exists()
-        return json.dumps(
-            {
-                "status": "success",
-                "document_id": document_id,
-                "page_number": page_number,
-                "physical_page_count": physical_page_count,
-                "pagination_status": "available",
-                "has_chunks": has_chunks,
-                "extracted_text": extracted_text,
-                "text_available": bool(extracted_text),
-            },
-            ensure_ascii=False,
-        )
 
     @staticmethod
     def search_document(query: str, document_id: int) -> str:
@@ -224,129 +188,25 @@ class DocumentsRagMixin:
 
     @staticmethod
     def search_knowledge_context(query: str, max_chunks: int = 5) -> str:
-        """Interroge la bibliothèque documentaire locale via RAGService (FAISS / BM25 / RRF) et extrait les passages les plus pertinents avec citations normalisées et tags déterministes."""
+        """Interroge la bibliothèque documentaire locale et produit des passages avec citations et tags déterministes."""
         try:
             from ankidraft.services.ai.rag_service import RAGService
-            from ankidraft.utils.tags import build_provenance_tags, clean_source_slug
 
-            q_clean = query.strip()
-            if not q_clean:
+            clean_query = query.strip()
+            if not clean_query:
                 return "Veuillez fournir une requête de recherche textuelle non vide."
-
-            docs = list(DocumentModel.select())
-            if not docs:
+            documents = list(DocumentModel.select())
+            if not documents:
                 return "Aucun document n'est actuellement indexé dans la bibliothèque locale."
 
-            llm_config = LLMConfigModel.select().first()
-            rag = RAGService(llm_config=llm_config)
-
-            all_candidates: list[dict[str, Any]] = []
-            for d in docs:
-                try:
-                    results = rag.search(doc_id=d.id, query=q_clean, top_k=max_chunks)
-                except Exception as e:
-                    logger.debug("Erreur rag.search sur doc %s : %s", d.id, e)
-                    results = []
-
-                for r in results:
-                    if isinstance(r, dict):
-                        content = str(r.get("content") or r.get("page_content") or "").strip()
-                        p_num = r.get("page_number")
-                        h_path = str(r.get("heading_path") or "").strip()
-                        score = float(r.get("score") or r.get("rrf_score") or r.get("dense_score") or 0.0)
-                        c_id = r.get("chunk_id")
-                    else:
-                        content = str(getattr(r, "page_content", getattr(r, "text", str(r)))).strip()
-                        p_num = getattr(r, "page_number", None)
-                        h_path = str(getattr(r, "heading_path", "")).strip()
-                        score = float(getattr(r, "score", 0.0))
-                        c_id = getattr(r, "chunk_id", None)
-
-                    if not content:
-                        continue
-
-                    sec_slug = None
-                    if h_path:
-                        leaf = h_path.split(">")[-1].strip()
-                        sec_slug = clean_source_slug(leaf)
-
-                    all_candidates.append(
-                        {
-                            "doc_id": d.id,
-                            "doc_title": d.title,
-                            "page_number": p_num,
-                            "heading_path": h_path,
-                            "section_slug": sec_slug,
-                            "chunk_id": c_id,
-                            "score": score,
-                            "content": content,
-                        }
-                    )
-
-            if not all_candidates:
+            rag = RAGService(llm_config=LLMConfigModel.select().first())
+            candidates = _collect_knowledge_candidates(documents, rag, clean_query, max_chunks)
+            if not candidates:
                 return f"Aucun passage pertinent trouvé dans la bibliothèque locale pour la requête '{query}'."
-
-            # Tri par score de pertinence décroissant
-            all_candidates.sort(key=lambda x: x["score"], reverse=True)
-            top_chunks = all_candidates[: max(1, max_chunks)]
-
-            formatted_lines: list[str] = []
-            json_data: list[dict[str, Any]] = []
-
-            for c in top_chunks:
-                parts = [f"Source: {c['doc_title']}"]
-                p_val = c["page_number"]
-                p_int = None
-                if p_val is not None:
-                    try:
-                        p_int = int(p_val)
-                        if p_int > 0:
-                            parts.append(f"p.{p_int}")
-                    except (ValueError, TypeError):
-                        pass
-
-                if c["section_slug"]:
-                    parts.append(str(c["section_slug"]))
-                citation = f"[{' | '.join(parts)}]"
-
-                # Tags *suggérés* au consultant, jamais écrits en base : la page n'est
-                # proposée que si elle est connue, et l'identité du fragment reste la
-                # section (l'identifiant de fragment n'est pas exportable, cf. Q7-C).
-                prov_tags = build_provenance_tags(
-                    doc_id=c["doc_id"],
-                    doc_title=c["doc_title"],
-                    page_number=p_int,
-                    section_name=c["section_slug"],
-                )
-
-                formatted_lines.append(f"### {citation}\n> {c['content']}\n*(Métadonnées : doc_id={c['doc_id']} | score={c['score']:.3f} | tags_suggérés={' '.join(prov_tags)})*")
-
-                json_data.append(
-                    {
-                        "doc_id": c["doc_id"],
-                        "doc_title": c["doc_title"],
-                        "page_number": c["page_number"],
-                        "section_slug": c["section_slug"],
-                        "similarity_score": round(c["score"], 4),
-                        "citation": citation,
-                        "suggested_tags": prov_tags,
-                        "text": c["content"],
-                    }
-                )
-
-            return (
-                f"📚 Contexte Documentaire RAG ({len(top_chunks)} fragments extraits pour '{query}') :\n\n"
-                + "\n\n".join(formatted_lines)
-                + "\n\n### FRAGMENTS STRUCTURÉS (JSON) :\n"
-                + json.dumps(json_data, ensure_ascii=False, indent=2)
-                + (
-                    "\n\n💡 Consigne Consultant : Cite systématiquement la source correspondante et "
-                    "intègre les tags de traçabilité suggérés (ex: `source:SLUG`, `section:SLUG`, `page:NUM`) dans toute proposition de carte."
-                )
-            )
-        except Exception as e:
-            logger.error("Erreur search_knowledge_context : %s", e)
-            return f"Erreur lors de la recherche dans le contexte documentaire : {e}"
+            return _format_knowledge_context(query, candidates, max_chunks)
+        except Exception as error:
+            logger.error("Erreur search_knowledge_context : %s", error)
+            return f"Erreur lors de la recherche dans le contexte documentaire : {error}"
 
     @staticmethod
     def analyze_coverage_gaps(deck_name: str, document_title: str = "") -> str:

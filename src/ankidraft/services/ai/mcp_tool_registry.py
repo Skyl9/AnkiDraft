@@ -13,6 +13,7 @@ from ankidraft.services.ai.mcp_tools.common import _protect_latex_blocks, _resto
 from ankidraft.services.ai.mcp_tools.database_sql import DatabaseSqlMixin
 from ankidraft.services.ai.mcp_tools.decks_and_hygiene import DecksAndHygieneMixin
 from ankidraft.services.ai.mcp_tools.documents_ingestion import DocumentsIngestionMixin
+from ankidraft.services.ai.mcp_tools.documents_pdf import DocumentsPdfMixin
 from ankidraft.services.ai.mcp_tools.documents_rag import DocumentsRagMixin
 from ankidraft.services.ai.mcp_tools.note_type_migration import NoteTypeMigrationMixin
 from ankidraft.services.ai.mcp_tools.note_types import NoteTypesMixin
@@ -34,6 +35,7 @@ class MCPToolRegistry(
     NoteTypeMigrationMixin,
     DatabaseSqlMixin,
     DocumentsRagMixin,
+    DocumentsPdfMixin,
     DocumentsIngestionMixin,
     AlbumsMixin,
     AudioTtsMixin,

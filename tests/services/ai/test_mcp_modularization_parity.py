@@ -249,3 +249,10 @@ def test_note_type_migration_mixin_has_a_dedicated_module() -> None:
 
     assert NoteTypeMigrationMixin.__module__ == "ankidraft.services.ai.mcp_tools.note_type_migration"
     assert issubclass(MCPToolRegistry, NoteTypeMigrationMixin)
+
+
+def test_registry_inherits_a_dedicated_pdf_tools_mixin() -> None:
+    from ankidraft.services.ai.mcp_tools.documents_pdf import DocumentsPdfMixin
+
+    assert DocumentsPdfMixin.__module__ == "ankidraft.services.ai.mcp_tools.documents_pdf"
+    assert issubclass(MCPToolRegistry, DocumentsPdfMixin)
