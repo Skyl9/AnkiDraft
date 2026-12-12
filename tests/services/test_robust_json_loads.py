@@ -48,3 +48,13 @@ def test_robust_json_loads_split_cards_list():
     assert len(res) == 2
     assert res[0]["Front"] == r"\Sigma_1"
     assert res[1]["Back"] == r"\sqrt{2}"
+
+
+@pytest.mark.parametrize("value", [None, 42, {"Front": "Question"}])
+def test_robust_json_loads_returns_non_string_values_unchanged(value):
+    assert robust_json_loads(value) is value
+
+
+@pytest.mark.parametrize("raw", ["", " \n\t "])
+def test_robust_json_loads_empty_input_returns_empty_mapping(raw):
+    assert robust_json_loads(raw) == {}
