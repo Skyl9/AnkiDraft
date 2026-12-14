@@ -3,7 +3,7 @@
 from collections.abc import Callable, Sequence
 from typing import Any, cast
 
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QColor, QKeyEvent
 from PySide6.QtWidgets import (
     QDialog,
@@ -146,7 +146,7 @@ class SelectionDialog(QDialog):
     def get_selected_item(self) -> Any | None:
         return self.selected_item
 
-    def eventFilter(self, obj: object, event: QEvent) -> bool:
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:
         """Navigation clavier au sein du sélecteur (↑/↓ pour naviguer, Entrée pour valider, Échap pour annuler)."""
         if event.type() == QEvent.Type.KeyPress:
             key_event = cast(QKeyEvent, event)
@@ -353,7 +353,7 @@ class MultiSelectionDialog(QDialog):
     def get_selected_items(self) -> list[Any]:
         return [item for item in self.items if item in self.checked_items or any(getattr(item, "id", None) == getattr(c, "id", None) for c in self.checked_items if hasattr(item, "id"))]
 
-    def eventFilter(self, obj: object, event: QEvent) -> bool:
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:
         """Navigation clavier dans le sélecteur multiple (↑/↓ pour naviguer, Espace pour cocher, Entrée pour valider)."""
         if event.type() == QEvent.Type.KeyPress:
             key_event = cast(QKeyEvent, event)

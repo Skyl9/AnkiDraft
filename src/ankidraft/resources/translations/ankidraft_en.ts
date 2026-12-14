@@ -97,7 +97,7 @@ L&apos;accès simultané au même profil est formellement bloqué pour éviter t
     </message>
     <message>
         <location line="+9"/>
-        <location filename="../../ui/widgets/settings_modal/tabs/ai_engines_tab.py" line="+1084"/>
+        <location filename="../../ui/widgets/settings_modal/tabs/ai_engines_tab.py" line="+1085"/>
         <source>%1 modèle(s) détecté(s)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -396,7 +396,7 @@ L&apos;accès simultané au même profil est formellement bloqué pour éviter t
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/components/buttons.py" line="+332"/>
+        <location filename="../../ui/components/buttons.py" line="+335"/>
         <source>Ouvrir l&apos;aide contextuelle de cet écran</source>
         <extracomment>Relief de repos : flou et décalage du halo porté par la bordure du bouton.</extracomment>
         <translation type="unfinished"></translation>
@@ -418,7 +418,7 @@ L&apos;accès simultané au même profil est formellement bloqué pour éviter t
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+245"/>
+        <location line="+247"/>
         <source>Un paquet nommé « %1 » existe déjà.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -559,16 +559,16 @@ Cliquer pour tronquer la saisie à ce niveau</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/components/model_select_window.py" line="+325"/>
+        <location filename="../../ui/components/model_select_window.py" line="+326"/>
         <location filename="../../ui/views/card_models_view/view.py" line="+1683"/>
         <source>Voulez-vous vraiment supprimer le type de note &apos;%1&apos; ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+68"/>
         <location filename="../../ui/components/tabs/bars/settings_bar.py" line="+25"/>
         <location filename="../../ui/views/batch_view/dialogs/batch_slice_composer_dialog.py" line="+181"/>
-        <location filename="../../ui/widgets/note_editor_widget.py" line="+747"/>
+        <location filename="../../ui/widgets/note_editor_widget.py" line="+756"/>
         <source>%1  %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -581,7 +581,7 @@ Cliquer pour tronquer la saisie à ce niveau</source>
     <message>
         <location line="+6"/>
         <location filename="../../ui/views/edition_view/view.py" line="+1150"/>
-        <location filename="../../ui/widgets/card_create_view_widget.py" line="+679"/>
+        <location filename="../../ui/widgets/card_create_view_widget.py" line="+681"/>
         <location filename="../../ui/widgets/time_machine_dialog.py" line="+168"/>
         <source>Type de note : %1</source>
         <translation type="unfinished"></translation>
@@ -592,7 +592,7 @@ Cliquer pour tronquer la saisie à ce niveau</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+204"/>
+        <location line="+205"/>
         <location filename="../../ui/dialogs/album_transcription_dialog.py" line="+302"/>
         <source>Vision multimodale</source>
         <translation type="unfinished"></translation>
@@ -628,10 +628,10 @@ Cliquer pour tronquer la saisie à ce niveau</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+108"/>
+        <location line="+109"/>
         <location filename="../../ui/views/agents_view/view.py" line="+817"/>
         <location filename="../../ui/views/creation_view/dialogs/card_edit_dialog.py" line="+176"/>
-        <location filename="../../ui/widgets/settings_modal/tabs/ai_engines_tab.py" line="-1005"/>
+        <location filename="../../ui/widgets/settings_modal/tabs/ai_engines_tab.py" line="-1006"/>
         <source>%1 :</source>
         <translation type="unfinished"></translation>
     </message>
@@ -641,7 +641,7 @@ Cliquer pour tronquer la saisie à ce niveau</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/components/panels.py" line="+584"/>
+        <location filename="../../ui/components/panels.py" line="+586"/>
         <source>Afficher l&apos;onglet « %1 »</source>
         <translation type="unfinished"></translation>
     </message>
@@ -656,7 +656,7 @@ Cliquer pour tronquer la saisie à ce niveau</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/components/sidebar.py" line="+54"/>
+        <location filename="../../ui/components/sidebar.py" line="+59"/>
         <location line="+13"/>
         <source>  %1</source>
         <translation type="unfinished"></translation>
@@ -672,7 +672,7 @@ Cliquer pour tronquer la saisie à ce niveau</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/components/snippet_drawer.py" line="+717"/>
+        <location filename="../../ui/components/snippet_drawer.py" line="+719"/>
         <source>.af-custom-box {
   margin: 12px 0;
   padding: 10px;
@@ -768,8 +768,8 @@ Voulez-vous vraiment continuer ?</source>
         <location line="+29"/>
         <location line="+16"/>
         <location line="+15"/>
-        <location filename="../../ui/widgets/settings_modal/tabs/ai_engines_tab.py" line="+940"/>
-        <location filename="../../ui/widgets/settings_modal/tabs/tts_tab.py" line="+681"/>
+        <location filename="../../ui/widgets/settings_modal/tabs/ai_engines_tab.py" line="+941"/>
+        <location filename="../../ui/widgets/settings_modal/tabs/tts_tab.py" line="+689"/>
         <source>%1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -819,7 +819,7 @@ Cliquer pour voir les détails</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+94"/>
         <source>Êtes-vous sûr de vouloir supprimer définitivement l&apos;extension &apos;%1&apos; ?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -852,7 +852,7 @@ Cliquer pour voir les détails</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/dialogs/card_export_dialog.py" line="+118"/>
+        <location filename="../../ui/dialogs/card_export_dialog.py" line="+119"/>
         <location filename="../../ui/dialogs/tag_hygiene_dialog.py" line="+361"/>
         <source>Sélection active (%1 cartes)</source>
         <translation type="unfinished"></translation>
@@ -914,15 +914,15 @@ Cliquer pour voir les détails</source>
     <message>
         <location line="+146"/>
         <location line="+50"/>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="+1376"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="+1381"/>
         <location line="+77"/>
         <source>➔</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="-9"/>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-221"/>
-        <location line="+911"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-222"/>
+        <location line="+915"/>
         <source>Carte %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -947,7 +947,7 @@ Cliquer pour voir les détails</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+63"/>
+        <location line="+69"/>
         <source>%1
 
 Souhaitez-vous tout de même appliquer la migration vers &apos;%2&apos; ?</source>
@@ -960,7 +960,7 @@ Souhaitez-vous tout de même appliquer la migration vers &apos;%2&apos; ?</sourc
     </message>
     <message>
         <location filename="../../ui/dialogs/crash_report_dialog.py" line="+141"/>
-        <location filename="../../ui/widgets/settings_modal/modal.py" line="+417"/>
+        <location filename="../../ui/widgets/settings_modal/modal.py" line="+419"/>
         <source>Profil : %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -981,7 +981,7 @@ Souhaitez-vous tout de même appliquer la migration vers &apos;%2&apos; ?</sourc
     </message>
     <message>
         <location line="+113"/>
-        <location filename="../../ui/dialogs/leech_wozniak_split_dialog.py" line="+312"/>
+        <location filename="../../ui/dialogs/leech_wozniak_split_dialog.py" line="+313"/>
         <location filename="../../ui/views/creation_view/view.py" line="+727"/>
         <location filename="../../ui/widgets/note_editor_widget.py" line="-53"/>
         <source>Erreur : %1</source>
@@ -1063,6 +1063,13 @@ Le document `%1` n&apos;a pas pu être chargé.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location line="+2"/>
+        <location filename="../../ui/dialogs/tag_hygiene_dialog.py" line="+79"/>
+        <location filename="../../ui/views/batch_view/widgets/batch_queue_table.py" line="+80"/>
+        <source>Erreur</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <location filename="../../ui/dialogs/document_scope_dialog.py" line="+212"/>
         <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="+970"/>
         <source>%1 — %2</source>
@@ -1079,19 +1086,19 @@ Le document `%1` n&apos;a pas pu être chargé.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+881"/>
+        <location line="+885"/>
         <source>&lt;b&gt;%1&lt;/b&gt;%2&lt;br&gt;• Volume : ~%3 tokens (~%4 mots)&lt;hr&gt;&lt;i&gt;&quot;%5&quot;&lt;/i&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+83"/>
-        <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="+492"/>
-        <location line="+3286"/>
+        <location line="+87"/>
+        <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="+497"/>
+        <location line="+3305"/>
         <source>Ch. %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+817"/>
+        <location line="+820"/>
         <source>%1/%2 sélectionné(s)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1119,7 +1126,7 @@ Le document `%1` n&apos;a pas pu être chargé.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+7"/>
         <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="+13"/>
         <source>Chapitres concernés : %1</source>
         <translation type="unfinished"></translation>
@@ -1131,7 +1138,7 @@ Le document `%1` n&apos;a pas pu être chargé.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+247"/>
+        <location line="+253"/>
         <source>La page de fin ne peut pas dépasser la dernière page utile (%1).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1211,7 +1218,7 @@ Le document `%1` n&apos;a pas pu être chargé.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/dialogs/leech_wozniak_split_dialog.py" line="-263"/>
+        <location filename="../../ui/dialogs/leech_wozniak_split_dialog.py" line="-264"/>
         <source>Scission Wozniak — Carte Sangsue #%1 (Note #%2)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1247,7 +1254,7 @@ Le document `%1` n&apos;a pas pu être chargé.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+102"/>
+        <location line="+103"/>
         <source>&lt;b&gt;Sous-carte atomique #%1&lt;/b&gt;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1453,7 +1460,7 @@ Nombre de planches : %2</source>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-1924"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-1932"/>
         <location line="+197"/>
         <source>Identique</source>
         <translation type="unfinished"></translation>
@@ -1504,12 +1511,12 @@ Nombre de planches : %2</source>
         <location line="+26"/>
         <location filename="../../ui/views/batch_view/widgets/batch_staging_panel.py" line="+476"/>
         <location filename="../../ui/views/creation_view/view.py" line="+211"/>
-        <location filename="../../ui/views/documents_view/view.py" line="+1882"/>
-        <location filename="../../ui/views/documents_view/widgets/audio_player.py" line="+234"/>
+        <location filename="../../ui/views/documents_view/view.py" line="+1884"/>
+        <location filename="../../ui/views/documents_view/widgets/audio_player.py" line="+242"/>
         <location line="+11"/>
         <location line="+29"/>
         <location filename="../../ui/widgets/card_create_view_widget.py" line="+66"/>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="+1974"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="+1982"/>
         <source>%1 / %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1541,7 +1548,7 @@ Voulez-vous le dupliquer (Non) ou écraser sa configuration (Oui) ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/dialogs/tag_hygiene_dialog.py" line="-411"/>
+        <location filename="../../ui/dialogs/tag_hygiene_dialog.py" line="-490"/>
         <location line="+321"/>
         <source>Casse</source>
         <translation type="unfinished"></translation>
@@ -1585,20 +1592,20 @@ Voulez-vous le dupliquer (Non) ou écraser sa configuration (Oui) ?</source>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+261"/>
+        <location line="+262"/>
         <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="-518"/>
         <location filename="../../ui/widgets/card_create_view_widget.py" line="-67"/>
         <source>Paquet : %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-259"/>
-        <location line="+250"/>
+        <location line="-260"/>
+        <location line="+251"/>
         <source>Par paquet...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-235"/>
+        <location line="-236"/>
         <source>Changer...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1619,13 +1626,13 @@ Voulez-vous le dupliquer (Non) ou écraser sa configuration (Oui) ?</source>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+223"/>
+        <location line="+224"/>
         <location filename="../../ui/shortcuts/catalog.py" line="+215"/>
         <source>Tout décocher</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-188"/>
+        <location line="-189"/>
         <source>Chargement de l&apos;analyse...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1645,7 +1652,7 @@ Voulez-vous le dupliquer (Non) ou écraser sa configuration (Oui) ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+44"/>
         <source>Aucun doublon ni variante proche détectée.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1661,12 +1668,6 @@ Voulez-vous le dupliquer (Non) ou écraser sa configuration (Oui) ?</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../../ui/views/batch_view/widgets/batch_queue_table.py" line="+67"/>
-        <source>Erreur</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>Impossible d&apos;analyser les tags : %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1789,7 +1790,7 @@ Voulez-vous mettre à jour les documents existants (contenu rafraîchi) ?</sourc
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/layouts/dashboard_layout.py" line="+36"/>
+        <location filename="../../ui/layouts/dashboard_layout.py" line="+37"/>
         <location filename="../../ui/layouts/glass_layout.py" line="+36"/>
         <location filename="../../ui/layouts/macos_layout.py" line="+36"/>
         <source> %1</source>
@@ -1927,7 +1928,7 @@ Voulez-vous mettre à jour les documents existants (contenu rafraîchi) ?</sourc
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+241"/>
+        <location line="+243"/>
         <source>Un pipeline DAG « %1 » n&apos;a pas été terminé lors de la session précédente (interrompu à l&apos;étape %2).
 
 Souhaitez-vous reprendre l&apos;exécution de ce pipeline ?</source>
@@ -1959,7 +1960,7 @@ Souhaitez-vous reprendre l&apos;exécution de ce pipeline ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+379"/>
+        <location line="+396"/>
         <source>Vous avez du travail non enregistré dans :
 %1
 
@@ -2965,7 +2966,7 @@ L&apos;accès simultané au même profil est bloqué pour protéger vos données
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="-3530"/>
+        <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="-3549"/>
         <source>%1 carte%2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3200,7 +3201,7 @@ Insère : %2</source>
     <message>
         <location line="-76"/>
         <location line="+78"/>
-        <location filename="../../ui/views/documents_view/view.py" line="+762"/>
+        <location filename="../../ui/views/documents_view/view.py" line="+759"/>
         <source>%1
 Hors périmètre : cette section ne compte plus dans la couverture du document.</source>
         <translation type="unfinished"></translation>
@@ -3595,12 +3596,12 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
     </message>
     <message>
         <location filename="../../ui/views/batch_view/widgets/batch_queue_table.py" line="-27"/>
-        <location line="+368"/>
+        <location line="+369"/>
         <source>Terminé</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-367"/>
+        <location line="-368"/>
         <source>En cours...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3656,12 +3657,12 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+231"/>
+        <location line="+232"/>
         <source>Type: %1 | Mots: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+165"/>
+        <location line="+159"/>
         <source>%1/%2 tâche(s)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4371,7 +4372,7 @@ Gabarits : %3</source>
     </message>
     <message>
         <location line="+6"/>
-        <location filename="../../ui/widgets/card_create_view_widget.py" line="-273"/>
+        <location filename="../../ui/widgets/card_create_view_widget.py" line="-275"/>
         <source>TAGS</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5229,7 +5230,7 @@ Voulez-vous y déployer l&apos;arborescence du workspace agentique (AGENT.md, .a
     </message>
     <message>
         <location line="-53"/>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-1484"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-1490"/>
         <source>Lot de création</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5290,7 +5291,7 @@ Voulez-vous y déployer l&apos;arborescence du workspace agentique (AGENT.md, .a
     </message>
     <message>
         <location line="+6"/>
-        <location filename="../../ui/views/documents_view/view.py" line="-1345"/>
+        <location filename="../../ui/views/documents_view/view.py" line="-1342"/>
         <source>%1 (Non extrait)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5571,13 +5572,13 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <location line="+3"/>
         <location filename="../../ui/widgets/card_create_view_widget.py" line="-494"/>
         <location line="+28"/>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="+1101"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="+1106"/>
         <location line="+2"/>
         <source>%1 mots</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+370"/>
+        <location line="+372"/>
         <source>Slide %1 : Cliquer pour basculer la sélection</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5592,13 +5593,13 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+225"/>
+        <location line="+227"/>
         <source>Exclure la plage %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+231"/>
-        <location line="+573"/>
+        <location line="+577"/>
         <source>/ %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5623,12 +5624,12 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1612"/>
+        <location line="+1619"/>
         <source>&lt;b&gt;%1&lt;/b&gt;%2&lt;br&gt;• Volume : %3 mots&lt;br&gt;• Cartes créées : %4 carte(s)&lt;br&gt;• Diagnostic : &lt;b&gt;%5&lt;/b&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+134"/>
+        <location line="+138"/>
         <source>%1 retenues (%2%% mots) • %3 exclues (dont %4 carte%5 !)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5697,7 +5698,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/documents_view/view.py" line="-1045"/>
+        <location filename="../../ui/views/documents_view/view.py" line="-1047"/>
         <source>Importer un document (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5732,7 +5733,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+67"/>
+        <location line="+69"/>
         <source>Afficher / Masquer l&apos;inspecteur (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5843,7 +5844,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+78"/>
         <source>Voulez-vous vraiment supprimer le document &apos;%1&apos; ?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5858,7 +5859,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+39"/>
         <source>Document &apos;%1&apos; enregistré avec succès !</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5879,7 +5880,7 @@ Hors périmètre (titre seul) : seul le conteneur est exclu, ses sous-sections r
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+158"/>
+        <location line="+160"/>
         <source>%1 carte(s) d&apos;occlusion rattachée(s) à la section.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5899,7 +5900,7 @@ Hors périmètre (titre seul) : seul le conteneur est exclu, ses sous-sections r
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+42"/>
         <source>✅ %1 document(s) importé(s) et aligné(s) avec succès !</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5909,7 +5910,7 @@ Hors périmètre (titre seul) : seul le conteneur est exclu, ses sous-sections r
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/documents_view/widgets/album_viewer.py" line="+118"/>
+        <location filename="../../ui/views/documents_view/widgets/album_viewer.py" line="+129"/>
         <location line="+262"/>
         <source>Recadrée</source>
         <extracomment>Côté utile de la vignette, en pixels logiques. Sert de plafond : la carte ne demande jamais plus grand que ce qu&apos;elle peut afficher.</extracomment>
@@ -5931,7 +5932,7 @@ Hors périmètre (titre seul) : seul le conteneur est exclu, ses sous-sections r
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+221"/>
+        <location line="+222"/>
         <source>%1 page%2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5941,7 +5942,7 @@ Hors périmètre (titre seul) : seul le conteneur est exclu, ses sous-sections r
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+118"/>
+        <location line="+119"/>
         <source>%1 carte(s) d&apos;occlusion rattachée(s) à la planche.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5988,7 +5989,7 @@ Hors périmètre (titre seul) : seul le conteneur est exclu, ses sous-sections r
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>Échec partiel : %1 réussie(s), %2 en échec</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7829,7 +7830,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="+322"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="+323"/>
         <source>Précédent</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7861,7 +7862,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+50"/>
         <source>%1 champ(s)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7882,7 +7883,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-2310"/>
+        <location filename="../../ui/widgets/card_semantic_diff_widget.py" line="-2318"/>
         <source>Règle #4 (Atomicité) : Question trop verbeuse (%1 mots &gt; 25).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7935,12 +7936,12 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+1252"/>
+        <location line="+1257"/>
         <source>Conforme Wozniak (Atomicité R4/R5)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1204"/>
+        <location line="-1209"/>
         <location line="+231"/>
         <source>Comparaison champ par champ</source>
         <translation type="unfinished"></translation>
@@ -7972,12 +7973,12 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+1506"/>
+        <location line="+1514"/>
         <source>Voir Verso</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1455"/>
+        <location line="-1463"/>
         <source>Originale (BDD)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8002,7 +8003,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+173"/>
+        <location line="+177"/>
         <source>Création de type de note — &apos;%1&apos;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8067,7 +8068,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+89"/>
         <source>Migration vers le type de note &apos;%1&apos;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8195,7 +8196,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+57"/>
         <location filename="../../ui/widgets/note_table_widget.py" line="+36"/>
         <source>Tags</source>
         <translation type="unfinished"></translation>
@@ -8216,7 +8217,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+33"/>
         <source>Source</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8277,7 +8278,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
     </message>
     <message>
         <location line="+50"/>
-        <location line="+33"/>
+        <location line="+36"/>
         <source>Métadonnées</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8410,7 +8411,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/duplicate_resolver.py" line="+140"/>
+        <location filename="../../ui/widgets/duplicate_resolver.py" line="+145"/>
         <source>Tous les conflits ont été traités (%1 résolus).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8470,7 +8471,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/linter_dialog.py" line="+65"/>
+        <location filename="../../ui/widgets/linter_dialog.py" line="+66"/>
         <source>L&apos;audit a échoué: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8653,7 +8654,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/profile_selector.py" line="+238"/>
+        <location filename="../../ui/widgets/profile_selector.py" line="+239"/>
         <location line="+245"/>
         <source>%1 profil%2</source>
         <translation type="unfinished"></translation>
@@ -8815,7 +8816,7 @@ Toutes les cartes, documents, personas et médias associés seront définitiveme
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/settings_modal/modal.py" line="+217"/>
+        <location filename="../../ui/widgets/settings_modal/modal.py" line="+216"/>
         <source>✓ Paramètres sauvegardés</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8825,7 +8826,7 @@ Toutes les cartes, documents, personas et médias associés seront définitiveme
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/settings_modal/tabs/ai_engines_tab.py" line="-1119"/>
+        <location filename="../../ui/widgets/settings_modal/tabs/ai_engines_tab.py" line="-1120"/>
         <location line="+24"/>
         <source>Format valide</source>
         <translation type="unfinished"></translation>
@@ -8856,7 +8857,7 @@ Toutes les cartes, documents, personas et médias associés seront définitiveme
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+455"/>
+        <location line="+456"/>
         <source>Supprimer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8999,7 +9000,7 @@ Toutes les cartes, documents, personas et médias associés seront définitiveme
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/settings_modal/tabs/general_tab.py" line="+189"/>
+        <location filename="../../ui/widgets/settings_modal/tabs/general_tab.py" line="+190"/>
         <source>Famille par défaut du layout (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9014,7 +9015,7 @@ Toutes les cartes, documents, personas et médias associés seront définitiveme
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+145"/>
+        <location line="+144"/>
         <source>Version v%1 disponible !</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9062,7 +9063,7 @@ Variante active : %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>Famille &apos;%1&apos; exportée avec succès !</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9217,7 +9218,7 @@ Variante active : %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+217"/>
+        <location line="+219"/>
         <source>Lecture audio en cours sur &apos;%1&apos;...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9273,7 +9274,7 @@ Une nouvelle version sera automatiquement créée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/widgets/toast.py" line="+94"/>
+        <location filename="../../ui/widgets/toast.py" line="+95"/>
         <source>Tout fermer</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9283,7 +9284,7 @@ Une nouvelle version sera automatiquement créée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+502"/>
+        <location line="+503"/>
         <source>+%1 en attente</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9960,7 +9961,7 @@ Une nouvelle version sera automatiquement créée.</source>
 <context>
     <name>AIEnginesTab</name>
     <message>
-        <location filename="../../ui/widgets/settings_modal/tabs/ai_engines_tab.py" line="-1267"/>
+        <location filename="../../ui/widgets/settings_modal/tabs/ai_engines_tab.py" line="-1268"/>
         <source>CLÉS API DES FOURNISSEURS CLOUD</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9971,12 +9972,12 @@ Une nouvelle version sera automatiquement créée.</source>
     </message>
     <message>
         <location line="+55"/>
-        <location line="+655"/>
+        <location line="+656"/>
         <source>Format valide</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-644"/>
+        <location line="-645"/>
         <source>SERVEURS LOCAUX &amp; PASSERELLES D&apos;ACCÈS</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10046,7 +10047,7 @@ Une nouvelle version sera automatiquement créée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
         <source>Régénère un nouveau jeton Bearer 256 bits pour sécuriser le serveur MCP.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10778,7 +10779,7 @@ Tous les clients MCP externes configurés (Claude Desktop, etc.) devront être m
 <context>
     <name>AddonConfigForm</name>
     <message>
-        <location filename="../../ui/dialogs/addon_manager_dialog.py" line="-394"/>
+        <location filename="../../ui/dialogs/addon_manager_dialog.py" line="-396"/>
         <source>Cet addon ne possède aucun paramètre de configuration personnalisable.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10817,13 +10818,13 @@ Tous les clients MCP externes configurés (Claude Desktop, etc.) devront être m
     </message>
     <message>
         <location line="+8"/>
-        <location line="+79"/>
+        <location line="+81"/>
         <location line="+4"/>
         <source>⚠️ Diagnostic Erreur</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-46"/>
+        <location line="-48"/>
         <source>Actif</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10859,7 +10860,7 @@ Tous les clients MCP externes configurés (Claude Desktop, etc.) devront être m
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+22"/>
         <source>⚠️ Incompatibilité</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11335,7 +11336,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>AlbumPageCard</name>
     <message>
-        <location filename="../../ui/views/documents_view/widgets/album_viewer.py" line="-1482"/>
+        <location filename="../../ui/views/documents_view/widgets/album_viewer.py" line="-1485"/>
         <source>Déplacer vers la gauche (page précédente)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11565,7 +11566,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+93"/>
+        <location line="+94"/>
         <source>Erreur lors de la rotation de la page.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11595,7 +11596,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+84"/>
+        <location line="+85"/>
         <source>Erreur lors de l&apos;ajout des images.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11606,12 +11607,12 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+277"/>
+        <location line="+278"/>
         <source>Annulation en cours...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-185"/>
+        <location line="-186"/>
         <source>Aucun modèle de vision disponible.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11646,7 +11647,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+128"/>
+        <location line="+129"/>
         <source>Annulation en cours : refermez la fenêtre à nouveau dans un instant.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12032,7 +12033,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>BatchActivityLog</name>
     <message>
-        <location filename="../../ui/views/batch_view/widgets/batch_activity_log.py" line="+120"/>
+        <location filename="../../ui/views/batch_view/widgets/batch_activity_log.py" line="+134"/>
         <source>Filtrer :</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12086,7 +12087,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>BatchQueueTable</name>
     <message>
-        <location filename="../../ui/views/batch_view/widgets/batch_queue_table.py" line="-315"/>
+        <location filename="../../ui/views/batch_view/widgets/batch_queue_table.py" line="-309"/>
         <source>STATUT</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13119,7 +13120,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>CardPreviewWidget</name>
     <message>
-        <location filename="../../ui/widgets/card_preview_widget.py" line="+57"/>
+        <location filename="../../ui/widgets/card_preview_widget.py" line="+67"/>
         <source>APERÇU</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13144,7 +13145,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+104"/>
+        <location line="+100"/>
         <source>Voir Verso</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13157,7 +13158,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>ChangeNoteTypeDialog</name>
     <message>
-        <location filename="../../ui/dialogs/change_note_type_dialog.py" line="-715"/>
+        <location filename="../../ui/dialogs/change_note_type_dialog.py" line="-721"/>
         <source>(Ignorer / Supprimer)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13237,7 +13238,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+206"/>
+        <location line="+212"/>
         <source>Erreur</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14178,7 +14179,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>DeckSelectWindow</name>
     <message>
-        <location filename="../../ui/components/deck_select_window.py" line="-518"/>
+        <location filename="../../ui/components/deck_select_window.py" line="-520"/>
         <source>Rechercher un dossier (ex: Informatique, C++)...</source>
         <extracomment>Identifiant du nœud racine virtuel « Tous les paquets » (aucun DeckModel réel ne porte cet id). Mémoire de session des identifiants de paquets actuellement dépliés (None au tout premier affichage)</extracomment>
         <translation type="unfinished"></translation>
@@ -14210,7 +14211,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+189"/>
+        <location line="+191"/>
         <source>Nouveau sous-paquet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14506,7 +14507,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>DocReaderDialog</name>
     <message>
-        <location filename="../../ui/dialogs/doc_reader_dialog.py" line="-392"/>
+        <location filename="../../ui/dialogs/doc_reader_dialog.py" line="-394"/>
         <source>Documentation &amp; Guides AnkiDraft</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14559,7 +14560,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>DocumentDelimitationDialog</name>
     <message>
-        <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="-1941"/>
+        <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="-1952"/>
         <source>DÉLIMITATION GLOBALE (STRUCTURE DU DOCUMENT)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14729,7 +14730,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+51"/>
         <source>Réinitialiser la délimitation</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14744,7 +14745,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+1041"/>
+        <location line="+1048"/>
         <source>Aucune carte n&apos;est impactée par les bornes de pagination choisies.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15088,19 +15089,19 @@ exact → section → page → lexical</source>
 <context>
     <name>DocumentPreviewWidget</name>
     <message>
-        <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="-2955"/>
+        <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="-2970"/>
         <source>Aperçu</source>
         <extracomment>Plafond de décodage de l&apos;aperçu. Un album de 200 planches en pleine résolution coûterait des secondes de gel pour un cadre de 700 px : le rendu est borné.</extracomment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+292"/>
+        <location line="+296"/>
         <source>PDF</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-282"/>
+        <location line="-286"/>
         <source>Vue PDF</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15150,12 +15151,12 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Module PDF non disponible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+84"/>
+        <location line="+87"/>
         <source>Album</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15178,7 +15179,7 @@ exact → section → page → lexical</source>
 <context>
     <name>DocumentScopeWidget</name>
     <message>
-        <location filename="../../ui/dialogs/document_scope_dialog.py" line="-2142"/>
+        <location filename="../../ui/dialogs/document_scope_dialog.py" line="-2161"/>
         <source>PORTÉE DE GÉNÉRATION (NON DESTRUCTIF)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15308,7 +15309,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+188"/>
+        <location line="+192"/>
         <source>ℹ️ &lt;b&gt;Repli automatique :&lt;/b&gt; Aucune hiérarchie de sections fiable n&apos;a été détectée dans ce document PDF. La sélection s&apos;effectue par page ou plage de pages.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15318,12 +15319,12 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+951"/>
+        <location line="+958"/>
         <source>Aucun fragment sélectionné pour la vue finale.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+389"/>
+        <location line="+397"/>
         <source>La page de début doit être inférieure ou égale à la page de fin.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15352,7 +15353,7 @@ exact → section → page → lexical</source>
 <context>
     <name>DocumentsView</name>
     <message>
-        <location filename="../../ui/views/documents_view/view.py" line="-2858"/>
+        <location filename="../../ui/views/documents_view/view.py" line="-2861"/>
         <source>Importer depuis le Web / YouTube</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15498,26 +15499,26 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+100"/>
-        <location line="+1872"/>
+        <location line="+102"/>
+        <location line="+1869"/>
         <location line="+21"/>
         <source>Couverture : 0%</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1889"/>
+        <location line="-1886"/>
         <source>Ouvrir le diagnostic complet du document dans Analyse &amp; Audit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+25"/>
-        <location line="+1846"/>
+        <location line="+1843"/>
         <location line="+21"/>
         <source>0 sections analysées • 0 cartes liées</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1861"/>
+        <location line="-1858"/>
         <source>Associer les fiches portant les tags de traçabilité (source:/section:/page:) aux sections de ce document</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15728,7 +15729,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+230"/>
+        <location line="+228"/>
         <source>Nouveau dossier racine...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15788,12 +15789,12 @@ exact → section → page → lexical</source>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+665"/>
+        <location line="+668"/>
         <source>Veuillez d&apos;abord sélectionner un document.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-660"/>
+        <location line="-663"/>
         <source>L&apos;analyse Marker OCR est disponible uniquement pour les fichiers PDF.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15833,7 +15834,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+96"/>
+        <location line="+95"/>
         <source>Exclue (hors périmètre)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15848,7 +15849,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+162"/>
+        <location line="+164"/>
         <source>Figure introuvable.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -15878,7 +15879,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+72"/>
         <source>Veuillez sélectionner un document à indexer.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16617,7 +16618,7 @@ exact → section → page → lexical</source>
 <context>
     <name>EmptyStateWidget</name>
     <message>
-        <location filename="../../ui/components/panels.py" line="+485"/>
+        <location filename="../../ui/components/panels.py" line="+487"/>
         <source>Lire le guide</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17259,7 +17260,7 @@ exact → section → page → lexical</source>
 <context>
     <name>FloatingDockWindow</name>
     <message>
-        <location filename="../../ui/components/tabs/floating_dock.py" line="+20"/>
+        <location filename="../../ui/components/tabs/floating_dock.py" line="+22"/>
         <source>AnkiDraft - Detached Tab</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17619,7 +17620,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Journal des incidents :</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17629,12 +17630,12 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+27"/>
         <source>Recherche en cours...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+387"/>
+        <location line="+388"/>
         <source>Aucune famille de thème disponible pour l&apos;export.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17943,7 +17944,7 @@ exact → section → page → lexical</source>
 <context>
     <name>IdePanel</name>
     <message>
-        <location filename="../../ui/components/panels.py" line="-705"/>
+        <location filename="../../ui/components/panels.py" line="-709"/>
         <source>Aucun onglet affiché</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17958,7 +17959,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+180"/>
         <source>Rouvrir un onglet :</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18644,7 +18645,7 @@ exact → section → page → lexical</source>
 <context>
     <name>LeechWozniakSplitDialog</name>
     <message>
-        <location filename="../../ui/dialogs/leech_wozniak_split_dialog.py" line="-201"/>
+        <location filename="../../ui/dialogs/leech_wozniak_split_dialog.py" line="-202"/>
         <source>Cette carte échoue de manière répétée lors des révisions (compteur de rechutes élevé). La scinder en propositions atomiques univoques élimine la surcharge cognitive selon les Règles 4 et 5 de Piotr Wozniak.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18684,7 +18685,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+50"/>
         <source>Régénérer la scission</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20281,7 +20282,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../ui/main_window.py" line="-1032"/>
+        <location filename="../../ui/main_window.py" line="-1049"/>
         <source>Nouveau jeton d&apos;authentification MCP généré.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20291,7 +20292,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+550"/>
+        <location line="+567"/>
         <source>Modifications non sauvegardées</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20420,7 +20421,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
 <context>
     <name>ModelCardWidget</name>
     <message>
-        <location filename="../../ui/components/model_selector/dialog.py" line="-834"/>
+        <location filename="../../ui/components/model_selector/dialog.py" line="-836"/>
         <source>✓ Actuel</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20455,7 +20456,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+27"/>
         <source>Modifier les paramètres de ce modèle</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20800,7 +20801,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
 <context>
     <name>ModelSelectWindow</name>
     <message>
-        <location filename="../../ui/components/model_select_window.py" line="-322"/>
+        <location filename="../../ui/components/model_select_window.py" line="-327"/>
         <source>Rechercher un type de note (ex: Basique, Cloze, Front)...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20895,7 +20896,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Erreur</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20905,7 +20906,13 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+11"/>
+        <source>La suppression du type de note a échoué.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+7"/>
         <source>Suppression impossible</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20931,7 +20938,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
 <context>
     <name>NativeCodeEditor</name>
     <message>
-        <location filename="../../ui/components/code_editor/widgets/native_editor.py" line="+690"/>
+        <location filename="../../ui/components/code_editor/widgets/native_editor.py" line="+701"/>
         <source>Appliquer la classe CSS</source>
         <translation type="unfinished"></translation>
     </message>
@@ -21353,7 +21360,7 @@ Aucune anomalie détectée dans votre collection.</source>
 <context>
     <name>PageInspectorWidget</name>
     <message>
-        <location filename="../../ui/views/documents_view/widgets/album_viewer.py" line="-1306"/>
+        <location filename="../../ui/views/documents_view/widgets/album_viewer.py" line="-1309"/>
         <source>Inspecteur de page</source>
         <extracomment>Plafond du rendu d&apos;inspection. Au-delà, on charge la planche native — ce que le ticket S1 interdit hors d&apos;une demande de zoom explicite. Vrai quand `_zoom_factor` est calculé par ajustement à la fenêtre plutôt que posé.</extracomment>
         <translation type="unfinished"></translation>
@@ -21462,7 +21469,7 @@ Aucune anomalie détectée dans votre collection.</source>
 <context>
     <name>PanelPlaceholderWidget</name>
     <message>
-        <location filename="../../ui/components/panels.py" line="-504"/>
+        <location filename="../../ui/components/panels.py" line="-506"/>
         <source>Panneau Libre</source>
         <translation type="unfinished"></translation>
     </message>
@@ -21753,7 +21760,7 @@ Utilisez {{ text_source }}.</source>
 <context>
     <name>PipelineSelectWindow</name>
     <message>
-        <location filename="../../ui/components/pipeline_select_window.py" line="+58"/>
+        <location filename="../../ui/components/pipeline_select_window.py" line="+60"/>
         <source>Rechercher un pipeline (nom, description)...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22215,7 +22222,7 @@ Utilisez {{ text_source }}.</source>
 <context>
     <name>RangeSegmentsWidget</name>
     <message>
-        <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="-970"/>
+        <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="-976"/>
         <source>Plages :</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22246,7 +22253,7 @@ Utilisez {{ text_source }}.</source>
     </message>
     <message>
         <location line="+19"/>
-        <location line="+85"/>
+        <location line="+87"/>
         <source>✕</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22430,7 +22437,7 @@ Utilisez {{ text_source }}.</source>
 <context>
     <name>SectionRowWidget</name>
     <message>
-        <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="-680"/>
+        <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="-684"/>
         <source>H1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22639,8 +22646,8 @@ Utilisez {{ text_source }}.</source>
 <context>
     <name>SettingsModal</name>
     <message>
-        <location filename="../../ui/widgets/settings_modal/modal.py" line="-548"/>
-        <location line="+324"/>
+        <location filename="../../ui/widgets/settings_modal/modal.py" line="-549"/>
+        <location line="+326"/>
         <source>Paramètres AnkiDraft</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22715,7 +22722,7 @@ Utilisez {{ text_source }}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+58"/>
         <source>Application des tokens et du design system...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -22883,7 +22890,7 @@ Utilisez {{ text_source }}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+136"/>
+        <location line="+138"/>
         <source>Tout conserver en Local (tous les conflits)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -23597,7 +23604,7 @@ Utilisez {{ text_source }}.</source>
 <context>
     <name>TTSSettingsTab</name>
     <message>
-        <location filename="../../ui/widgets/settings_modal/tabs/tts_tab.py" line="-755"/>
+        <location filename="../../ui/widgets/settings_modal/tabs/tts_tab.py" line="-757"/>
         <source>CONFIGURATION DU MOTEUR VOCAL</source>
         <translation type="unfinished"></translation>
     </message>
@@ -23811,12 +23818,12 @@ Utilisez {{ text_source }}.</source>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+300"/>
+        <location line="+302"/>
         <source>Échec du téléchargement.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-276"/>
+        <location line="-278"/>
         <source> Kokoro déjà installé et prêt</source>
         <translation type="unfinished"></translation>
     </message>
@@ -23869,7 +23876,7 @@ Utilisez {{ text_source }}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+52"/>
         <source> Arrêter la lecture</source>
         <translation type="unfinished"></translation>
     </message>
@@ -23884,7 +23891,7 @@ Utilisez {{ text_source }}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+35"/>
         <source>Téléchargement en cours...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -24918,14 +24925,6 @@ https://blog.example.com/article-1</source>
     <message>
         <location line="+2"/>
         <source>À faire</source>
-        <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>cls</name>
-    <message>
-        <location filename="../../ui/dialogs/doc_reader_dialog.py" line="+75"/>
-        <source>Erreur</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

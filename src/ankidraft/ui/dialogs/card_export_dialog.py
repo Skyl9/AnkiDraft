@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import Any
 
 import peewee
 from PySide6.QtCore import Signal, Slot
@@ -47,13 +48,13 @@ class CardExportDialog(QDialog):
     def __init__(
         self,
         selected_note_ids: list[int] | None = None,
-        filtered_query: peewee.Query | None = None,
+        filtered_query: peewee.ModelSelect[Any] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.export_service = CardExportService()
         self.selected_note_ids: list[int] = list(selected_note_ids or [])
-        self.filtered_query: peewee.Query | None = filtered_query
+        self.filtered_query: peewee.ModelSelect[Any] | None = filtered_query
 
         self.setWindowTitle(self.tr("Exporter en Texte ou JSON (Analyse rapide)"))
         self.resize(620, 560)

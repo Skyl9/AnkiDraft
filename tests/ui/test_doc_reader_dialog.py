@@ -85,6 +85,15 @@ def test_doc_reader_dialog_open_lifecycle_guide_and_svg_assets(qtbot: Any) -> No
 
 
 @pytest.mark.ui
+def test_doc_reader_dialog_missing_guide_displays_error(qtbot: Any, tmp_path: Path) -> None:
+    dialog = DocReaderDialog.open_guide(f"missing-{tmp_path.name}.md")
+    qtbot.addWidget(dialog)
+
+    assert dialog.lbl_title.text() == "Erreur"
+    assert "Guide Introuvable" in dialog.text_browser.toPlainText()
+
+
+@pytest.mark.ui
 def test_doc_reader_dialog_search_navigation(qtbot: Any) -> None:
     dialog = DocReaderDialog.open_guide("cycle_de_vie_distribue.md")
     qtbot.addWidget(dialog)

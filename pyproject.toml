@@ -153,15 +153,6 @@ disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
 module = [
-    "ankidraft.ui.dialogs.addon_manager_dialog",
-    "ankidraft.ui.dialogs.card_export_dialog",
-    "ankidraft.ui.dialogs.change_note_type_dialog",
-    "ankidraft.ui.dialogs.doc_reader_dialog",
-    "ankidraft.ui.dialogs.leech_wozniak_split_dialog",
-    "ankidraft.ui.dialogs.selection_dialog",
-    "ankidraft.ui.dialogs.smart_merge_dialog",
-    "ankidraft.ui.dialogs.tag_hygiene_dialog",
-    "ankidraft.ui.main_window",
     "ankidraft.ui.views.ab_tests_view.view",
     "ankidraft.ui.views.agents_view.view",
     "ankidraft.ui.views.analysis_view.tabs.duplicates_merge_tab",

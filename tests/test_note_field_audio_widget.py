@@ -74,9 +74,9 @@ def test_note_field_audio_playback_trigger(qtbot: QtBot, tmp_path: Path) -> None
     mock_devices.defaultAudioOutput.return_value = mock_default_device
 
     with (
-        patch("ankidraft.ui.widgets.note_editor_widget.QMediaPlayer", return_value=mock_player),
-        patch("ankidraft.ui.widgets.note_editor_widget.QAudioOutput", return_value=mock_output),
-        patch("ankidraft.ui.widgets.note_editor_widget.QMediaDevices", mock_devices),
+        patch("ankidraft.ui.widgets.note_editor_widget._QMediaPlayer", return_value=mock_player),
+        patch("ankidraft.ui.widgets.note_editor_widget._QAudioOutput", return_value=mock_output),
+        patch("ankidraft.ui.widgets.note_editor_widget._QMediaDevices", mock_devices),
         patch(
             "ankidraft.ui.widgets.note_editor_widget.SettingsService.get",
             return_value=None,

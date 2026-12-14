@@ -435,7 +435,7 @@ class DocReaderDialog(QDialog):
             dlg.load_markdown(
                 tr("# Guide Introuvable\n\nLe document `%1` n'a pas pu être chargé.", guide_name),
                 base_dir=user_docs_path,
-                title=cls.tr("Erreur"),
+                title=tr("Erreur"),
             )
         return dlg
 

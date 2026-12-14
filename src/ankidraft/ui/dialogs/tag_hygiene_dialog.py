@@ -551,9 +551,10 @@ class TagHygieneDialog(QDialog):
         # Vider le conteneur
         while self.cards_layout.count() > 1:
             item = self.cards_layout.takeAt(0)
-            w = item.widget()
-            if w:
-                w.deleteLater()
+            if item is not None:
+                widget = item.widget()
+                if widget is not None:
+                    widget.deleteLater()
 
         all_clusters = report.case_clusters + report.levenshtein_clusters
         self.cards.clear()

@@ -711,7 +711,13 @@ class ChangeNoteTypeDialog(QDialog):
         after_dict = NoteTypeService.remap_fields(before_dict, self._target_fields_list, mapping_champs=mapping)
 
         # Nettoyage Cloze prévisionnel
-        if self.chk_clean_cloze.isChecked() and not NoteTypeService.is_cloze_model(self._selected_target_model) and note.note_type and NoteTypeService.is_cloze_model(note.note_type):
+        if (
+            self.chk_clean_cloze.isChecked()
+            and self._selected_target_model is not None
+            and not NoteTypeService.is_cloze_model(self._selected_target_model)
+            and note.note_type
+            and NoteTypeService.is_cloze_model(note.note_type)
+        ):
             after_dict = {k: NoteTypeService.clean_cloze_markers(str(v)) if isinstance(v, str) else v for k, v in after_dict.items()}
 
         self.preview_after.setPlainText(json.dumps(after_dict, ensure_ascii=False, indent=2))

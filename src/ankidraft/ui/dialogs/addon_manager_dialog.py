@@ -194,9 +194,9 @@ class AddonDetailWidget(QWidget):
         self._setup_ui()
 
     def _setup_ui(self) -> None:
-        self.layout = QVBoxLayout(self)
-        self.layout.setContentsMargins(16, 16, 16, 16)
-        self.layout.setSpacing(12)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(12)
 
         # Placeholder stylisé si aucun addon sélectionné
         self.placeholder_widget = QWidget()
@@ -216,7 +216,7 @@ class AddonDetailWidget(QWidget):
         self.lbl_placeholder.setStyleSheet(f"color: {DesignTokens.TEXT_MUTED}; font-size: 13px; font-style: italic;")
         ph_layout.addWidget(self.lbl_placeholder)
 
-        self.layout.addWidget(self.placeholder_widget)
+        layout.addWidget(self.placeholder_widget)
 
         # Conteneur principal
         self.content_box = QWidget()
@@ -320,7 +320,7 @@ class AddonDetailWidget(QWidget):
         bottom_row.addWidget(self.btn_uninstall)
 
         content_layout.addLayout(bottom_row)
-        self.layout.addWidget(self.content_box, 1)
+        layout.addWidget(self.content_box, 1)
 
     def set_addon(self, addon_info: AddonInfo | None) -> None:
         self.current_addon = addon_info
@@ -362,8 +362,10 @@ class AddonDetailWidget(QWidget):
         # Nettoyer l'ancien formulaire
         while self.config_container_layout.count():
             item = self.config_container_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            if item is not None:
+                widget = item.widget()
+                if widget is not None:
+                    widget.deleteLater()
 
         form = AddonConfigForm(addon_info, self.plugin_manager)
         self.config_container_layout.addWidget(form)

@@ -247,9 +247,10 @@ class LeechWozniakSplitDialog(QDialog):
             # Nettoyer les anciennes cartes affichées
             while self.cards_container.count():
                 item = self.cards_container.takeAt(0)
-                w = item.widget()
-                if w:
-                    w.deleteLater()
+                if item is not None:
+                    widget = item.widget()
+                    if widget is not None:
+                        widget.deleteLater()
 
             for i, sc in enumerate(self.current_subcards, 1):
                 c_box = QFrame()

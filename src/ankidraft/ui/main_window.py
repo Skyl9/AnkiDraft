@@ -418,7 +418,8 @@ class MainWindow(QMainWindow):
 
         q_settings = get_app_qsettings()
         mcp_enabled = q_settings.value("mcp/enabled", True, type=bool)
-        mcp_port = q_settings.value("mcp/port", 8765, type=int)
+        configured_port = q_settings.value("mcp/port", 8765, type=int)
+        mcp_port = configured_port if isinstance(configured_port, int) else 8765
 
         self._sync_mcp_ui("stopped", port=mcp_port)
 
@@ -448,7 +449,8 @@ class MainWindow(QMainWindow):
 
         if port is None:
             q_settings = get_app_qsettings()
-            port = q_settings.value("mcp/port", 8765, type=int)
+            configured_port = q_settings.value("mcp/port", 8765, type=int)
+            port = configured_port if isinstance(configured_port, int) else 8765
 
         if self.mcp_daemon is not None and self.mcp_daemon.is_running:
             logger.info("Serveur MCP déjà actif sur le port %d.", self.mcp_daemon.port)
@@ -823,34 +825,50 @@ class MainWindow(QMainWindow):
     def _on_shortcut_save(self) -> None:
         """Déclenche la sauvegarde sur la vue active si elle le supporte."""
         current_widget = self.stacked_widget.currentWidget()
-        if hasattr(current_widget, "save"):
-            current_widget.save()
-        elif hasattr(current_widget, "_save_card"):
-            current_widget._save_card()
-        elif hasattr(current_widget, "_on_save_anki"):
-            current_widget._on_save_anki()
+        for action_name in ("save", "_save_card", "_on_save_anki"):
+            action = getattr(current_widget, action_name, None)
+            if callable(action):
+                action()
+                return
 
     def _on_shortcut_run(self) -> None:
         """Déclenche l'action primaire de la vue active (ex: Générer / Lancer / Reprendre)."""
         current_widget = self.stacked_widget.currentWidget()
-        if hasattr(current_widget, "run_primary_action"):
-            current_widget.run_primary_action()
-        elif hasattr(current_widget, "btn_generate_cards") and current_widget.btn_generate_cards.isEnabled():
-            current_widget.btn_generate_cards.click()
-        elif hasattr(current_widget, "_on_generate_clicked"):
-            current_widget._on_generate_clicked()
-        elif hasattr(current_widget, "_on_start_batch"):
-            current_widget._on_start_batch()
+        primary_action = getattr(current_widget, "run_primary_action", None)
+        if callable(primary_action):
+            primary_action()
+            return
+
+        generate_button = getattr(current_widget, "btn_generate_cards", None)
+        is_enabled = getattr(generate_button, "isEnabled", None)
+        click = getattr(generate_button, "click", None)
+        if callable(is_enabled) and is_enabled() and callable(click):
+            click()
+            return
+
+        for action_name in ("_on_generate_clicked", "_on_start_batch"):
+            action = getattr(current_widget, action_name, None)
+            if callable(action):
+                action()
+                return
 
     def _on_shortcut_find(self) -> None:
         """Donne le focus à l'omnibox ou au champ de recherche de la vue active."""
         current_widget = self.stacked_widget.currentWidget()
-        if hasattr(current_widget, "search_input"):
-            current_widget.search_input.setFocus()
-            current_widget.search_input.selectAll()
-        elif self.topbar and hasattr(self.topbar, "omnibox"):
-            self.topbar.omnibox.setFocus()
-            self.topbar.omnibox.selectAll()
+        search_input = getattr(current_widget, "search_input", None)
+        set_focus = getattr(search_input, "setFocus", None)
+        select_all = getattr(search_input, "selectAll", None)
+        if callable(set_focus) and callable(select_all):
+            set_focus()
+            select_all()
+            return
+
+        omnibox = getattr(self.topbar, "omnibox", None) if self.topbar is not None else None
+        set_focus = getattr(omnibox, "setFocus", None)
+        select_all = getattr(omnibox, "selectAll", None)
+        if callable(set_focus) and callable(select_all):
+            set_focus()
+            select_all()
 
     def _take_debug_screenshot(self) -> None:
         """Capture l'état actuel de la fenêtre et le sauvegarde."""
@@ -999,12 +1017,13 @@ class MainWindow(QMainWindow):
 
         if view_id != "consultant":
             return
-        for signal_name, slot in (
-            ("mcp_start_requested", self.start_mcp_server),
-            ("mcp_stop_requested", self.stop_mcp_server),
-            ("mcp_restart_requested", self.restart_mcp_server),
-            ("mcp_rotate_token_requested", self.rotate_mcp_token),
-        ):
+        signal_slots: dict[str, Callable[..., Any]] = {
+            "mcp_start_requested": self.start_mcp_server,
+            "mcp_stop_requested": self.stop_mcp_server,
+            "mcp_restart_requested": self.restart_mcp_server,
+            "mcp_rotate_token_requested": self.rotate_mcp_token,
+        }
+        for signal_name, slot in signal_slots.items():
             if hasattr(widget, signal_name):
                 getattr(widget, signal_name).connect(slot)
 
@@ -1606,11 +1625,13 @@ class MainWindow(QMainWindow):
             with contextlib.suppress(RuntimeError, TypeError):
                 QObject.disconnect(conn)
             self._app_state_connection = None
-        if getattr(self, "_mcp_startup_timer", None) is not None:
-            self._mcp_startup_timer.stop()
-        if getattr(self, "_intro_tour_timer", None) is not None:
-            self._intro_tour_timer.stop()
-        if getattr(self, "_tour_controller", None) is not None:
+        mcp_startup_timer = getattr(self, "_mcp_startup_timer", None)
+        if mcp_startup_timer is not None:
+            mcp_startup_timer.stop()
+        intro_tour_timer = self._intro_tour_timer
+        if intro_tour_timer is not None:
+            intro_tour_timer.stop()
+        if self._tour_controller is not None:
             self._tour_controller.quit_tour()
         # Arrêt propre du serveur MCP d'arrière-plan
         if hasattr(self, "mcp_daemon") and self.mcp_daemon is not None and self.mcp_daemon.is_running:
