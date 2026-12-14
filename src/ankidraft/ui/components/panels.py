@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 from PySide6.QtCore import QRect, Qt, Signal
 from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPen
@@ -16,7 +16,7 @@ from ankidraft.utils.i18n import tr
 from ankidraft.utils.icon_loader import load_phosphor_icon
 
 
-def find_tab_owner(title: str):
+def find_tab_owner(title: str) -> tuple[Any, int]:
     from PySide6.QtWidgets import QApplication
 
     clean_query = title.replace("&&", "&").strip()
@@ -29,7 +29,7 @@ def find_tab_owner(title: str):
     return None, -1
 
 
-def simplify_splitter_hierarchy(splitter: QSplitter):
+def simplify_splitter_hierarchy(splitter: QSplitter) -> None:
     if not splitter:
         return
 
@@ -65,7 +65,7 @@ def simplify_splitter_hierarchy(splitter: QSplitter):
                     splitter.deleteLater()
 
 
-def redistribute_splitter_space(splitter: QSplitter):
+def redistribute_splitter_space(splitter: QSplitter) -> None:
     if not splitter or splitter.count() == 0:
         return
     # Get total size of splitter along its orientation
@@ -84,7 +84,7 @@ def redistribute_splitter_space(splitter: QSplitter):
 class PanelPlaceholderWidget(QFrame):
     """Placeholder for empty panels to accept drag and drop."""
 
-    def __init__(self, parent_panel, parent=None):
+    def __init__(self, parent_panel: Any, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.parent_panel = parent_panel
         self.setStyleSheet(f"""
@@ -155,7 +155,7 @@ class PanelPlaceholderWidget(QFrame):
         # Add vertical centering stretch
         layout.addStretch()
 
-    def dragEnterEvent(self, event):
+    def dragEnterEvent(self, event: Any) -> None:
         if event.mimeData().hasFormat("application/x-ankidraft-tab"):
             self.setStyleSheet(f"""
                 PanelPlaceholderWidget {{
@@ -173,7 +173,7 @@ class PanelPlaceholderWidget(QFrame):
         else:
             event.ignore()
 
-    def dragLeaveEvent(self, event):
+    def dragLeaveEvent(self, event: Any) -> None:
         self.setStyleSheet(f"""
             PanelPlaceholderWidget {{
                 border: 2px dashed {DesignTokens.BORDER_COLOR};
@@ -187,7 +187,7 @@ class PanelPlaceholderWidget(QFrame):
             }}
         """)
 
-    def dropEvent(self, event):
+    def dropEvent(self, event: Any) -> None:
         if event.mimeData().hasFormat("application/x-ankidraft-tab"):
             dragged_info = get_dragged_tab_info()
             if dragged_info:
@@ -205,7 +205,7 @@ class PanelPlaceholderWidget(QFrame):
             event.acceptProposedAction()
             self.dragLeaveEvent(event)
 
-    def _close_split(self):
+    def _close_split(self) -> None:
         parent_splitter = self.parent_panel.parentWidget()
         if getattr(self.parent_panel, "_permanent", False):
             self.parent_panel.hide()
@@ -220,21 +220,21 @@ class PanelPlaceholderWidget(QFrame):
             else:
                 redistribute_splitter_space(parent_splitter)
 
-    def _show_add_tab_menu(self):
+    def _show_add_tab_menu(self) -> None:
         self.parent_panel._show_tabs_menu_at_button(self.add_tab_btn)
 
 
 class PanelDragOverlay(QWidget):
     """Voile transparent dessinant le rectangle de prévisualisation de découpe par-dessus les widgets enfants."""
 
-    def __init__(self, parent_panel: QWidget) -> None:
+    def __init__(self, parent_panel: Any) -> None:
         super().__init__(parent_panel)
         self.parent_panel = parent_panel
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, True)
         self.setVisible(False)
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event: Any) -> None:
         direction = getattr(self.parent_panel, "_split_direction", None)
         if direction:
             painter = QPainter(self)
@@ -420,7 +420,7 @@ class IdePanel(QFrame):
         self._show_menu_btn = visible
         self.menu_btn.setVisible(visible)
 
-    def register_tab(self, title: str, widget: QWidget, icon_name: str = "", closable: bool = True, active_by_default: bool = True, icon_color: str = ""):
+    def register_tab(self, title: str, widget: QWidget, icon_name: str = "", closable: bool = True, active_by_default: bool = True, icon_color: str = "") -> None:
         title = title.strip()
         self._registered_tabs[title] = {"widget": widget, "icon_name": icon_name, "closable": closable, "active": False, "icon_color": icon_color}
         if active_by_default:
@@ -505,7 +505,7 @@ class IdePanel(QFrame):
                     self.set_active_tab(len(self.tabs_bar.tabs) - 1)
                     return
 
-    def close_tab(self, title: str):
+    def close_tab(self, title: str) -> None:
         title = title.strip()
         if title in self._registered_tabs and self._registered_tabs[title]["active"]:
             info = self._registered_tabs[title]
@@ -524,13 +524,15 @@ class IdePanel(QFrame):
                 info["active"] = False
                 self._toggle_placeholder()
                 self.tab_closed.emit(title)
+                return
+        return
 
-    def _on_tab_close_requested(self, index: int):
+    def _on_tab_close_requested(self, index: int) -> None:
         if 0 <= index < len(self.tabs_bar.tabs):
             title = self.tabs_bar.tabs[index].text().strip()
             self.close_tab(title)
 
-    def _show_tabs_menu(self):
+    def _show_tabs_menu(self) -> None:
         self._show_tabs_menu_at_button(self.menu_btn)
 
     def _resolve_top_view(self) -> QWidget | None:
@@ -676,6 +678,7 @@ class IdePanel(QFrame):
                 icon_name = btn.property("icon_name") or ""
                 icon_color = btn.property("icon_color") or ""
                 widget, title, closable = self.remove_tab_widget(index)
+                widget = cast(Any, widget)
                 widget.original_panel = self
                 widget.original_index = index
                 widget.original_title = title
@@ -702,6 +705,7 @@ class IdePanel(QFrame):
             icon_name = btn.property("icon_name") or ""
             icon_color = btn.property("icon_color") or ""
             widget, title, closable = self.remove_tab_widget(idx)
+            widget = cast(Any, widget)
 
             widget.original_panel = self
             widget.original_index = idx
@@ -763,7 +767,7 @@ class IdePanel(QFrame):
         """Active un onglet par son index."""
         self.tabs_bar.set_active_tab(index)
 
-    def restore_all_registered_tabs(self):
+    def restore_all_registered_tabs(self) -> None:
         """Restore all registered tabs in this panel."""
         for title in list(self._registered_tabs.keys()):
             # Safety check: skip if C++ widget is deleted
@@ -831,7 +835,7 @@ class IdePanel(QFrame):
                 self.content_stack.setCurrentIndex(i)
                 break
 
-    def dragEnterEvent(self, event):
+    def dragEnterEvent(self, event: Any) -> None:
         if event.mimeData().hasFormat("application/x-ankidraft-tab"):
             dragged_info = get_dragged_tab_info()
             if dragged_info:
@@ -843,7 +847,7 @@ class IdePanel(QFrame):
         else:
             event.ignore()
 
-    def dragMoveEvent(self, event):
+    def dragMoveEvent(self, event: Any) -> None:
         if event.mimeData().hasFormat("application/x-ankidraft-tab"):
             dragged_info = get_dragged_tab_info()
             if dragged_info:
@@ -878,20 +882,20 @@ class IdePanel(QFrame):
         else:
             event.ignore()
 
-    def dragLeaveEvent(self, event):
+    def dragLeaveEvent(self, event: Any) -> None:
         self._split_direction = None
         self.drag_overlay.setVisible(False)
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: Any) -> None:
         # Painting is now done by the drag_overlay glass pane on top of all child widgets
         super().paintEvent(event)
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event: Any) -> None:
         super().resizeEvent(event)
         if hasattr(self, "drag_overlay"):
             self.drag_overlay.setGeometry(self.rect())
 
-    def _get_split_rect(self):
+    def _get_split_rect(self) -> QRect:
         w = self.width()
         h = self.height()
         if self._split_direction == "left":
@@ -904,7 +908,7 @@ class IdePanel(QFrame):
             return QRect(0, h // 2, w, h // 2)
         return QRect(0, 0, 0, 0)
 
-    def dropEvent(self, event):
+    def dropEvent(self, event: Any) -> None:
         if event.mimeData().hasFormat("application/x-ankidraft-tab"):
             direction = getattr(self, "_split_direction", None)
             self._split_direction = None
@@ -941,7 +945,7 @@ class IdePanel(QFrame):
                 event.acceptProposedAction()
             self.update()
 
-    def split_panel(self, direction: str, title: str, widget: QWidget, icon_name: str, closable: bool = True):
+    def split_panel(self, direction: str, title: str, widget: QWidget, icon_name: str, closable: bool = True) -> None:
         parent = self.parentWidget()
         if not parent:
             return

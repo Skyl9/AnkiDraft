@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, cast
 
 from PySide6.QtCore import QStringListModel, Qt
 from PySide6.QtWidgets import QCompleter, QWidget
@@ -85,7 +85,7 @@ class HierarchyCompleter(QCompleter):
                 if not positional and paths_arg is None:
                     # ambiguïté : considérer comme parent si widget-like
                     if hasattr(first, "setCompleter"):
-                        parent = first
+                        parent = cast(QWidget, first)
                     else:
                         paths_arg = [first]
                 else:
@@ -97,13 +97,13 @@ class HierarchyCompleter(QCompleter):
             elif isinstance(first, (list, tuple, set, frozenset)):
                 paths_arg = first
             elif hasattr(first, "setCompleter"):
-                parent = first
+                parent = cast(QWidget, first)
             else:
                 # objet iterable quelconque
                 try:
                     paths_arg = list(first)
                 except Exception:
-                    parent = first
+                    parent = cast(QWidget, first)
 
         for arg in positional:
             if isinstance(arg, str):
@@ -393,7 +393,7 @@ class HierarchyCompleter(QCompleter):
             return []
         return [str(path)]
 
-    def pathFromIndex(self, index) -> str:
+    def pathFromIndex(self, index: Any) -> str:
         try:
             model = self.completionModel()
             if model is not None:
@@ -407,7 +407,7 @@ class HierarchyCompleter(QCompleter):
         except Exception:
             return ""
 
-    def complete(self, rect=None) -> None:
+    def complete(self, rect: Any = None) -> None:
         prefix = self._current_prefix
         w = self.widget()
         if w is not None:

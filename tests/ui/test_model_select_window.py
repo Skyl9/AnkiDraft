@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QMessageBox
 
 from ankidraft.database.models import NoteModel, NoteTypeModel
 from ankidraft.ui.components.model_select_window import ModelSelectWindow
@@ -113,3 +114,66 @@ def test_model_select_window_context_menu_actions_and_root_exclusion(qtbot: Any,
     assert "Exporter (.afmodel / JSON)" in labels
     assert "Supprimer" in labels
     assert win.tree.topLevelItem(0).data(0, Qt.ItemDataRole.UserRole) == -1
+
+
+def test_model_select_window_duplicate_preserves_model_definition(qtbot: Any, mock_db: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """La duplication conserve le schéma complet et attribue un nom libre."""
+    uid = uuid.uuid4().hex[:6]
+    model = NoteTypeModel.create(
+        name=f"Copie {uid}",
+        fields_schema='["Recto", "Verso"]',
+        templates='[{"name": "Carte", "qfmt": "{{Recto}}", "afmt": "{{Verso}}"}]',
+        css_style=".card { color: blue; }",
+        latex_pre="custom preamble",
+        latex_post="custom postamble",
+        latex_svg=False,
+        description="Description complète",
+    )
+    win = ModelSelectWindow(allow_all=False)
+    qtbot.addWidget(win)
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args, **kwargs: None)
+
+    win._on_duplicate_model(model)
+
+    duplicate = NoteTypeModel.get_or_none(NoteTypeModel.name == f"Copie {uid} (2)")
+    assert duplicate is not None
+    assert duplicate.fields_schema == model.fields_schema
+    assert duplicate.templates == model.templates
+    assert duplicate.css_style == model.css_style
+    assert duplicate.latex_pre == model.latex_pre
+    assert duplicate.latex_post == model.latex_post
+    assert duplicate.latex_svg is False
+    assert duplicate.description == model.description
+    assert duplicate.id in win._items_by_id
+
+
+def test_model_select_window_delete_uses_note_type_safety_rules(qtbot: Any, mock_db: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """La suppression refuse les modèles utilisés et supprime un modèle inutilisé."""
+    uid = uuid.uuid4().hex[:6]
+    used_model = NoteTypeModel.create(name=f"Utilisé {uid}")
+    unused_model = NoteTypeModel.create(name=f"Inutilisé {uid}")
+    NoteModel.create(note_type=used_model, tags="test")
+    win = ModelSelectWindow(allow_all=False, current_model_id=used_model.id)
+    qtbot.addWidget(win)
+    warnings: list[str] = []
+    monkeypatch.setattr(
+        QMessageBox,
+        "question",
+        lambda *args, **kwargs: QMessageBox.StandardButton.Yes,
+    )
+    monkeypatch.setattr(
+        QMessageBox,
+        "warning",
+        lambda parent, title, message: warnings.append(str(message)),
+    )
+
+    win._on_delete_model(used_model)
+
+    assert NoteTypeModel.get_or_none(NoteTypeModel.id == used_model.id) is not None
+    assert warnings
+
+    win.current_model_id = unused_model.id
+    win._on_delete_model(unused_model)
+
+    assert NoteTypeModel.get_or_none(NoteTypeModel.id == unused_model.id) is None
+    assert win.current_model_id is None

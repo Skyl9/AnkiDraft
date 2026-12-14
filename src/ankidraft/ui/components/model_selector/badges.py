@@ -86,7 +86,7 @@ class ModelCapabilityBadgesWidget(QWidget):
         # Nettoyage des badges existants
         while self.layout_h.count():
             item = self.layout_h.takeAt(0)
-            widget = item.widget()
+            widget = item.widget() if item is not None else None
             if widget:
                 widget.setParent(None)
                 widget.deleteLater()
@@ -105,7 +105,7 @@ class ModelCapabilityBadgesWidget(QWidget):
         is_free = getattr(model, "is_free", False) or provider == "ollama"
 
         # Contexte
-        ctx = getattr(model, "context_limit", None) or getattr(model, "context_window", 128000)
+        ctx = int(getattr(model, "context_limit", None) or getattr(model, "context_window", 128000) or 128000)
         if ctx >= 1_000_000:
             val = ctx / 1_000_000
             ctx_str = f"{val:.1f}M" if val % 1 else f"{int(val)}M"

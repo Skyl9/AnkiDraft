@@ -141,17 +141,6 @@ disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
 module = [
-    "ankidraft.ui.components.badges",
-    "ankidraft.ui.components.buttons",
-    "ankidraft.ui.components.duplicate_widgets",
-    "ankidraft.ui.components.hierarchy_completer",
-    "ankidraft.ui.components.linter_widgets",
-    "ankidraft.ui.components.panels",
-    "ankidraft.ui.components.snippet_drawer",
-    "ankidraft.ui.components.tabs.bars.scrollable_bar",
-    "ankidraft.ui.components.tabs.floating_dock",
-    "ankidraft.ui.components.tabs.tab_button",
-    "ankidraft.ui.components.tabs.tab_container",
     "ankidraft.ui.views.analysis_view.tabs.duplicates_merge_tab",
     "ankidraft.ui.views.analysis_view.tabs.sources_tab",
     "ankidraft.ui.views.analysis_view.tabs.tokens_srs_tab",
@@ -173,16 +162,6 @@ disallow_untyped_defs = false
 
 [[tool.mypy.overrides]]
 module = [
-    "ankidraft.ui.components.buttons",
-    "ankidraft.ui.components.code_editor.widgets.native_editor",
-    "ankidraft.ui.components.deck_select_window",
-    "ankidraft.ui.components.document_select_window",
-    "ankidraft.ui.components.hierarchy_completer",
-    "ankidraft.ui.components.model_select_window",
-    "ankidraft.ui.components.model_selector.badges",
-    "ankidraft.ui.components.model_selector.dialog",
-    "ankidraft.ui.components.panels",
-    "ankidraft.ui.components.pipeline_select_window",
     "ankidraft.ui.dialogs.addon_manager_dialog",
     "ankidraft.ui.dialogs.card_export_dialog",
     "ankidraft.ui.dialogs.change_note_type_dialog",

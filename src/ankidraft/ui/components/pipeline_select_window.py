@@ -5,6 +5,8 @@ Reproduit le pattern architectural de `deck_select_window.py`.
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 from peewee import fn
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor, QPalette
@@ -148,7 +150,11 @@ class PipelineSelectWindow(QWidget):
 
         pipelines = list(PipelineModel.select().order_by(PipelineModel.name.asc()))
         step_counts: dict[int, int] = {
-            row[0]: row[1] for row in PipelineStepModel.select(PipelineStepModel.pipeline_id, fn.COUNT(PipelineStepModel.id)).group_by(PipelineStepModel.pipeline_id).tuples()
+            int(row[0]): int(row[1])
+            for row in cast(
+                Any,
+                PipelineStepModel.select(PipelineStepModel.pipeline_id, fn.COUNT(PipelineStepModel.id)).group_by(PipelineStepModel.pipeline_id).tuples(),
+            )
         }
 
         for pipe in pipelines:

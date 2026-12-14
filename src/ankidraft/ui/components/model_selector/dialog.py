@@ -250,6 +250,7 @@ class ModelCardWidget(QFrame):
         footer_row.addStretch()
 
         # Libellé et rôle du bouton d'action
+        self.btn_select: PrimaryButton | SecondaryButton
         if self.is_current and self.picker_mode:
             self.btn_select = SecondaryButton("✓ Modèle Actif", parent=self)
             self.btn_select.setFixedHeight(32)
@@ -610,7 +611,7 @@ class ModelDiscoveryDialog(QDialog):
         # Nettoyage de la grille
         while self.cards_grid.count():
             item = self.cards_grid.takeAt(0)
-            widget = item.widget()
+            widget = item.widget() if item is not None else None
             if widget:
                 widget.setParent(None)
                 widget.deleteLater()
@@ -915,7 +916,8 @@ class ModelDiscoveryDialog(QDialog):
         self._compared_models.clear()
         self.compare_pane.hide()
         for i in range(self.cards_grid.count()):
-            w = self.cards_grid.itemAt(i).widget()
+            item = self.cards_grid.itemAt(i)
+            w = item.widget() if item is not None else None
             if isinstance(w, ModelCardWidget):
                 w.cb_compare.setChecked(False)
 
@@ -927,7 +929,7 @@ class ModelDiscoveryDialog(QDialog):
 
         while self.compare_table_row.count():
             item = self.compare_table_row.takeAt(0)
-            widget = item.widget()
+            widget = item.widget() if item is not None else None
             if widget:
                 widget.setParent(None)
                 widget.deleteLater()
@@ -955,7 +957,7 @@ class ModelDiscoveryDialog(QDialog):
             col_layout.addWidget(lbl_name)
 
             # Métriques comparatives
-            ctx = getattr(model, "context_limit", None) or getattr(model, "context_window", 128000)
+            ctx = int(getattr(model, "context_limit", None) or getattr(model, "context_window", 128000) or 128000)
             ctx_str = f"{ctx // 1000}k" if ctx < 1000000 else f"{ctx / 1000000:.1f}M"
 
             vis_text = "Oui" if getattr(model, "supports_vision", False) else "Non"

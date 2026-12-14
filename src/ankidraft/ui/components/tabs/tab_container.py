@@ -22,7 +22,7 @@ class TabContainer(QWidget):
 
     tab_reordered = Signal(int, int)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setAcceptDrops(True)
         self.layout_h = QHBoxLayout(self)
@@ -31,13 +31,13 @@ class TabContainer(QWidget):
         self.layout_h.addStretch()
         self._drop_index = -1
 
-    def dragEnterEvent(self, event: QDragEnterEvent):
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         if event.mimeData().hasFormat("application/x-ankidraft-tab"):
             event.acceptProposedAction()
         else:
             event.ignore()
 
-    def dragMoveEvent(self, event: QDragMoveEvent):
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:
         if event.mimeData().hasFormat("application/x-ankidraft-tab"):
             pos = event.position().toPoint()
             self._drop_index = 0
@@ -52,11 +52,11 @@ class TabContainer(QWidget):
         else:
             event.ignore()
 
-    def dragLeaveEvent(self, event):
+    def dragLeaveEvent(self, event: Any) -> None:
         self._drop_index = -1
         self.update()
 
-    def dropEvent(self, event: QDropEvent):
+    def dropEvent(self, event: QDropEvent) -> None:
         if event.mimeData().hasFormat("application/x-ankidraft-tab"):
             from ankidraft.ui.components.tabs.tab_button import get_dragged_tab_info, set_dragged_tab_info
 
@@ -91,7 +91,7 @@ class TabContainer(QWidget):
             self.update()
             event.acceptProposedAction()
 
-    def paintEvent(self, event):
+    def paintEvent(self, event: Any) -> None:
         super().paintEvent(event)
         if self._drop_index >= 0:
             painter = QPainter(self)

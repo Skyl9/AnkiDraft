@@ -217,8 +217,9 @@ class DocumentSelectWindow(QWidget):
             title_to_display = doc.title
             if not title_to_display:
                 try:
-                    if getattr(doc, "original_media", None):
-                        title_to_display = doc.original_media.original_name
+                    original_media = getattr(doc, "original_media", None)
+                    if original_media is not None:
+                        title_to_display = original_media.original_name
                 except Exception as err:
                     logger.debug("Récupération du nom de média original ignorée : %s", err)
             title_to_display = title_to_display or "Document sans titre"
@@ -299,7 +300,9 @@ class DocumentSelectWindow(QWidget):
     def _set_item_visibility_recursive(self, item: QTreeWidgetItem, visible: bool) -> None:
         item.setHidden(not visible)
         for i in range(item.childCount()):
-            self._set_item_visibility_recursive(item.child(i), visible)
+            child = item.child(i)
+            if child is not None:
+                self._set_item_visibility_recursive(child, visible)
 
     def _get_selected_doc_info(self) -> tuple[int, str] | None:
         selected = self.tree.selectedItems()

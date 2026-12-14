@@ -211,7 +211,7 @@ class TagButton(QPushButton):
         if hasattr(self, "del_lbl"):
             self.del_lbl.setStyleSheet(f"color: {profile.text_muted}; font-size: 14px;")
 
-    def mouseReleaseEvent(self, event) -> None:
+    def mouseReleaseEvent(self, event: Any) -> None:
         from PySide6.QtGui import QMouseEvent
 
         if isinstance(event, QMouseEvent) and event.button() == Qt.MouseButton.LeftButton:

@@ -281,7 +281,7 @@ class WozniakKpiCard(QFrame):
             }}
         """)
 
-    def mousePressEvent(self, event) -> None:
+    def mousePressEvent(self, event: Any) -> None:
         if not self._is_pending:
             self.clicked.emit(self.cat_id)
         super().mousePressEvent(event)

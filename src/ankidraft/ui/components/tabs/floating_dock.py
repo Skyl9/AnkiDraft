@@ -1,3 +1,5 @@
+from typing import Any, cast
+
 from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation, Qt, QTimer
 from PySide6.QtGui import QAction, QCloseEvent
 from PySide6.QtWidgets import (
@@ -15,7 +17,7 @@ from ankidraft.ui.theme import DesignTokens
 class FloatingDockWindow(QWidget):
     """Fenêtre flottante pour les onglets détachés."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(None, Qt.WindowType.Window)
         self.setWindowTitle(self.tr("AnkiDraft - Detached Tab"))
         self.resize(800, 600)
@@ -64,7 +66,7 @@ class FloatingDockWindow(QWidget):
         self.tabs_bar.tab_changed.connect(self.content_stack.setCurrentIndex)
         self.tabs_bar.tab_reordered.connect(self._on_tab_reordered)
 
-    def _on_tab_reordered(self, from_idx: int, to_idx: int):
+    def _on_tab_reordered(self, from_idx: int, to_idx: int) -> None:
         widget = self.content_stack.widget(from_idx)
         if widget is None:
             return
@@ -91,7 +93,7 @@ class FloatingDockWindow(QWidget):
 
         return widget, title, closable
 
-    def insert_tab_widget(self, index: int, title: str, widget: QWidget, icon_name: str = "", closable: bool = True, icon_color: str = ""):
+    def insert_tab_widget(self, index: int, title: str, widget: QWidget, icon_name: str = "", closable: bool = True, icon_color: str = "") -> None:
         self.tabs_bar.insert_tab(index, title, icon_name, closable, icon_color)
         self.content_stack.insertWidget(index, widget)
         widget.show()
@@ -106,7 +108,7 @@ class FloatingDockWindow(QWidget):
         new_height = max(600, target_size.height() + header_height)
         self.resize(new_width, new_height)
 
-    def showEvent(self, event):
+    def showEvent(self, event: Any) -> None:
         super().showEvent(event)
         if not getattr(self, "_animated", False):
             self._animated = True
@@ -120,7 +122,7 @@ class FloatingDockWindow(QWidget):
 
             QTimer.singleShot(150, _restore_opacity)
 
-    def set_active_tab(self, index: int):
+    def set_active_tab(self, index: int) -> None:
         self.tabs_bar.set_active_tab(index)
 
     def closeEvent(self, event: QCloseEvent) -> None:
@@ -170,14 +172,14 @@ class FloatingDockWindow(QWidget):
         self.deleteLater()
         event.accept()
 
-    def _show_tabs_menu(self):
+    def _show_tabs_menu(self) -> None:
         if self.content_stack.count() > 0:
             w = self.content_stack.widget(0)
-            orig_panel = getattr(w, "original_panel", None)
+            orig_panel = getattr(cast(Any, w), "original_panel", None)
             if orig_panel:
                 self._show_tabs_menu_at_button(self.menu_btn, orig_panel)
 
-    def _show_tabs_menu_at_button(self, button, orig_panel):
+    def _show_tabs_menu_at_button(self, button: QWidget, orig_panel: Any) -> None:
         from ankidraft.ui.theme import StyledMenu
 
         menu = StyledMenu(self)
@@ -221,7 +223,7 @@ class FloatingDockWindow(QWidget):
 
         menu.exec(button.mapToGlobal(QPoint(0, button.height())))
 
-    def open_tab(self, title: str, orig_panel):
+    def open_tab(self, title: str, orig_panel: Any) -> None:
         from ankidraft.ui.components.panels import find_tab_owner
 
         owner, idx = find_tab_owner(title)

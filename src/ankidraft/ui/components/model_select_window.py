@@ -10,7 +10,7 @@ import logging
 from typing import Any, cast
 
 from peewee import fn
-from PySide6.QtCore import QEvent, QPoint, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt, Signal
 from PySide6.QtGui import QAction, QActionGroup, QColor, QKeyEvent, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -302,7 +302,8 @@ class ModelSelectWindow(QWidget):
         from ankidraft.services.cards.card_model_io import CardModelIO
 
         try:
-            CardModelIO.duplicate(model)
+            model_data = CardModelIO.export_to_dict(model, description=model.description or "")
+            CardModelIO.save_model_to_db(model_data, overwrite_existing=False, new_name=model.name)
             self._load_models()
         except Exception as e:
             logger.warning("Duplication depuis ModelSelectWindow échouée: %s", e)
@@ -328,9 +329,13 @@ class ModelSelectWindow(QWidget):
         if res != QMessageBox.StandardButton.Yes:
             return
         try:
-            from ankidraft.services.cards.card_model_io import CardModelIO
+            from ankidraft.services.cards.bulk_hygiene_service import BulkHygieneService
 
-            CardModelIO.delete_model(model)
+            result = BulkHygieneService.delete_unused_note_type(model.name, confirm=True)
+            if result.get("status") != "deleted":
+                message = str(result.get("message", self.tr("La suppression du type de note a échoué.")))
+                QMessageBox.warning(self, self.tr("Suppression impossible"), message)
+                return
             if self.current_model_id == model.id:
                 self.current_model_id = None
             self._load_models()
@@ -349,7 +354,7 @@ class ModelSelectWindow(QWidget):
         # Compter les notes associées à chaque modèle
         note_counts: dict[int, int] = {}
         try:
-            note_counts = dict(NoteModel.select(NoteModel.note_type, fn.COUNT(NoteModel.id)).group_by(NoteModel.note_type).tuples())
+            note_counts = dict(cast(Any, NoteModel.select(NoteModel.note_type, fn.COUNT(NoteModel.id)).group_by(NoteModel.note_type).tuples()))
         except Exception as ex:
             logger.warning("Impossible de charger le décompte des notes par modèle: %s", ex)
 
@@ -475,7 +480,7 @@ class ModelSelectWindow(QWidget):
             return self._model_cache.get(mid)
         return None
 
-    def eventFilter(self, obj: object, event: QEvent) -> bool:
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:
         """Navigation clavier et raccourcis dans le sélecteur de modèle."""
         if event.type() == QEvent.Type.KeyPress:
             key_event = cast(QKeyEvent, event)
@@ -490,7 +495,9 @@ class ModelSelectWindow(QWidget):
                     cur = self.tree.currentItem()
                     if cur is None:
                         if self.tree.topLevelItemCount() > 0:
-                            self.tree.setCurrentItem(self.tree.topLevelItem(0))
+                            first_item = self.tree.topLevelItem(0)
+                            if first_item is not None:
+                                self.tree.setCurrentItem(first_item)
                     else:
                         below = self.tree.itemBelow(cur)
                         if below is not None:

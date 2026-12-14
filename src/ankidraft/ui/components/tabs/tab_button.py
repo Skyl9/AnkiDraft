@@ -173,12 +173,12 @@ class TabButton(QPushButton):
             c = custom_color if custom_color else (DesignTokens.ACCENT_PRIMARY if checked else DesignTokens.TEXT_SECONDARY)
             self.setIcon(load_phosphor_icon(icon_name, color=c))
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event: Any) -> None:
         super().resizeEvent(event)
         if hasattr(self, "close_btn"):
             self.close_btn.move(self.width() - 22, (self.height() - 16) // 2)
 
-    def contextMenuEvent(self, event):
+    def contextMenuEvent(self, event: Any) -> None:
         from ankidraft.ui.theme import StyledMenu
 
         menu = StyledMenu(self)
@@ -229,12 +229,12 @@ class TabButton(QPushButton):
         elif not is_detached and action == action_detach:
             self.detach_requested.emit()
 
-    def mousePressEvent(self, event: QMouseEvent):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self._drag_start_pos = event.position().toPoint()
         super().mousePressEvent(event)
 
-    def mouseMoveEvent(self, event: QMouseEvent):
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if not (event.buttons() & Qt.MouseButton.LeftButton):
             return super().mouseMoveEvent(event)
 

@@ -324,6 +324,8 @@ class NativeCodeEditor(QPlainTextEdit):
         self.completer.activated.connect(self._insert_completion)
 
         popup = self.completer.popup()
+        if popup is None:
+            return
         popup.setStyleSheet(f"""
             QListView {{
                 background-color: {DesignTokens.BG_PANEL};
@@ -477,7 +479,10 @@ class NativeCodeEditor(QPlainTextEdit):
 
     def _current_completion(self) -> str:
         """Renvoie l'élément réellement sélectionné dans le popup, ou ``""`` si aucun."""
-        index = self.completer.popup().currentIndex()
+        popup = self.completer.popup()
+        if popup is None:
+            return ""
+        index = popup.currentIndex()
         if not index.isValid():
             return ""
         data = index.data()
@@ -520,7 +525,9 @@ class NativeCodeEditor(QPlainTextEdit):
         """
         kind, prefix = self._get_completion_prefix(explicit=explicit)
         if not explicit and not kind:
-            self.completer.popup().hide()
+            popup = self.completer.popup()
+            if popup is not None:
+                popup.hide()
             return
 
         if kind == "html_class":
@@ -538,10 +545,14 @@ class NativeCodeEditor(QPlainTextEdit):
             self.completer.setCompletionPrefix(prefix)
 
         if self.completer.completionCount() == 0:
-            self.completer.popup().hide()
+            popup = self.completer.popup()
+            if popup is not None:
+                popup.hide()
             return
 
         popup = self.completer.popup()
+        if popup is None:
+            return
         cr = self.cursorRect()
         cr.setWidth(popup.sizeHintForColumn(0) + popup.verticalScrollBar().sizeHint().width() + 20)
         self.completer.complete(cr)
@@ -599,7 +610,7 @@ class NativeCodeEditor(QPlainTextEdit):
             return
 
         popup = self.completer.popup()
-        if popup.isVisible():
+        if popup is not None and popup.isVisible():
             if event.key() in (Qt.Key.Key_Enter, Qt.Key.Key_Return, Qt.Key.Key_Tab):
                 completion = self._current_completion()
                 popup.hide()

@@ -5,7 +5,7 @@ Reproduit la maquette `folder_select_modal.html`.
 
 from typing import cast
 
-from PySide6.QtCore import QEvent, QPoint, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt, Signal
 from PySide6.QtGui import QCloseEvent, QColor, QKeyEvent, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -484,7 +484,9 @@ class DeckSelectWindow(QWidget):
     def _set_item_visibility_recursive(self, item: QTreeWidgetItem, visible: bool) -> None:
         item.setHidden(not visible)
         for i in range(item.childCount()):
-            self._set_item_visibility_recursive(item.child(i), visible)
+            child = item.child(i)
+            if child is not None:
+                self._set_item_visibility_recursive(child, visible)
 
     def _on_selection_changed(self) -> None:
         selected = self.tree.selectedItems()
@@ -627,7 +629,7 @@ class DeckSelectWindow(QWidget):
             self.btn_confirm.setEnabled(False)
         self._load_decks()
 
-    def eventFilter(self, obj: object, event: QEvent) -> bool:
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:
         """Navigation clavier et raccourcis dans le sélecteur de paquet."""
         if event.type() == QEvent.Type.KeyPress:
             key_event = cast(QKeyEvent, event)
@@ -650,7 +652,9 @@ class DeckSelectWindow(QWidget):
                     cur = self.tree.currentItem()
                     if cur is None:
                         if self.tree.topLevelItemCount() > 0:
-                            self.tree.setCurrentItem(self.tree.topLevelItem(0))
+                            first_item = self.tree.topLevelItem(0)
+                            if first_item is not None:
+                                self.tree.setCurrentItem(first_item)
                     else:
                         below = self.tree.itemBelow(cur)
                         if below is not None:

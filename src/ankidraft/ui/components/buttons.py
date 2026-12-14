@@ -200,7 +200,9 @@ class ActionButton(SecondaryButton):
         super().refresh_theme(profile)
         if hasattr(self, "icon_name") and self.icon_name:
             color = profile.text_primary if profile else DesignTokens.TEXT_PRIMARY
-            self.setIcon(load_phosphor_icon(self.icon_name, color=color))
+            icon_name = self.icon_name
+            if icon_name is not None:
+                self.setIcon(load_phosphor_icon(icon_name, color=color))
 
 
 class DangerButton(QPushButton):
@@ -311,7 +313,8 @@ class IconButton(QPushButton):
     def refresh_theme(self, profile: Any = None) -> None:
         if self.icon_name:
             color = profile.text_primary if profile else DesignTokens.TEXT_PRIMARY
-            self.setIcon(load_phosphor_icon(self.icon_name, color=color))
+            icon_name = self.icon_name
+            self.setIcon(load_phosphor_icon(icon_name, color=color))
 
 
 class ContextHelpButton(IconButton):
@@ -388,7 +391,7 @@ class PremiumActionCard(QFrame):
         if hasattr(self, "desc_label"):
             self.desc_label.setStyleSheet(f"color: {profile.text_secondary};")
 
-    def mouseReleaseEvent(self, event) -> None:
+    def mouseReleaseEvent(self, event: Any) -> None:
         from PySide6.QtGui import QMouseEvent
 
         if isinstance(event, QMouseEvent) and event.button() == Qt.MouseButton.LeftButton:
@@ -443,7 +446,9 @@ class FilterChipButton(QPushButton):
                 color = getattr(active_profile, "accent_primary", DesignTokens.ACCENT_PRIMARY) if self.isChecked() else getattr(active_profile, "text_secondary", DesignTokens.TEXT_SECONDARY)
         else:
             color = DesignTokens.ACCENT_PRIMARY if self.isChecked() else DesignTokens.TEXT_SECONDARY
-        self.setIcon(load_phosphor_icon(self.icon_name, color=color))
+        icon_name = self.icon_name
+        if icon_name is not None:
+            self.setIcon(load_phosphor_icon(icon_name, color=color))
 
     def _on_toggled(self, _checked: bool) -> None:
         self._update_icon()

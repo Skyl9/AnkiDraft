@@ -25,7 +25,7 @@ class ScrollableTabBarWidget(QWidget):
     tab_reordered = Signal(int, int)
     tab_close_requested = Signal(int)
 
-    def __init__(self, variant: str = "ide", parent=None):
+    def __init__(self, variant: str = "ide", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.variant = variant
         self.setFixedHeight(36)
@@ -122,7 +122,7 @@ class ScrollableTabBarWidget(QWidget):
                 return i
         return -1
 
-    def remove_tab(self, index: int):
+    def remove_tab(self, index: int) -> None:
         if 0 <= index < len(self.tabs):
             btn = self.tabs.pop(index)
             self.btn_group.removeButton(btn)
@@ -151,17 +151,17 @@ class ScrollableTabBarWidget(QWidget):
         if hasattr(self, "btn_right"):
             self.btn_right.setStyleSheet(f"color: {DesignTokens.TEXT_SECONDARY}; border: none;")
 
-    def _on_tab_clicked(self, idx: int):
+    def _on_tab_clicked(self, idx: int) -> None:
         self.tab_changed.emit(idx)
 
-    def _on_close_requested(self, btn: TabButton):
+    def _on_close_requested(self, btn: TabButton) -> None:
         try:
             idx = self.tabs.index(btn)
             self.tab_close_requested.emit(idx)
         except ValueError:
             pass
 
-    def _on_detach_requested(self, btn: TabButton):
+    def _on_detach_requested(self, btn: TabButton) -> None:
         try:
             idx = self.tabs.index(btn)
         except ValueError:
@@ -192,7 +192,7 @@ class ScrollableTabBarWidget(QWidget):
             _floating_windows.append(fw)
             fw.show()
 
-    def _on_tab_reordered(self, from_idx: int, to_idx: int):
+    def _on_tab_reordered(self, from_idx: int, to_idx: int) -> None:
         tab = self.tabs.pop(from_idx)
         self.tabs.insert(to_idx, tab)
 
@@ -204,19 +204,19 @@ class ScrollableTabBarWidget(QWidget):
 
         self.tab_reordered.emit(from_idx, to_idx)
 
-    def _scroll_left(self):
+    def _scroll_left(self) -> None:
         bar = self.scroll_area.horizontalScrollBar()
         bar.setValue(bar.value() - 100)
 
-    def _scroll_right(self):
+    def _scroll_right(self) -> None:
         bar = self.scroll_area.horizontalScrollBar()
         bar.setValue(bar.value() + 100)
 
-    def _update_scroll_buttons(self):
+    def _update_scroll_buttons(self) -> None:
         bar = self.scroll_area.horizontalScrollBar()
         self.btn_left.setVisible(bar.value() > bar.minimum())
         self.btn_right.setVisible(bar.value() < bar.maximum())
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event: Any) -> None:
         super().resizeEvent(event)
         self._update_scroll_buttons()

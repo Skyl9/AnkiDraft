@@ -238,14 +238,14 @@ class DuplicateMatrixTable(QFrame):
         self.check_all.setChecked(True)
         self.check_all.stateChanged.connect(self._toggle_all_rows)
 
-    def _toggle_all_rows(self, state: int):
+    def _toggle_all_rows(self, state: int) -> None:
         new_state = Qt.CheckState.Checked if state == Qt.CheckState.Checked.value else Qt.CheckState.Unchecked
         for row in range(self.table.rowCount()):
             item = self.table.item(row, 0)
             if item:
                 item.setCheckState(new_state)
 
-    def add_row(self, note_a, content_a, note_b, content_b, similarity, row_data):
+    def add_row(self, note_a: Any, content_a: Any, note_b: Any, content_b: Any, similarity: float, row_data: Any) -> None:
         row = self.table.rowCount()
         self.table.insertRow(row)
 
@@ -270,7 +270,7 @@ class DuplicateMatrixTable(QFrame):
         item_b.setForeground(QColor(DesignTokens.TEXT_SECONDARY))
         self.table.setItem(row, 3, item_b)
 
-        def _get_srs_str_color(note):
+        def _get_srs_str_color(note: Any) -> tuple[str, str]:
             has_srs = hasattr(note, "srs_ivl") or (hasattr(note, "cards") and len(note.cards) > 0 and hasattr(note.cards[0], "srs_ivl"))
             if has_srs:
                 reps = getattr(note, "srs_reps", 0)
@@ -541,7 +541,7 @@ class DuplicateMergeInspector(QFrame):
         layout_col.addWidget(btn_action)
         return col, lbl_title, source_layout, stack, btn_action, {"state": lbl_srs_state, "ivl": lbl_srs_ivl, "ease": lbl_srs_ease}
 
-    def _create_view_toggles(self, source: str, active_color: str):
+    def _create_view_toggles(self, source: str, active_color: str) -> tuple[SecondaryButton, SecondaryButton]:
         btn_source = SecondaryButton("Source")
         btn_source.setFixedHeight(20)
         btn_source.setFont(QFont(DesignTokens.FONT_MAIN, 8, QFont.Weight.Bold))
@@ -550,7 +550,7 @@ class DuplicateMergeInspector(QFrame):
         btn_katex.setFixedHeight(20)
         btn_katex.setFont(QFont(DesignTokens.FONT_MAIN, 8, QFont.Weight.Bold))
 
-        def _update_styles():
+        def _update_styles() -> None:
             mode = self.view_modes.get(source, "source")
             rgba_bg = DesignTokens._with_alpha(active_color, 0.25)
 
@@ -563,12 +563,12 @@ class DuplicateMergeInspector(QFrame):
 
         _update_styles()
 
-        def _on_source():
+        def _on_source() -> None:
             self.view_modes[source] = "source"
             _update_styles()
             self._refresh_col(source)
 
-        def _on_katex():
+        def _on_katex() -> None:
             self.view_modes[source] = "katex"
             _update_styles()
             self._refresh_col(source)
@@ -778,7 +778,7 @@ class DuplicateMergeInspector(QFrame):
             self._populate_source_fields(layout, content, color, btn_text, source)
             stack.setCurrentIndex(0)
 
-    def _clear_layout(self, layout) -> None:
+    def _clear_layout(self, layout: Any) -> None:
         if layout is not None:
             while layout.count():
                 item = layout.takeAt(0)

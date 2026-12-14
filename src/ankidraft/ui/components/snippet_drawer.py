@@ -6,6 +6,8 @@ sans modale (navigation Master-Detail & In-Place Form intégrée avec relief tac
 
 from __future__ import annotations
 
+from typing import Any
+
 from PySide6.QtCore import Qt, Signal, Slot
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (
@@ -96,19 +98,19 @@ class SnippetCardWidget(QFrame):
             desc_lbl.setWordWrap(True)
             layout.addWidget(desc_lbl)
 
-    def mousePressEvent(self, event) -> None:
+    def mousePressEvent(self, event: Any) -> None:
         """Le clic sur la carte bascule vers la vue d'édition/détail du snippet."""
         if event.button() == Qt.MouseButton.LeftButton:
             self.edit_requested.emit(self.snippet)
         super().mousePressEvent(event)
 
-    def enterEvent(self, event) -> None:
+    def enterEvent(self, event: Any) -> None:
         """Révèle les boutons d'action rapide au survol de la carte (mode discret dans une sidebar étroite)."""
         self.btn_insert.show()
         self.btn_edit.show()
         super().enterEvent(event)
 
-    def leaveEvent(self, event) -> None:
+    def leaveEvent(self, event: Any) -> None:
         """Re-masque les boutons d'action rapide à la sortie du survol."""
         self.btn_insert.hide()
         self.btn_edit.hide()
