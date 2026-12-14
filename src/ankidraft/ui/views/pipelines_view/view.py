@@ -815,7 +815,7 @@ class PipelinesView(QWidget):
             btn_use = SecondaryButton("Instancier ce Modèle")
             btn_use.setIcon(load_phosphor_icon("ph.plus", color=DesignTokens.TEXT_PRIMARY))
 
-            def _instantiate(t=tpl):
+            def _instantiate(t: dict[str, Any] = tpl) -> None:
                 self._apply_preset_template(t)
                 dlg.accept()
 

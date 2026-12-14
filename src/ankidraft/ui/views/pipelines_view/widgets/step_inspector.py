@@ -461,8 +461,9 @@ class StepInspectorPanel(QFrame):
         """Construit le contenu de l'onglet Transitions DAG avec des conteneurs raffinés et teintes sémantiques."""
         while self.layout_dag.count():
             item = self.layout_dag.takeAt(0)
-            if item and item.widget():
-                item.widget().deleteLater()
+            widget = item.widget() if item is not None else None
+            if widget is not None:
+                widget.deleteLater()
 
         # Carte 1 : Transition de Succès
         self.card_succ = QFrame()
@@ -1173,10 +1174,13 @@ class StepInspectorPanel(QFrame):
         redaterait à l'instant de la synchro, ce qui est précisément ce que la date doit
         éviter de dire.
         """
-        self.edit_prompt.blockSignals(True)
-        self.edit_prompt.setPlainText(text)
-        self.edit_prompt.setPlaceholderText(prompt_override_field_hint(persona))
-        self.edit_prompt.blockSignals(False)
+        edit_prompt = self.edit_prompt
+        if edit_prompt is None:
+            return
+        edit_prompt.blockSignals(True)
+        edit_prompt.setPlainText(text)
+        edit_prompt.setPlaceholderText(prompt_override_field_hint(persona))
+        edit_prompt.blockSignals(False)
         self._validate_current_prompt()
 
     def _validate_current_prompt(self) -> None:
@@ -1209,7 +1213,10 @@ class StepInspectorPanel(QFrame):
         if not self.step_data:
             return
         cfg = self._step_config()
-        apply_persona_override(cfg, self.edit_prompt.toPlainText(), self._step_persona())
+        edit_prompt = self.edit_prompt
+        if edit_prompt is None:
+            return
+        apply_persona_override(cfg, edit_prompt.toPlainText(), self._step_persona())
         self._refresh_prompt_override_indicator()
         self._validate_current_prompt()
         self.step_updated.emit()
@@ -1273,8 +1280,9 @@ class StepInspectorPanel(QFrame):
         """
         if hasattr(self, "params_scroll"):
             self.params_scroll.setStyleSheet(scroll_style)
-            if self.params_scroll.widget():
-                self.params_scroll.widget().setStyleSheet(f"background-color: {bg_panel};")
+            scroll_widget = self.params_scroll.widget()
+            if scroll_widget is not None:
+                scroll_widget.setStyleSheet(f"background-color: {bg_panel};")
         if hasattr(self, "dag_scroll"):
             self.dag_scroll.setStyleSheet(scroll_style)
         if hasattr(self, "dag_content_widget"):

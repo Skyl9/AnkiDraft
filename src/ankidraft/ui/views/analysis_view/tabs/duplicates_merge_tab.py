@@ -1,11 +1,13 @@
 import json
 import logging
+from typing import Any
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QHideEvent
 from PySide6.QtWidgets import QSplitter, QVBoxLayout, QWidget
 from shiboken6 import isValid
 
-from ankidraft.database.models import IgnoredDuplicateModel, NoteVersionModel, db
+from ankidraft.database.models import IgnoredDuplicateModel, NoteModel, NoteVersionModel, db
 from ankidraft.services.workers.duplicate_worker import DuplicateWorker
 from ankidraft.ui.components.deck_select_window import DeckSelectWindow
 from ankidraft.ui.components.duplicate_widgets import DuplicateMatrixTable, DuplicateMergeInspector
@@ -227,7 +229,7 @@ class AIDuplicatesMergeTab(QWidget):
         else:
             self.merge_inspector.show()
 
-    def on_merge_requested(self, note_keep, note_del, merged_content) -> None:
+    def on_merge_requested(self, note_keep: NoteModel, note_del: NoteModel, merged_content: dict[str, Any]) -> None:
         try:
             with db.atomic():
                 active_ver = NoteVersionModel.get_or_none(note=note_keep, is_active=True)
@@ -248,7 +250,7 @@ class AIDuplicatesMergeTab(QWidget):
         except Exception as e:
             logger.error("Erreur lors de la fusion : %s", e, exc_info=True)
 
-    def on_ignore_requested(self, note_a, note_b) -> None:
+    def on_ignore_requested(self, note_a: NoteModel, note_b: NoteModel) -> None:
         try:
             id_1, id_2 = min(note_a.id, note_b.id), max(note_a.id, note_b.id)
             IgnoredDuplicateModel.get_or_create(note_a_id=id_1, note_b_id=id_2)
@@ -268,7 +270,7 @@ class AIDuplicatesMergeTab(QWidget):
             self._update_badge(remaining)
             self.matrix_table.empty_state.setVisible(remaining == 0)
 
-    def hideEvent(self, event: object) -> None:
+    def hideEvent(self, event: QHideEvent) -> None:
         """Attend la fin du scan puis décharge les ressources WebEngine lorsque l'onglet est masqué."""
         _join_worker(self._worker_holder)
         if hasattr(self, "merge_inspector"):

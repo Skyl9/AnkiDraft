@@ -139,54 +139,6 @@ ignore_missing_imports = true
 module = "ankidraft.database.migrations.*"
 disallow_untyped_defs = false
 
-[[tool.mypy.overrides]]
-module = [
-    "ankidraft.ui.views.analysis_view.tabs.duplicates_merge_tab",
-    "ankidraft.ui.views.analysis_view.tabs.sources_tab",
-    "ankidraft.ui.views.analysis_view.tabs.tokens_srs_tab",
-    "ankidraft.ui.views.consultant_view.widgets.mcp_workspace_guide_widget",
-    "ankidraft.ui.views.creation_view.view",
-    "ankidraft.ui.views.dashboard_view",
-    "ankidraft.ui.views.pipelines_view.view",
-]
-disallow_untyped_defs = false
-
-[[tool.mypy.overrides]]
-module = [
-    "ankidraft.ui.views.ab_tests_view.view",
-    "ankidraft.ui.views.agents_view.view",
-    "ankidraft.ui.views.analysis_view.tabs.duplicates_merge_tab",
-    "ankidraft.ui.views.analysis_view.tabs.sources_tab",
-    "ankidraft.ui.views.analysis_view.tabs.wozniak_tab",
-    "ankidraft.ui.views.batch_view.dialogs.batch_slice_composer_dialog",
-    "ankidraft.ui.views.batch_view.view",
-    "ankidraft.ui.views.batch_view.widgets.batch_staging_panel",
-    "ankidraft.ui.views.card_models_view.view",
-    "ankidraft.ui.views.consultant_view.widgets.garde_fou_views",
-    "ankidraft.ui.views.consultant_view.widgets.mcp_garde_fou_widget",
-    "ankidraft.ui.views.consultant_view.widgets.mcp_workspace_guide_widget",
-    "ankidraft.ui.views.creation_view.view",
-    "ankidraft.ui.views.creation_view.widgets.document_editor",
-    "ankidraft.ui.views.dashboard_view",
-    "ankidraft.ui.views.edition_view.view",
-    "ankidraft.ui.views.pipelines_view.widgets.step_inspector",
-]
-disable_error_code = [
-    # Codes réellement requis par le dynamisme PySide6/Peewee de l'UI (vérifiés : attrs Qt, slots, chaining composé).
-    # Codes retirés car gérables en pleine conformité : return-value (0 occurrence), call-overload, misc (corrigés en source).
-    "attr-defined",
-    "assignment",
-    "method-assign",
-    "arg-type",
-    "union-attr",
-    "operator",
-    "call-arg",
-    "index",
-]
-
-
-
-
 [tool.bandit]
 # On exclut le dossier des tests pour Bandit, car on y utilise souvent des assertions ou des fausses données
 exclude_dirs = ["tests"]

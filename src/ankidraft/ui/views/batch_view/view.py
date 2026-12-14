@@ -2012,7 +2012,7 @@ class BatchView(QWidget):
                     doc_id=doc.id,
                     card_text=card_text,
                     llm_section=str(heading_path) if heading_path else None,
-                    source_chunk_id=int(chunk_id) if isinstance(chunk_id, int) else (int(chunk_id) if str(chunk_id).isdigit() else None),
+                    source_chunk_id=chunk_id if isinstance(chunk_id, int) else (int(chunk_id) if chunk_id is not None and str(chunk_id).isdigit() else None),
                     page_number=int(page_number) if page_number is not None and str(page_number).isdigit() else None,
                     source_blocks=source_blocks if isinstance(source_blocks, list) else None,
                 )

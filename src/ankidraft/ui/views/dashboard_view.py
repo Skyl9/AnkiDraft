@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import Qt, QThread, Signal
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QDragEnterEvent, QDropEvent, QFont, QMouseEvent
 from PySide6.QtWidgets import (
     QFileDialog,
     QFrame,
@@ -40,7 +40,7 @@ class DashboardWorker(QThread):
 
     data_loaded = Signal(dict)
 
-    def run(self):
+    def run(self) -> None:
         try:
             data = MetricsService.get_full_dashboard_data()
             self.data_loaded.emit(data)
@@ -262,7 +262,7 @@ class OnboardingChecklistWidget(QFrame):
 class DashboardHeroBanner(QFrame):
     """Bandeau d'accueil centré, épuré et agrandi (96px)."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setFixedHeight(96)
         self._apply_style()
@@ -299,14 +299,6 @@ class DashboardHeroBanner(QFrame):
 
     def refresh_theme(self, profile: Any) -> None:
         self._apply_style()
-        self.icon_wrapper.setStyleSheet(f"""
-            QFrame {{
-                background-color: {profile.bg_active};
-                border-radius: 4px;
-                border: 1px solid {profile.border_color};
-            }}
-        """)
-        self.icon_label.setPixmap(load_phosphor_icon("ph.stack", color=profile.accent_primary).pixmap(24, 24))
         self.title.setText(tr('Bienvenue dans <span style="color: %1;">AnkiDraft</span>', profile.accent_primary))
         self.title.setStyleSheet(f"color: {profile.text_primary}; border: none; background: transparent;")
         self.subtitle.setStyleSheet(f"color: {profile.text_muted}; border: none; background: transparent;")
@@ -317,7 +309,7 @@ class DashboardActionButton(QFrame):
 
     clicked = Signal()
 
-    def __init__(self, title, subtitle, icon_name, color, bg_color, parent=None):
+    def __init__(self, title: str, subtitle: str, icon_name: str, color: str, bg_color: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFixedHeight(84)
@@ -388,7 +380,7 @@ class DashboardActionButton(QFrame):
         """Déclenche le clic de manière programmatique."""
         self.clicked.emit()
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit()
         super().mouseReleaseEvent(event)
@@ -412,7 +404,7 @@ class DiagnosticCardWidget(QFrame):
 
     action_clicked = Signal(str, object)
 
-    def __init__(self, data: dict[str, Any], parent=None):
+    def __init__(self, data: dict[str, Any], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.data = data
         self.severity = data.get("severity", "info")
@@ -465,7 +457,7 @@ class DiagnosticCardWidget(QFrame):
         # Bouton d'action proactif 1-clic
         action_label = data.get("action_label", "Voir")
         if self.severity == "warning":
-            self.action_btn = PrimaryButton(action_label)
+            self.action_btn: QPushButton = PrimaryButton(action_label)
         else:
             self.action_btn = SecondaryButton(action_label)
         self.action_btn.setFixedHeight(30)
@@ -511,7 +503,7 @@ class ProactiveDiagnosticsWidget(QFrame):
 
     action_clicked = Signal(str, object)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setStyleSheet("background: transparent; border: none;")
 
@@ -573,7 +565,7 @@ class ProactiveDiagnosticsWidget(QFrame):
         """Met à jour les cartes de diagnostics affichées."""
         while self.cards_layout.count() > 0:
             item = self.cards_layout.takeAt(0)
-            w = item.widget()
+            w = item.widget() if item is not None else None
             if w and isValid(w) and w is not getattr(self, "empty_card", None):
                 w.deleteLater()
 
@@ -602,7 +594,7 @@ class ActivityItem(QFrame):
 
     clicked = Signal(int)
 
-    def __init__(self, note_id: int | None, title: str, subtitle: str, icon_name: str, bg_color: str, parent=None):
+    def __init__(self, note_id: int | None, title: str, subtitle: str, icon_name: str, bg_color: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.note_id = note_id or 0
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -672,7 +664,7 @@ class ActivityItem(QFrame):
             }}
         """)
 
-    def mouseReleaseEvent(self, event):
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit(self.note_id)
         super().mouseReleaseEvent(event)
@@ -688,7 +680,7 @@ class DashboardDropZone(QFrame):
 
     file_selected = Signal(str)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setAcceptDrops(True)
         self.setMinimumHeight(175)
@@ -746,7 +738,7 @@ class DashboardDropZone(QFrame):
         if hasattr(self, "btn") and hasattr(self.btn, "refresh_theme"):
             self.btn.refresh_theme(profile)
 
-    def _browse_files(self):
+    def _browse_files(self) -> None:
         file_path, _ = QFileDialog.getOpenFileName(
             self,
             "Sélectionner un fichier",
@@ -756,13 +748,13 @@ class DashboardDropZone(QFrame):
         if file_path:
             self.file_selected.emit(file_path)
 
-    def dragEnterEvent(self, event):
+    def dragEnterEvent(self, event: QDragEnterEvent) -> None:
         if event.mimeData().hasUrls():
             event.accept()
         else:
             event.ignore()
 
-    def dropEvent(self, event):
+    def dropEvent(self, event: QDropEvent) -> None:
         urls = event.mimeData().urls()
         if urls and urls[0].isLocalFile():
             self.file_selected.emit(urls[0].toLocalFile())
@@ -771,7 +763,7 @@ class DashboardDropZone(QFrame):
 class StatItem(QFrame):
     """Tuile KPI anti-troncation avec word-wrap et typographie adaptative."""
 
-    def __init__(self, value, label, value_color=None, tooltip=None, parent=None):
+    def __init__(self, value: str, label: str, value_color: str | None = None, tooltip: str | None = None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.value_color = value_color
         if tooltip:
@@ -806,7 +798,7 @@ class StatItem(QFrame):
             }}
         """)
 
-    def set_value(self, value: Any, value_color: str | None = None):
+    def set_value(self, value: Any, value_color: str | None = None) -> None:
         self.val_label.setText(str(value))
         if value_color:
             self.value_color = value_color
@@ -867,10 +859,10 @@ class DashboardView(QWidget):
         if hasattr(self, "btn_forge") and self.btn_forge.isEnabled():
             self.btn_forge.click()
 
-    def _navigate(self, view_id: str, data: dict | None = None) -> None:
+    def _navigate(self, view_id: str, data: dict[str, Any] | None = None) -> None:
         self.request_navigation.emit(view_id, data)
 
-    def setup_ui(self):
+    def setup_ui(self) -> None:
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 0, 0, 0)
 
@@ -1152,7 +1144,7 @@ class DashboardView(QWidget):
                 dialog.should_delete_intro(),
             )
 
-    def refresh_data(self):
+    def refresh_data(self) -> None:
         """Lance l'actualisation asynchrone des données du tableau de bord."""
         logger.debug("Actualisation asynchrone des métriques du tableau de bord…")
         self._sync_intro_sandbox_ui()
@@ -1197,7 +1189,7 @@ class DashboardView(QWidget):
 
         self.activity_list_layout.insertWidget(0, empty_box)
 
-    def _on_data_loaded(self, data: dict):
+    def _on_data_loaded(self, data: dict[str, Any]) -> None:
         """Réception et affichage des métriques, alertes et grandes actions."""
         kpis = data.get("kpis", {})
 
@@ -1251,8 +1243,9 @@ class DashboardView(QWidget):
 
         while self.activity_list_layout.count() > 1:
             item = self.activity_list_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            widget = item.widget() if item is not None else None
+            if widget is not None:
+                widget.deleteLater()
 
         if not macro_items:
             self._set_activity_empty_state()
@@ -1338,5 +1331,7 @@ class DashboardView(QWidget):
         if hasattr(self, "activity_list_layout"):
             for i in range(self.activity_list_layout.count()):
                 item = self.activity_list_layout.itemAt(i)
-                if item and item.widget() and hasattr(item.widget(), "refresh_theme"):
-                    item.widget().refresh_theme(profile)
+                widget = item.widget() if item is not None else None
+                refresh_theme = getattr(widget, "refresh_theme", None)
+                if callable(refresh_theme):
+                    refresh_theme(profile)

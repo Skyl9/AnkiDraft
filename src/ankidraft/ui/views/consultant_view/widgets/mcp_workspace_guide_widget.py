@@ -433,7 +433,7 @@ class MCPWorkspaceGuideWidget(QWidget):
             self.edit_workspace_path.setText(selected)
             self._on_path_edited()
 
-    def _run_service_action(self, action) -> WorkspaceDriftReport | None:
+    def _run_service_action(self, action: Any) -> WorkspaceDriftReport | None:
         path = self._workspace_path()
         if not path:
             show_toast(self, self.tr("Renseignez un répertoire de workspace."), level="warning")
@@ -725,7 +725,9 @@ class MCPWorkspaceGuideWidget(QWidget):
                 detail = entry.relative_path or ", ".join(entry.candidates)
                 table.setItem(row, 3, QTableWidgetItem(detail))
                 candidate = entry.candidates[0] if len(entry.candidates) == 1 else ""
-                table.item(row, 0).setData(Qt.ItemDataRole.UserRole, entry.relative_path or candidate)
+                item = table.item(row, 0)
+                if item is not None:
+                    item.setData(Qt.ItemDataRole.UserRole, entry.relative_path or candidate)
 
         populate_table()
         table.resizeColumnsToContents()

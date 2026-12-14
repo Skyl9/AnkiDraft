@@ -679,7 +679,7 @@ class EditionView(QWidget):
         # Raccourcis drapeaux (Ctrl+0 à Ctrl+7)
         for f_idx in range(8):
             flag_sc_id = getattr(ShortcutId, f"EDITION_FLAG_{f_idx}")
-            vue_bindings[flag_sc_id] = (lambda flg=f_idx: lambda: self._apply_flag_to_selected_notes(flg))()
+            vue_bindings[flag_sc_id] = (lambda flg: lambda: self._apply_flag_to_selected_notes(flg))(f_idx)
 
         self._shortcut_manager.bind(self, vue_bindings, scope=ShortcutScope.VUE)
 
@@ -1184,8 +1184,6 @@ class EditionView(QWidget):
 
         # Éditeur Inline de Tags de la Note
         self.tags_editor = NoteTagsEditorWidget(note=note, parent=self.fields_container)
-        if getattr(self, "selected_deck_id", None) is not None:
-            self.tags_editor.set_deck_id(self.selected_deck_id)
         self.tags_editor.tags_changed.connect(self._on_note_tags_changed)
         self.tags_editor.provenance_tag_removed.connect(self._on_provenance_tag_removed)
         self.fields_layout.addWidget(self.tags_editor)
@@ -2319,7 +2317,7 @@ class EditionView(QWidget):
             if not conflicts:
                 show_toast(self, self.tr("Aucun doublon trouvé !"))
             else:
-                DuplicateResolverDialog(conflicts, self).exec()
+                DuplicateResolverDialog([conflict[:4] for conflict in conflicts], self).exec()
                 self.refresh_data()
         except Exception as e:
             log_and_notify_error(e, context="Scan des doublons", parent=self, title="Erreur")
@@ -2661,7 +2659,7 @@ class EditionView(QWidget):
                 )
                 self._update_table_headers()
             else:
-                query = NoteModel.select()
+                note_query = NoteModel.select()
                 if self._active_folder_id is not None:
                     active_deck = DeckModel.get_or_none(DeckModel.id == self._active_folder_id)
                     if active_deck:
@@ -2669,37 +2667,37 @@ class EditionView(QWidget):
                         descendant_decks = DeckModel.select(DeckModel.id).where((DeckModel.id == active_deck.id) | (DeckModel.name.startswith(descendants_prefix(deck_name))))
                         deck_ids = [d.id for d in descendant_decks]
                         matching_note_ids = [c.note_id for c in CardModel.select(CardModel.note).where(CardModel.deck.in_(deck_ids))]
-                        query = query.where(NoteModel.id.in_(matching_note_ids))
+                        note_query = note_query.where(NoteModel.id.in_(matching_note_ids))
                 for tag in self._active_tags:
-                    query = query.where(NoteModel.tags.contains(tag))
+                    note_query = note_query.where(NoteModel.tags.contains(tag))
                 if self._active_model_id is not None:
-                    query = query.where(NoteModel.note_type == self._active_model_id)
+                    note_query = note_query.where(NoteModel.note_type == self._active_model_id)
 
                 if self._active_flag is not None:
                     if self._active_flag > 0:
                         flagged_note_ids = [c.note_id for c in CardModel.select(CardModel.note).where(CardModel.flags == self._active_flag)]
-                        query = query.where(NoteModel.id.in_(flagged_note_ids))
+                        note_query = note_query.where(NoteModel.id.in_(flagged_note_ids))
                     else:
                         flagged_note_ids = [c.note_id for c in CardModel.select(CardModel.note).where(CardModel.flags > 0)]
-                        query = query.where(NoteModel.id.not_in(flagged_note_ids))
+                        note_query = note_query.where(NoteModel.id.not_in(flagged_note_ids))
 
                 if self._active_suspended is not None:
                     active_card_note_ids = CardModel.select(CardModel.note).where(CardModel.is_suspended == False)  # noqa: E712
                     notes_with_cards = CardModel.select(CardModel.note)
                     if self._active_suspended:
-                        query = query.where((NoteModel.id.in_(notes_with_cards)) & (NoteModel.id.not_in(active_card_note_ids)))
+                        note_query = note_query.where((NoteModel.id.in_(notes_with_cards)) & (NoteModel.id.not_in(active_card_note_ids)))
                     else:
-                        query = query.where(NoteModel.id.in_(active_card_note_ids))
+                        note_query = note_query.where(NoteModel.id.in_(active_card_note_ids))
 
                 sort_order = self.get_current_sort_order()
-                ordered_query = apply_query_sorting(query, sort_order, display_mode="notes")
+                ordered_query = apply_query_sorting(note_query, sort_order, display_mode="notes")
 
                 self.note_table_model.set_filter_query(
                     ordered_query,
                     active_model_fields=self._current_table_fields,
                     display_mode="notes",
                     sort_order=sort_order,
-                    unfiltered_query=query,
+                    unfiltered_query=note_query,
                 )
                 self._update_table_headers()
 
@@ -2740,7 +2738,12 @@ class EditionView(QWidget):
             candidates = value if isinstance(value, list | tuple | set) else [value]
             for candidate in candidates:
                 try:
-                    candidate_id = int(candidate)
+                    if isinstance(candidate, int):
+                        candidate_id = candidate
+                    elif isinstance(candidate, str) and candidate.isdigit():
+                        candidate_id = int(candidate)
+                    else:
+                        continue
                 except (TypeError, ValueError):
                     continue
                 if candidate_id > 0 and candidate_id not in created_ids:

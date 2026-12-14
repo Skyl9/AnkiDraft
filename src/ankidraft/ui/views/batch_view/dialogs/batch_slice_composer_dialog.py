@@ -864,7 +864,7 @@ class BatchSliceComposerDialog(QDialog):
         tasks = self._tasks
         while self.tasks_layout.count():
             item = self.tasks_layout.takeAt(0)
-            widget = item.widget()
+            widget = item.widget() if item is not None else None
             if widget is not None:
                 widget.deleteLater()
         for task in tasks:

@@ -1082,7 +1082,8 @@ class AgentsView(QWidget):
             p_type = getattr(ag, "persona_type", "pipeline") or "pipeline"
             if scope != "all" and p_type != scope:
                 continue
-            folder_path = ag.folder.get_full_path().lower() if getattr(ag, "folder", None) else ""
+            folder = ag.folder
+            folder_path = folder.get_full_path().lower() if folder is not None else ""
             if q and (q not in str(ag.name).lower() and q not in str(ag.description or "").lower() and q not in folder_path):
                 continue
             filtered.append(ag)
@@ -1097,7 +1098,8 @@ class AgentsView(QWidget):
 
         personas_by_folder: dict[int | None, list[PersonaModel]] = {}
         for p in personas:
-            f_id = p.folder.id if getattr(p, "folder", None) else None
+            folder = p.folder
+            f_id = folder.id if folder is not None else None
             personas_by_folder.setdefault(f_id, []).append(p)
 
         active_filter = self._current_scope_filter != "all" or bool(self.edit_search.text().strip())
@@ -1162,14 +1164,17 @@ class AgentsView(QWidget):
             if data and data[0] == "persona":
                 return item
             for i in range(item.childCount()):
-                res = _find_first_persona(item.child(i))
+                child = item.child(i)
+                if child is None:
+                    continue
+                res = _find_first_persona(child)
                 if res:
                     return res
             return None
 
         for i in range(self.persona_tree.topLevelItemCount()):
             top_item = self.persona_tree.topLevelItem(i)
-            found = _find_first_persona(top_item)
+            found = _find_first_persona(top_item) if top_item is not None else None
             if found:
                 self.persona_tree.setCurrentItem(found)
                 return
@@ -1180,14 +1185,17 @@ class AgentsView(QWidget):
             if data and data[0] == "persona" and getattr(data[1], "id", None) == persona_id:
                 return item
             for i in range(item.childCount()):
-                res = _find_item(item.child(i))
+                child = item.child(i)
+                if child is None:
+                    continue
+                res = _find_item(child)
                 if res:
                     return res
             return None
 
         for i in range(self.persona_tree.topLevelItemCount()):
             top_item = self.persona_tree.topLevelItem(i)
-            found = _find_item(top_item)
+            found = _find_item(top_item) if top_item is not None else None
             if found:
                 self.persona_tree.setCurrentItem(found)
                 return
@@ -1275,7 +1283,8 @@ class AgentsView(QWidget):
             self.lbl_agent_title.setText(str(ag.name) if ag.name else "Agent sans nom")
 
         self.folder_combo.blockSignals(True)
-        f_id = ag.folder.id if getattr(ag, "folder", None) else None
+        folder = ag.folder
+        f_id = folder.id if folder is not None else None
         idx_f = self.folder_combo.findData(f_id)
         if idx_f != -1:
             self.folder_combo.setCurrentIndex(idx_f)
@@ -1301,7 +1310,8 @@ class AgentsView(QWidget):
         if hasattr(self, "format_badge"):
             self.format_badge.setText(fmt.upper())
 
-        cfg_id = ag.llm_config.id if getattr(ag, "llm_config", None) else None
+        llm_config = ag.llm_config
+        cfg_id = llm_config.id if llm_config is not None else None
         self.engine_combo.set_current_model_id(cfg_id)
         self._on_engine_changed()
 

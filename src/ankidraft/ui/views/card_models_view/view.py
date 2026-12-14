@@ -8,6 +8,7 @@ from typing import Any
 from PySide6.QtCore import QPoint, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QDialog,
     QFileDialog,
     QFrame,
@@ -363,7 +364,9 @@ class CardModelsView(QWidget):
         self.lbl_default_model_badge.setObjectName("defaultModelBadge")
         self.lbl_default_model_badge.setVisible(False)
         self.lbl_default_model_badge.setStyleSheet(f"color: {DesignTokens.COLOR_ORANGE}; font-weight: bold; font-size: 11px;")
-        self.top_action_bar.layout().insertWidget(2, self.lbl_default_model_badge)
+        top_action_layout = self.top_action_bar.layout()
+        if isinstance(top_action_layout, QBoxLayout):
+            top_action_layout.insertWidget(2, self.lbl_default_model_badge)
 
         editor_layout.addWidget(self.top_action_bar)
 

@@ -393,7 +393,7 @@ class GardeFouSplitterHandle(QSplitterHandle):
             splitter = self.splitter()
             if splitter and splitter.sizes() and splitter.sizes()[0] == 0:
                 parent_widget = splitter.parentWidget()
-                if hasattr(parent_widget, "toggle_left_panel"):
+                if parent_widget is not None and hasattr(parent_widget, "toggle_left_panel"):
                     parent_widget.toggle_left_panel(True)
                     event.accept()
                     return
@@ -404,7 +404,7 @@ class GardeFouSplitterHandle(QSplitterHandle):
             splitter = self.splitter()
             if splitter:
                 parent_widget = splitter.parentWidget()
-                if hasattr(parent_widget, "toggle_left_panel"):
+                if parent_widget is not None and hasattr(parent_widget, "toggle_left_panel"):
                     parent_widget.toggle_left_panel()
                     event.accept()
                     return
@@ -519,9 +519,11 @@ class MCPGardeFouWidget(QWidget):
         if selected_id:
             for i in range(self.patch_tree.topLevelItemCount()):
                 item = self.patch_tree.topLevelItem(i)
-                if item and item.data(0, Qt.ItemDataRole.UserRole) == selected_id:
+                if item is not None and item.data(0, Qt.ItemDataRole.UserRole) == selected_id:
                     self.patch_tree.setCurrentItem(item)
                     break
+                if item is None:
+                    continue
                 for j in range(item.childCount()):
                     child = item.child(j)
                     if child and child.data(0, Qt.ItemDataRole.UserRole) == selected_id:
@@ -562,14 +564,14 @@ class MCPGardeFouWidget(QWidget):
                     bundle_widget.update_bundle(bundle, event.total_steps)
                     item.setSizeHint(0, bundle_widget.sizeHint())
                 for patch in self._patches:
-                    if patch.bundle_id == bundle.id:
+                    if getattr(patch, "bundle_id", None) == bundle.id:
                         patch.bundle = bundle
                 bundle_patches = list(bundle.patches.where(StagedPatchModel.status.in_(["pending", "partial"])).order_by(StagedPatchModel.step_order.asc()))
                 for patch in bundle_patches:
                     self._insert_bundle_patch(item, patch)
                 logger.debug(f"_on_mcp_bundle_staged: bundle mis à jour: {bundle_key}")
                 self._sync_action_states()
-                if self._current_patch is not None and self._current_patch.bundle_id == bundle.id:
+                if self._current_patch is not None and getattr(self._current_patch, "bundle_id", None) == bundle.id:
                     self._current_patch.bundle = bundle
                     self._sync_detail_action_buttons(self._current_patch)
                 if self.patch_tree.currentItem() is None and self.patch_tree.count() > 0:
@@ -592,7 +594,7 @@ class MCPGardeFouWidget(QWidget):
         # Mise à jour des compteurs et actions
         total_count = len(self._patches)
         self._sync_action_states()
-        if self._current_patch is not None and self._current_patch.bundle_id == bundle.id:
+        if self._current_patch is not None and getattr(self._current_patch, "bundle_id", None) == bundle.id:
             self._sync_detail_action_buttons(self._current_patch)
 
         # Rafraîchir l'affichage de l'arbre pour garantir la mise à jour visuelle immédiate
@@ -658,7 +660,7 @@ class MCPGardeFouWidget(QWidget):
                 if isinstance(header_widget, BundleHeaderItemWidget):
                     bundle_patch_count = 0
                     for item_patch in self._patches:
-                        if item_patch.bundle_id == patch.bundle_id:
+                        if getattr(item_patch, "bundle_id", None) == getattr(patch, "bundle_id", None):
                             bundle_patch_count += 1
                     header_widget.update_bundle(patch.bundle, bundle_patch_count)
                     parent_item.setSizeHint(0, header_widget.sizeHint())

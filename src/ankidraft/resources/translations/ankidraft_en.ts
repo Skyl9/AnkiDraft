@@ -452,7 +452,7 @@ L&apos;accès simultané au même profil est formellement bloqué pour éviter t
         <location filename="../../ui/components/linter_widgets.py" line="+258"/>
         <location filename="../../ui/views/batch_view/widgets/progress_cell_widget.py" line="+36"/>
         <location line="+36"/>
-        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="+744"/>
+        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="+747"/>
         <location line="+10"/>
         <location filename="../../ui/widgets/settings_modal/tabs/ai_engines_tab.py" line="-275"/>
         <location line="+423"/>
@@ -497,8 +497,8 @@ Cliquer pour tronquer la saisie à ce niveau</source>
     <message>
         <location line="+6"/>
         <location line="+64"/>
-        <location filename="../../ui/views/analysis_view/tabs/duplicates_merge_tab.py" line="+192"/>
-        <location filename="../../ui/views/creation_view/view.py" line="+1728"/>
+        <location filename="../../ui/views/analysis_view/tabs/duplicates_merge_tab.py" line="+194"/>
+        <location filename="../../ui/views/creation_view/view.py" line="+1729"/>
         <location line="+29"/>
         <location filename="../../ui/widgets/segment_inspector_widget.py" line="+509"/>
         <location line="+75"/>
@@ -560,7 +560,7 @@ Cliquer pour tronquer la saisie à ce niveau</source>
     </message>
     <message>
         <location filename="../../ui/components/model_select_window.py" line="+326"/>
-        <location filename="../../ui/views/card_models_view/view.py" line="+1683"/>
+        <location filename="../../ui/views/card_models_view/view.py" line="+1686"/>
         <source>Voulez-vous vraiment supprimer le type de note &apos;%1&apos; ?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1071,7 +1071,7 @@ Le document `%1` n&apos;a pas pu être chargé.</source>
     </message>
     <message>
         <location filename="../../ui/dialogs/document_scope_dialog.py" line="+212"/>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="+970"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="+972"/>
         <source>%1 — %2</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1149,12 +1149,12 @@ Le document `%1` n&apos;a pas pu être chargé.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="+1791"/>
+        <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="+1798"/>
         <location line="+3"/>
         <location line="+1"/>
         <location filename="../../ui/views/analysis_view/tabs/wozniak_tab.py" line="+123"/>
         <location filename="../../ui/views/card_models_view/view.py" line="-280"/>
-        <location filename="../../ui/views/edition_view/view.py" line="+746"/>
+        <location filename="../../ui/views/edition_view/view.py" line="+744"/>
         <source>%1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1507,7 +1507,7 @@ Nombre de planches : %2</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../../ui/views/ab_tests_view/view.py" line="+1435"/>
+        <location filename="../../ui/views/ab_tests_view/view.py" line="+1440"/>
         <location line="+26"/>
         <location filename="../../ui/views/batch_view/widgets/batch_staging_panel.py" line="+476"/>
         <location filename="../../ui/views/creation_view/view.py" line="+211"/>
@@ -1593,7 +1593,7 @@ Voulez-vous le dupliquer (Non) ou écraser sa configuration (Oui) ?</source>
     <message>
         <location line="+5"/>
         <location line="+262"/>
-        <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="-518"/>
+        <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="-520"/>
         <location filename="../../ui/widgets/card_create_view_widget.py" line="-67"/>
         <source>Paquet : %1</source>
         <translation type="unfinished"></translation>
@@ -1884,7 +1884,7 @@ Voulez-vous mettre à jour les documents existants (contenu rafraîchi) ?</sourc
     <message>
         <location line="+4"/>
         <location line="+6"/>
-        <location filename="../../ui/views/dashboard_view.py" line="+946"/>
+        <location filename="../../ui/views/dashboard_view.py" line="+938"/>
         <location filename="../../ui/widget_gallery/families/layouts.py" line="+1"/>
         <source>Bibliothèque</source>
         <translation type="unfinished"></translation>
@@ -2888,7 +2888,7 @@ L&apos;accès simultané au même profil est bloqué pour protéger vos données
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/ab_tests_view/view.py" line="-967"/>
+        <location filename="../../ui/views/ab_tests_view/view.py" line="-972"/>
         <source>Lancer le test comparatif A/B sur les deux configurations (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2948,7 +2948,7 @@ L&apos;accès simultané au même profil est bloqué pour protéger vos données
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+792"/>
+        <location line="+797"/>
         <source>Erreur Branche A: %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3076,7 +3076,7 @@ L&apos;accès simultané au même profil est bloqué pour protéger vos données
     <message>
         <location line="+700"/>
         <location filename="../../ui/views/documents_view/dialogs/delimitation_dialog.py" line="-19"/>
-        <location filename="../../ui/views/pipelines_view/widgets/step_inspector.py" line="+987"/>
+        <location filename="../../ui/views/pipelines_view/widgets/step_inspector.py" line="+988"/>
         <location filename="../../ui/widgets/editor_toolbar_widget.py" line="+179"/>
         <location line="+143"/>
         <source>%1%2</source>
@@ -3084,17 +3084,17 @@ L&apos;accès simultané au même profil est bloqué pour protéger vos données
     </message>
     <message>
         <location line="+35"/>
-        <location line="+331"/>
+        <location line="+341"/>
         <source>Dossier &apos;%1&apos; créé !</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-298"/>
+        <location line="-307"/>
         <source>%1 agent%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+112"/>
+        <location line="+119"/>
         <source>Aa %1 caractères  |  ~%2 Tokens estimés</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3104,7 +3104,7 @@ L&apos;accès simultané au même profil est bloqué pour protéger vos données
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+131"/>
+        <location line="+133"/>
         <location line="+175"/>
         <source>Supprimer le dossier &apos;%1&apos; et ses sous-dossiers ? (Les agents seront déplacés vers &apos;Sans dossier&apos;)</source>
         <translation type="unfinished"></translation>
@@ -3168,7 +3168,7 @@ Insère : %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="-1109"/>
+        <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="-1114"/>
         <source>Document introuvable.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3295,7 +3295,7 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+203"/>
+        <location line="+207"/>
         <source>%1 carte(s) Anki forgée(s) depuis cette section :</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3305,7 +3305,7 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+51"/>
         <source>Q : %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3315,7 +3315,7 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+117"/>
+        <location line="+118"/>
         <source>✅ %1 fiches Anki synchronisées via les tags ! Couverture : %2%%</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3347,7 +3347,7 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+344"/>
+        <location line="+345"/>
         <source>✅ %1 fiches Anki synchronisées via les tags sur l&apos;ensemble des cours !</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3357,7 +3357,7 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/analysis_view/tabs/tokens_srs_tab.py" line="+214"/>
+        <location filename="../../ui/views/analysis_view/tabs/tokens_srs_tab.py" line="+215"/>
         <source>Dépenses : %1 $</source>
         <comment>{summary[&apos;total_spent_usd&apos;]:.4f}</comment>
         <translation type="unfinished"></translation>
@@ -3545,7 +3545,7 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="-282"/>
+        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="-284"/>
         <source>Arrêter</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3733,7 +3733,7 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/card_models_view/view.py" line="-1166"/>
+        <location filename="../../ui/views/card_models_view/view.py" line="-1168"/>
         <source>Créer un nouveau type de note Anki (%1)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3758,7 +3758,7 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+180"/>
+        <location line="+182"/>
         <source>Style CSS</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3941,7 +3941,7 @@ Gabarits : %3</source>
     </message>
     <message>
         <location line="+6"/>
-        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="+240"/>
+        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="+242"/>
         <source>Page %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4355,18 +4355,18 @@ Gabarits : %3</source>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+1401"/>
+        <location line="+1403"/>
         <source>Étape %1 — %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1398"/>
-        <location line="+1414"/>
+        <location line="-1400"/>
+        <location line="+1416"/>
         <source>Proposition — %1 #%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1378"/>
+        <location line="-1380"/>
         <source>CARTE</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4397,7 +4397,7 @@ Gabarits : %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+371"/>
+        <location line="+373"/>
         <location line="+732"/>
         <source>Rétablir l&apos;ensemble des %1 proposition(s) annulée(s) en attente.</source>
         <translation type="unfinished"></translation>
@@ -5124,7 +5124,7 @@ Cette action est irréversible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="-506"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="-508"/>
         <source>Audit terminé : %1 écart(s) détecté(s).</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5161,7 +5161,7 @@ Voulez-vous y déployer l&apos;arborescence du workspace agentique (AGENT.md, .a
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+157"/>
+        <location line="+159"/>
         <source>Dossier externe analysé en lecture seule : %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5400,7 +5400,7 @@ Voulez-vous y déployer l&apos;arborescence du workspace agentique (AGENT.md, .a
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+224"/>
+        <location line="+226"/>
         <source>%1 carte(s) enregistrée(s) dans la Forge !</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5422,7 +5422,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="-639"/>
+        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="-641"/>
         <source>Extrait filtré</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5458,7 +5458,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+220"/>
+        <location line="+222"/>
         <source>Portée : Page %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5488,14 +5488,14 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/dashboard_view.py" line="-799"/>
+        <location filename="../../ui/views/dashboard_view.py" line="-791"/>
         <location line="+100"/>
         <source>%1/4 terminées</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location line="+29"/>
-        <location line="+34"/>
+        <location line="+26"/>
         <source>Bienvenue dans &lt;span style=&quot;color: %1;&quot;&gt;AnkiDraft&lt;/span&gt;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6080,7 +6080,7 @@ Hors périmètre (titre seul) : seul le conteneur est exclu, ses sous-sections r
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/edition_view/view.py" line="-552"/>
+        <location filename="../../ui/views/edition_view/view.py" line="-550"/>
         <source>%1 cartes sélectionnées (sur %2)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6111,7 +6111,7 @@ Hors périmètre (titre seul) : seul le conteneur est exclu, ses sous-sections r
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+89"/>
         <source>Tag de provenance « %1 » retiré et couverture recalculée.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6402,7 +6402,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/pipelines_view/widgets/step_inspector.py" line="-892"/>
+        <location filename="../../ui/views/pipelines_view/widgets/step_inspector.py" line="-893"/>
         <source>Agent IA</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6457,7 +6457,7 @@ Veuillez corriger le template avant d&apos;enregistrer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+397"/>
+        <location line="+398"/>
         <source>Tagguer les cartes avec leur section source</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9638,7 +9638,7 @@ Une nouvelle version sera automatiquement créée.</source>
 <context>
     <name>ABTestsView</name>
     <message>
-        <location filename="../../ui/views/ab_tests_view/view.py" line="-1603"/>
+        <location filename="../../ui/views/ab_tests_view/view.py" line="-1608"/>
         <source>Température :</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9800,13 +9800,13 @@ Une nouvelle version sera automatiquement créée.</source>
     <message>
         <location line="+7"/>
         <location line="+30"/>
-        <location line="+694"/>
+        <location line="+699"/>
         <location line="+26"/>
         <source>0 / 0</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-727"/>
+        <location line="-732"/>
         <source>Branche B :</source>
         <translation type="unfinished"></translation>
     </message>
@@ -9836,7 +9836,7 @@ Une nouvelle version sera automatiquement créée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+212"/>
+        <location line="+217"/>
         <source>Sélectionner un paquet cible</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10440,7 +10440,7 @@ Tous les clients MCP externes configurés (Claude Desktop, etc.) devront être m
 <context>
     <name>AISourcesDiagnosticTab</name>
     <message>
-        <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="-322"/>
+        <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="-323"/>
         <source>Rechercher un document ou cours...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10535,7 +10535,7 @@ Tous les clients MCP externes configurés (Claude Desktop, etc.) devront être m
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+225"/>
+        <location line="+226"/>
         <source>Synchronisation des fiches Anki pour l&apos;ensemble des cours en cours...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10945,7 +10945,7 @@ Tous les clients MCP externes configurés (Claude Desktop, etc.) devront être m
 <context>
     <name>AgentsView</name>
     <message>
-        <location filename="../../ui/views/agents_view/view.py" line="-1446"/>
+        <location filename="../../ui/views/agents_view/view.py" line="-1456"/>
         <source>AGENTS &amp; DOSSIERS :</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11061,12 +11061,12 @@ Tous les clients MCP externes configurés (Claude Desktop, etc.) devront être m
     </message>
     <message>
         <location line="+27"/>
-        <location line="+670"/>
+        <location line="+678"/>
         <source>Cet agent utilisera le modèle IA global par défaut défini dans les Paramètres.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-628"/>
+        <location line="-636"/>
         <source>INSTRUCTIONS &amp; PROMPT</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11177,12 +11177,12 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+198"/>
+        <location line="+206"/>
         <source>Aucun agent sélectionné à tester.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+96"/>
+        <location line="+98"/>
         <source>Nouveau sous-dossier</source>
         <translation type="unfinished"></translation>
     </message>
@@ -11384,7 +11384,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>AlbumPageMiniWidget</name>
     <message>
-        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="-742"/>
+        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="-744"/>
         <source>Portée</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12754,7 +12754,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>CardModelsView</name>
     <message>
-        <location filename="../../ui/views/card_models_view/view.py" line="-1505"/>
+        <location filename="../../ui/views/card_models_view/view.py" line="-1507"/>
         <source>Rechercher...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12785,7 +12785,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+1364"/>
+        <location line="+1366"/>
         <source>Supprimer le type de note</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13513,7 +13513,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>CreationView</name>
     <message>
-        <location filename="../../ui/views/creation_view/view.py" line="-2877"/>
+        <location filename="../../ui/views/creation_view/view.py" line="-2879"/>
         <source>DOCUMENT SOURCE</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13923,7 +13923,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+153"/>
+        <location line="+155"/>
         <source>Quitter le Studio de Création ?</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14090,7 +14090,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>DashboardHeroBanner</name>
     <message>
-        <location line="-433"/>
+        <location line="-425"/>
         <source>Le générateur de cartes intelligent et votre assistant d&apos;apprentissage personnel.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14131,7 +14131,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>DashboardView</name>
     <message>
-        <location filename="../../ui/views/dashboard_view.py" line="+645"/>
+        <location filename="../../ui/views/dashboard_view.py" line="+637"/>
         <source>Actions Rapides</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14819,7 +14819,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+103"/>
         <source>Aucune page sélectionnée</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14872,7 +14872,7 @@ Utilisez {{ text_source }} et les variables Jinja2.</source>
 <context>
     <name>DocumentInspectorPanel</name>
     <message>
-        <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="-1586"/>
+        <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="-1593"/>
         <source>Retourner à la liste générale des documents</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14973,7 +14973,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+61"/>
+        <location line="+65"/>
         <source>Trou de cours détecté : Aucune flashcard n&apos;a encore été générée pour cette section.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14988,7 +14988,7 @@ exact → section → page → lexical</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+174"/>
+        <location line="+176"/>
         <source>Synchronisation des fiches Anki via les tags en cours...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16091,7 +16091,7 @@ exact → section → page → lexical</source>
 <context>
     <name>EditionView</name>
     <message>
-        <location filename="../../ui/views/edition_view/view.py" line="-2259"/>
+        <location filename="../../ui/views/edition_view/view.py" line="-2257"/>
         <source>📝 Notes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16102,18 +16102,18 @@ exact → section → page → lexical</source>
     </message>
     <message>
         <location line="+33"/>
-        <location line="+1103"/>
+        <location line="+1101"/>
         <source>Dossier : Tous ▾</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1084"/>
-        <location line="+1364"/>
+        <location line="-1082"/>
+        <location line="+1362"/>
         <source>Type de note : Tous ▾</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1345"/>
+        <location line="-1343"/>
         <source>Drapeau : Tous ▾</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16172,13 +16172,13 @@ exact → section → page → lexical</source>
         <location line="+4"/>
         <location line="+443"/>
         <location line="+12"/>
-        <location line="+1658"/>
+        <location line="+1656"/>
         <location line="+110"/>
         <source>Aucune carte sélectionnée</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-2219"/>
+        <location line="-2217"/>
         <source>Carte suivante (Alt+Down)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16216,7 +16216,7 @@ exact → section → page → lexical</source>
     </message>
     <message>
         <location line="+419"/>
-        <location line="+688"/>
+        <location line="+686"/>
         <source>Changer le type de note...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18389,7 +18389,7 @@ exact → section → page → lexical</source>
 <context>
     <name>IntroSandboxBanner</name>
     <message>
-        <location filename="../../ui/views/dashboard_view.py" line="-1110"/>
+        <location filename="../../ui/views/dashboard_view.py" line="-1102"/>
         <source>Mode Découverte · Exemple d&apos;introduction (sans clé API)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18693,7 +18693,7 @@ exact → section → page → lexical</source>
 <context>
     <name>LinkedNoteCard</name>
     <message>
-        <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="-1259"/>
+        <location filename="../../ui/views/analysis_view/tabs/sources_tab.py" line="-1265"/>
         <source>Ouvrir cette note dans l&apos;éditeur de cartes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19768,7 +19768,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
 <context>
     <name>MCPWorkspaceGuideWidget</name>
     <message>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="-727"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_workspace_guide_widget.py" line="-729"/>
         <source>Espace de travail agentique</source>
         <translation type="unfinished"></translation>
     </message>
@@ -19853,13 +19853,13 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
     </message>
     <message>
         <location line="+6"/>
-        <location line="+680"/>
+        <location line="+682"/>
         <location line="+41"/>
         <source>Sélectionnez un composant dans la matrice.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-713"/>
+        <location line="-715"/>
         <source>Explication</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20106,7 +20106,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+22"/>
         <source>Ouvrir la fiche</source>
         <translation type="unfinished"></translation>
     </message>
@@ -21670,7 +21670,7 @@ Utilisez {{ text_source }}.</source>
 <context>
     <name>PersonaIdentityCard</name>
     <message>
-        <location filename="../../ui/views/pipelines_view/widgets/step_inspector.py" line="-699"/>
+        <location filename="../../ui/views/pipelines_view/widgets/step_inspector.py" line="-700"/>
         <source>&lt;b&gt;Agent : Non défini&lt;/b&gt;</source>
         <translation type="unfinished"></translation>
     </message>
@@ -21906,7 +21906,7 @@ Utilisez {{ text_source }}.</source>
 <context>
     <name>ProactiveDiagnosticsWidget</name>
     <message>
-        <location filename="../../ui/views/dashboard_view.py" line="+297"/>
+        <location filename="../../ui/views/dashboard_view.py" line="+289"/>
         <source>Diagnostics &amp; Actions Proactives</source>
         <translation type="unfinished"></translation>
     </message>
@@ -23184,7 +23184,7 @@ Utilisez {{ text_source }}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+130"/>
+        <location line="+131"/>
         <source>TRANSITION DE SUCCÈS</source>
         <translation type="unfinished"></translation>
     </message>
@@ -24222,7 +24222,7 @@ Utilisez {{ text_source }}.</source>
 <context>
     <name>TextScopeBannerWidget</name>
     <message>
-        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="-761"/>
+        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="-763"/>
         <source>Portée active</source>
         <translation type="unfinished"></translation>
     </message>

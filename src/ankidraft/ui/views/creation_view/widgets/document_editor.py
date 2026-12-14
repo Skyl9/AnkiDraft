@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import markdown
 from PIL import UnidentifiedImageError
 from PySide6.QtCore import QEvent, Qt, Signal, Slot
 from PySide6.QtGui import QCloseEvent, QImage, QPixmap, QTextCursor
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -398,7 +399,7 @@ class DocumentEditorWidget(QWidget):
             self.pdf_view.installEventFilter(self)
             pdf_layout.addWidget(self.pdf_view, 1)
         except ImportError:
-            self.pdf_view = QWidget()
+            self.pdf_view = cast("QPdfView", QWidget())
             pdf_layout.addWidget(self.pdf_view, 1)
 
         self.editor_stack.addWidget(self.pdf_container)
@@ -598,7 +599,9 @@ class DocumentEditorWidget(QWidget):
             self._audio_player.positionChanged.connect(self._on_audio_pos_changed)
             self._audio_player.durationChanged.connect(self._on_audio_duration_changed)
 
-            self.layout().insertWidget(1, self.audio_bar)
+            layout = self.layout()
+            if isinstance(layout, QBoxLayout):
+                layout.insertWidget(1, self.audio_bar)
         except Exception as e:
             logger.debug("Erreur ou absence de QtMultimedia pour barre audio: %s", e)
             self._audio_player = None

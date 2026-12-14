@@ -1230,9 +1230,14 @@ class ABTestsView(QWidget):
         if kind == "engine":
             items = self._engines
         elif kind == "persona":
-            items = self._personas
+            return self._default_item(self._personas, branch)
         else:
-            items = self._pipelines
+            return self._default_item(self._pipelines, branch)
+        return self._default_item(items, branch)
+
+    @staticmethod
+    def _default_item(items: list[Any], branch: str) -> Any:
+        """Retourne l'élément préféré d'une liste de branche."""
         if not items:
             return None
         index = 1 if branch == "B" and len(items) > 1 else 0

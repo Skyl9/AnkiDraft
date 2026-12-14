@@ -845,7 +845,8 @@ class BatchStagingPanel(QWidget):
         deck_id = task["deck"].id if hasattr(task.get("deck"), "id") else 1
         model_id = task["note_type"].id if hasattr(task.get("note_type"), "id") else 1
         doc = task.get("doc")
-        doc_id = doc.id if hasattr(doc, "id") else 0
+        doc_id_value = getattr(doc, "id", None)
+        doc_id = doc_id_value if isinstance(doc_id_value, int) else 0
 
         # Filtrer les clés internes de staging avant sauvegarde (conserver la provenance _source_*)
         clean_notes = [{k: v for k, v in n.items() if not k.startswith("_") or k.startswith("_source_")} for n in notes_to_save]

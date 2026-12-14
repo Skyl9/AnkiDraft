@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLayout,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
@@ -197,17 +198,17 @@ class AITokensSrsTab(QWidget):
         self._setup_leech_panel(layout)
         self.refresh_stats()
 
-    def _clear_layout(self, layout):
+    def _clear_layout(self, layout: QLayout | None) -> None:
         if layout is not None:
             while layout.count():
                 item = layout.takeAt(0)
-                widget = item.widget()
+                widget = item.widget() if item is not None else None
                 if widget is not None:
                     widget.deleteLater()
-                elif item.layout() is not None:
+                elif item is not None and item.layout() is not None:
                     self._clear_layout(item.layout())
 
-    def refresh_stats(self):
+    def refresh_stats(self) -> None:
         summary = TokenSrsFinancialService.get_financial_summary(self.current_deck_id)
         projection = FsrsProjectionService.project(self.current_deck_id)
 

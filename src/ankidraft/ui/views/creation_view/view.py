@@ -2,6 +2,7 @@ import datetime
 import json
 import logging
 import time
+from collections.abc import Callable
 from typing import Any
 
 from peewee import fn
@@ -2628,8 +2629,8 @@ class CreationView(QWidget):
             if idx >= 0:
                 model_combo.setCurrentIndex(idx)
 
-            def make_combo_handler(r=row, combo=model_combo):
-                def handler(index: int):
+            def make_combo_handler(r: int = row, combo: StyledComboBox = model_combo) -> Callable[[int], None]:
+                def handler(index: int) -> None:
                     new_model_name = combo.currentText()
                     if 0 <= r < len(self.generated_cards):
                         self.generated_cards[r]["model"] = new_model_name
@@ -3057,7 +3058,9 @@ class CreationView(QWidget):
 
             active_doc = getattr(self, "_current_selected_doc", None)
             if not active_doc and getattr(self, "current_source_doc_id", None):
-                active_doc = self.doc_repo.get_document_by_id(self.current_source_doc_id)
+                source_doc_id = self.current_source_doc_id
+                if source_doc_id is not None:
+                    active_doc = self.doc_repo.get_document_by_id(source_doc_id)
 
             for card in validated_cards:
                 card_model_name = card.get("model") or card.get("note_type")
@@ -3110,7 +3113,7 @@ class CreationView(QWidget):
                         doc_id=active_doc.id,
                         card_text=card_text,
                         llm_section=str(card_section) if card_section else None,
-                        source_chunk_id=source_chunk_id if isinstance(source_chunk_id, int) else (int(source_chunk_id) if str(source_chunk_id).isdigit() else None),
+                        source_chunk_id=source_chunk_id if isinstance(source_chunk_id, int) else (int(source_chunk_id) if source_chunk_id is not None and str(source_chunk_id).isdigit() else None),
                         page_number=int(card_page) if card_page is not None and str(card_page).isdigit() else None,
                     )
                     if resolved:
@@ -3140,8 +3143,8 @@ class CreationView(QWidget):
 
                 if note:
                     event_bus.publish(NoteCreatedEvent(note_id=note.id, deck_name=deck_name, tags=tags))
-                    for c in self.note_repo.get_cards_by_note(note.id):
-                        event_bus.publish(CardCreatedEvent(card_id=c.id, note_id=note.id, deck_name=deck_name))
+                    for saved_card in self.note_repo.get_cards_by_note(note.id):
+                        event_bus.publish(CardCreatedEvent(card_id=saved_card.id, note_id=note.id, deck_name=deck_name))
 
                     card["status"] = "Enregistrée"
                 saved_count += 1

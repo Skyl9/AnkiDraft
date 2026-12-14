@@ -228,7 +228,7 @@ class DeckOperationWidget(QWidget):
         # Nettoyage des segments précédents
         while self.tree_layout.count():
             item = self.tree_layout.takeAt(0)
-            w = item.widget()
+            w = item.widget() if item is not None else None
             if w:
                 w.deleteLater()
 
@@ -464,7 +464,7 @@ class TagDiffWidget(QWidget):
         # Nettoyage
         while self.tags_layout.count():
             item = self.tags_layout.takeAt(0)
-            w = item.widget()
+            w = item.widget() if item is not None else None
             if w:
                 w.deleteLater()
 
@@ -1118,7 +1118,7 @@ class NoteTypePatchWidget(QWidget):
         """Reconstruit les lignes d'édition des champs à partir des valeurs courantes."""
         while self.fields_container_layout.count():
             item = self.fields_container_layout.takeAt(0)
-            w = item.widget()
+            w = item.widget() if item is not None else None
             if w:
                 w.hide()
                 w.setParent(None)

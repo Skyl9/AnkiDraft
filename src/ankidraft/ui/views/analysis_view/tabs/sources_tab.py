@@ -75,7 +75,7 @@ class ClickableChunkWidget(QFrame):
 
     clicked = Signal(int)
 
-    def __init__(self, chunk_id: int, text: str, status: str = "unprofiled", parent=None):
+    def __init__(self, chunk_id: int, text: str, status: str = "unprofiled", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.chunk_id = chunk_id
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -109,7 +109,7 @@ class ClickableChunkWidget(QFrame):
         self.lbl_text.setStyleSheet(f"color: {DesignTokens.TEXT_PRIMARY}; font-size: 12px; line-height: 1.4;")
         layout.addWidget(self.lbl_text)
 
-    def mousePressEvent(self, event):
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit(self.chunk_id)
         super().mousePressEvent(event)
@@ -218,7 +218,7 @@ class DocumentInspectorPanel(QWidget):
     def __init__(self, doc_or_id: int | DocumentModel, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         if isinstance(doc_or_id, DocumentModel):
-            self.doc = doc_or_id
+            self.doc: DocumentModel | None = doc_or_id
             self.doc_id = doc_or_id.id
         else:
             self.doc_id = doc_or_id
@@ -1144,7 +1144,10 @@ class DocumentInspectorPanel(QWidget):
 
     def _show_chapter_context_menu(self, pos: QPoint) -> None:
         """Ouvre le menu contextuel du sommaire à l'emplacement du clic droit."""
-        menu = self.chapter_context_menu(self.chapters_tree.itemAt(pos))
+        item = self.chapters_tree.itemAt(pos)
+        if item is None:
+            return
+        menu = self.chapter_context_menu(item)
         if menu is None:
             return
         menu.exec(self.chapters_tree.viewport().mapToGlobal(pos))
@@ -1166,8 +1169,9 @@ class DocumentInspectorPanel(QWidget):
 
         while self.cards_layout.count():
             item = self.cards_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            widget = item.widget() if item is not None else None
+            if widget is not None:
+                widget.deleteLater()
 
         if is_container:
             # Conteneur structural : message neutre, pas de bouton « Forger ».
@@ -1250,8 +1254,9 @@ class DocumentInspectorPanel(QWidget):
 
         while self.cards_layout.count():
             item = self.cards_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            widget = item.widget() if item is not None else None
+            if widget is not None:
+                widget.deleteLater()
 
         self._show_container_info_panel(child_count)
 
@@ -1341,8 +1346,6 @@ class DocumentInspectorPanel(QWidget):
         for anki_card in NoteRepository().get_cards_by_note(note.id):
             if anki_card.deck:
                 return anki_card.deck.name
-        if getattr(note, "deck", None):
-            return str(getattr(note.deck, "name", "Général"))
         return "Général"
 
     @Slot(int)
@@ -1382,10 +1385,13 @@ class DocumentInspectorPanel(QWidget):
         from ankidraft.services.reindex_activity_service import ReindexActivityService
         from ankidraft.services.workers.coverage_worker import CoverageWorker
 
+        doc = self.doc
+        if doc is None:
+            return
         activity = ReindexActivityService.get_instance()
         if not activity.begin(1):
             return
-        self._coverage_worker = CoverageWorker(self.doc.id, activity=activity)
+        self._coverage_worker = CoverageWorker(doc.id, activity=activity)
         self._coverage_worker.finished_processing.connect(self._on_coverage_finished)
         self._coverage_worker.start()
 
@@ -1716,8 +1722,9 @@ class AISourcesDiagnosticTab(QWidget):
 
         while self.grid_layout.count():
             item = self.grid_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            widget = item.widget() if item is not None else None
+            if widget is not None:
+                widget.deleteLater()
         self._doc_cards = []
 
         docs = list(DocumentModel.select())
@@ -1862,21 +1869,26 @@ class AISourcesDiagnosticTab(QWidget):
         ReindexActivityService.get_instance().finish(documents=0, fragments=0, errors=1)
 
     def show_inspector(self, doc_id: int) -> None:
-        while self.page_inspector.layout().count():
-            item = self.page_inspector.layout().takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+        layout = self.page_inspector.layout()
+        if layout is None:
+            return
+        while layout.count():
+            item = layout.takeAt(0)
+            widget = item.widget() if item is not None else None
+            if widget is not None:
+                widget.deleteLater()
 
         panel = DocumentInspectorPanel(doc_id, self)
         panel.back_requested.connect(lambda: self.stack.setCurrentIndex(0))
         panel.request_navigation.connect(self.request_navigation)
-        self.page_inspector.layout().addWidget(panel)
+        layout.addWidget(panel)
         self.stack.setCurrentIndex(1)
 
     def _get_current_inspector_panel(self) -> DocumentInspectorPanel | None:
         """Récupère l'inspecteur de document actuellement affiché si actif."""
-        if self.stack.currentIndex() == 1 and self.page_inspector.layout().count():
-            item = self.page_inspector.layout().itemAt(0)
+        layout = self.page_inspector.layout()
+        if self.stack.currentIndex() == 1 and layout is not None and layout.count():
+            item = layout.itemAt(0)
             if item is not None:
                 w = item.widget()
                 if isinstance(w, DocumentInspectorPanel):
