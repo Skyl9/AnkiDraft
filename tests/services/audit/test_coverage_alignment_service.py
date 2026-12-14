@@ -1636,3 +1636,222 @@ def test_copy_document_from_profile_missing_physical_media_and_existing_dst_pres
     assert pages[0].media is not None
     assert pages[1].media is not None
     assert CoverageAlignmentService._copy_profile_media_file(src_dir / "media", dst_dir / "media", "") is False
+
+
+def test_repeated_section_is_disambiguated_by_page_before_content_length():
+    """Une page déclarée prime sur le volume d'un homonyme."""
+    uid = uuid.uuid4().hex[:6]
+    doc = DocumentModel.create(title=f"Cours Homonymes {uid}", file_type="pdf")
+    page_50 = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=0,
+        heading_path="Chapitre A > Résultats",
+        content="Passage page 50.",
+        content_hash=f"h50_{uid}",
+        page_number=50,
+    )
+    page_117 = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=1,
+        heading_path="Chapitre B > Résultats",
+        content="".join(["Passage très détaillé page 117. "] * 30),
+        content_hash=f"h117_{uid}",
+        page_number=117,
+    )
+
+    resolved, resolution = CoverageAlignmentService.resolve_attachment(doc_id=doc.id, llm_section=section_key("Résultats"), page_number=50)
+
+    assert resolved is not None and resolved.id == page_50.id
+    assert resolved.id != page_117.id
+    assert resolution == RESOLUTION_PAGE
+
+
+def test_ambiguous_section_diagnostic_keeps_candidates_when_page_breaks_tie():
+    """Le diagnostic conserve les homonymes même lorsque la page tranche la collision."""
+    uid = uuid.uuid4().hex[:6]
+    doc = DocumentModel.create(title=f"Cours Ambigu {uid}", file_type="pdf")
+    first = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=0,
+        heading_path="Chapitre A > Résultats",
+        content="Analyse alpha.",
+        content_hash=f"ha_{uid}",
+        page_number=50,
+    )
+    second = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=1,
+        heading_path="Chapitre B > Résultats",
+        content="Analyse bêta.",
+        content_hash=f"hb_{uid}",
+        page_number=117,
+    )
+
+    diagnostic = CoverageAlignmentService.diagnose_attachment(doc_id=doc.id, llm_section=section_key("Résultats"), page_number=999)
+
+    assert diagnostic["status"] == "ambiguous"
+    assert diagnostic["resolution"] is None
+    assert diagnostic["attempted_tiers"] == ["section", "page", "lexical"]
+    assert diagnostic["section_collision"] is True
+    candidates = diagnostic["candidates"]
+    assert {candidate["chunk_id"] for candidate in candidates} == {first.id, second.id}
+    assert {candidate["page_number"] for candidate in candidates} == {50, 117}
+
+
+def test_ambiguous_section_without_page_match_is_not_resolved_by_fragment_size():
+    """Une collision sans page correspondante reste ambiguë, jamais classée par volume."""
+    uid = uuid.uuid4().hex[:6]
+    doc = DocumentModel.create(title=f"Cours Ambigu Sans Page {uid}", file_type="pdf")
+    first = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=0,
+        heading_path="Chapitre A > Résultats",
+        content="Analyse alpha.",
+        content_hash=f"ha0_{uid}",
+        page_number=50,
+    )
+    second = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=1,
+        heading_path="Chapitre B > Résultats",
+        content="".join(["Analyse bêta détaillée. "] * 20),
+        content_hash=f"hb0_{uid}",
+        page_number=117,
+    )
+
+    diagnostic = CoverageAlignmentService.diagnose_attachment(doc_id=doc.id, llm_section=section_key("Résultats"), page_number=999)
+
+    assert diagnostic["status"] == "ambiguous"
+    assert diagnostic["resolution"] is None
+    assert diagnostic["attempted_tiers"] == ["section", "page", "lexical"]
+    assert {candidate["chunk_id"] for candidate in diagnostic["candidates"]} == {first.id, second.id}
+
+
+def test_multiblock_routes_use_page_to_scope_repeated_headings():
+    """La page garde l'homonyme hors périmètre lexical d'une partie multi-blocs."""
+    uid = uuid.uuid4().hex[:6]
+    doc = DocumentModel.create(title=f"Cours Lots Homonymes {uid}", file_type="pdf")
+    target = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=0,
+        heading_path="Chapitre A > Résultats",
+        content="Le marqueur cobalt confirme la réaction cible.",
+        content_hash=f"multi50_{uid}",
+        page_number=50,
+    )
+    wrong = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=1,
+        heading_path="Chapitre B > Résultats",
+        content="".join(["Le marqueur cobalt confirme une réaction différente. "] * 30),
+        content_hash=f"multi117_{uid}",
+        page_number=117,
+    )
+    other = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=2,
+        heading_path="Chapitre C > Méthodes",
+        content="Le protocole utilise une centrifugeuse.",
+        content_hash=f"multi80_{uid}",
+        page_number=80,
+    )
+    routes = [
+        {"heading_path": "Résultats", "page_number": 50},
+        {"heading_path": "Méthodes", "page_number": 80},
+    ]
+
+    diagnostic = CoverageAlignmentService.diagnose_attachment(
+        doc_id=doc.id,
+        card_text="Le marqueur cobalt confirme la réaction cible.",
+        source_blocks=routes,
+    )
+
+    assert diagnostic["status"] == "resolved"
+    assert diagnostic["resolution"] == RESOLUTION_LEXICAL
+    assert diagnostic["attempted_tiers"] == ["exact", "lexical"]
+    assert diagnostic["section_collision"] is True
+    assert {candidate["chunk_id"] for candidate in diagnostic["candidates"]} == {target.id, wrong.id, other.id}
+    resolved, resolution = CoverageAlignmentService.resolve_attachment(
+        doc_id=doc.id,
+        card_text="Le marqueur cobalt confirme la réaction cible.",
+        source_blocks=routes,
+    )
+    assert resolved is not None and resolved.id == target.id
+    assert resolved.id != wrong.id
+    assert resolution == RESOLUTION_LEXICAL
+
+
+def test_exact_resolution_diagnostic_stops_before_section_tier():
+    """Un chunk exact valide arrête les paliers et le diagnostic le reflète."""
+    uid = uuid.uuid4().hex[:6]
+    doc = DocumentModel.create(title=f"Cours Exact Diagnostic {uid}", file_type="md")
+    exact = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=0,
+        heading_path="Chapitre > Résultats",
+        content="Preuve exacte.",
+        content_hash=f"exact_diag_{uid}",
+    )
+
+    diagnostic = CoverageAlignmentService.diagnose_attachment(
+        doc_id=doc.id,
+        source_chunk_id=exact.id,
+        llm_section=section_key(exact.heading_path),
+    )
+
+    assert diagnostic["resolution"] == "exact"
+    assert diagnostic["attempted_tiers"] == ["exact"]
+
+
+def test_single_block_page_is_reported_as_the_disambiguating_tier():
+    """La route mono-bloc sans ID reste durable et expose sa page départageante."""
+    uid = uuid.uuid4().hex[:6]
+    doc = DocumentModel.create(title=f"Cours Bloc Unique {uid}", file_type="pdf")
+    first = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=0,
+        heading_path="Chapitre A > Résultats",
+        content="Analyse de la première expérience.",
+        content_hash=f"single50_{uid}",
+        page_number=50,
+    )
+    second = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=1,
+        heading_path="Chapitre B > Résultats",
+        content="Analyse de la seconde expérience.",
+        content_hash=f"single117_{uid}",
+        page_number=117,
+    )
+
+    diagnostic = CoverageAlignmentService.diagnose_attachment(
+        doc_id=doc.id,
+        source_blocks=[{"heading_path": "Résultats", "page_number": 117}],
+    )
+
+    assert diagnostic["status"] == "resolved"
+    assert diagnostic["resolution"] == RESOLUTION_PAGE
+    assert diagnostic["attempted_tiers"] == ["exact", "section", "page"]
+    assert {candidate["chunk_id"] for candidate in diagnostic["candidates"]} == {first.id, second.id}
+    assert diagnostic["resolved_chunk_id"] == second.id
+
+
+def test_single_block_heading_without_id_is_a_section_resolution():
+    """Un chemin d'Ariane sans ID prouve la section, pas l'identité exacte du fragment."""
+    uid = uuid.uuid4().hex[:6]
+    doc = DocumentModel.create(title=f"Cours Section Durable {uid}", file_type="md")
+    chunk = DocumentChunkModel.create(
+        document=doc,
+        chunk_index=0,
+        heading_path="Chapitre > Résultats",
+        content="Résultat unique.",
+        content_hash=f"single_section_{uid}",
+    )
+
+    resolved, resolution = CoverageAlignmentService.resolve_attachment(
+        doc_id=doc.id,
+        source_blocks=[{"heading_path": chunk.heading_path}],
+    )
+
+    assert resolved is not None and resolved.id == chunk.id
+    assert resolution == RESOLUTION_SECTION

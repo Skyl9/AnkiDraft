@@ -817,6 +817,14 @@ class CoverageAlignmentService:
         return {c for c in candidates if c}
 
     @classmethod
+    def _matching_chunks_by_section(cls, chunks: Iterable[DocumentChunkModel], section_slug: str) -> list[DocumentChunkModel]:
+        """Retourne tous les fragments correspondant à une clé de section, sans les classer."""
+        if not section_slug:
+            return []
+        wanted = section_slug.strip().lower()
+        return [chunk for chunk in chunks if chunk.heading_path and not TableOfContentsDetector.looks_like_index_block(chunk.content or "") and wanted in cls._section_key_candidates(chunk)]
+
+    @classmethod
     def _match_chunks_by_section(cls, chunks: Iterable[DocumentChunkModel], section_slug: str) -> DocumentChunkModel | None:
         """Variante en mémoire de :meth:`_find_chunk_by_section_suffix` (candidates déjà chargés).
 
@@ -827,17 +835,11 @@ class CoverageAlignmentService:
         """
         if not section_slug:
             return None
-        wanted = section_slug.strip().lower()
+        matches = cls._matching_chunks_by_section(chunks, section_slug)
         best: DocumentChunkModel | None = None
         best_depth = 0
         best_words = -1
-        for c in chunks:
-            if not c.heading_path:
-                continue
-            if TableOfContentsDetector.looks_like_index_block(c.content or ""):
-                continue
-            if wanted not in cls._section_key_candidates(c):
-                continue
+        for c in matches:
             words = len((c.content or "").split())
             depth = len(cls._heading_parts(c))
             if depth > best_depth or (depth == best_depth and words > best_words):
@@ -909,49 +911,195 @@ class CoverageAlignmentService:
         if not chunks:
             return None, None
 
-        # --- Palier 1 : identite mono-bloc exacte --------------------------------------
-        exact_chunk_id = cls._coerce_positive_int(source_chunk_id)
-        if exact_chunk_id is not None:
-            exact = next((c for c in chunks if c.id == exact_chunk_id), None)
-            if exact is not None:
-                return exact, RESOLUTION_EXACT
+        exact = cls._exact_attachment(chunks, source_chunk_id)
+        if exact is not None:
+            return exact, RESOLUTION_EXACT
 
         routes = [route for route in (source_blocks or []) if isinstance(route, dict)]
         if len(routes) == 1:
-            # Partie mono-bloc : la route du bloc est la provenance la plus fine disponible.
-            only = routes[0]
-            by_block_id = cls._first_chunk_by_id(chunks, only.get("chunk_id"))
-            if by_block_id is not None:
-                return by_block_id, RESOLUTION_EXACT
-            block_heading = only.get("heading_path")
-            if block_heading and str(block_heading).strip():
-                by_section = cls._match_chunks_by_section(chunks, clean_source_slug(str(block_heading)))
-                if by_section:
-                    return by_section, RESOLUTION_EXACT
+            block_target, block_resolution, block_page = cls._single_block_attachment(chunks, routes[0])
+            if block_target is not None:
+                return block_target, block_resolution
+            if page_number is None:
+                page_number = block_page
         elif len(routes) > 1:
-            # Partie multi-blocs : la carte est cherchee dans le seul perimetre de la partie,
-            # jamais au-dela. Rattacher hors partie produirait un faux lien plus trompeur
-            # qu'une absence, dont l'appelant est comptable (note hors couverture).
-            # Même borne que le palier 4 du mono-bloc : la présomption lexicale ne franchit pas
-            # une région écartée, y compris à l'intérieur du périmètre de sa propre partie.
+            # Une partie multi-blocs reste dans son périmètre ; les collisions sont départagées
+            # par page, puis par le palier lexical sans choisir selon le volume du fragment.
             return cls._lexical_attachment(card_text, cls._chunks_for_routes(chunks, routes), doc_id)
 
-        # --- Palier 2 : identite de section (durable) ----------------------------------
         section_slug = clean_source_slug(str(llm_section)) if llm_section and str(llm_section).strip() else ""
-        if section_slug:
-            by_section = cls._match_chunks_by_section(chunks, section_slug)
-            if by_section:
-                return by_section, RESOLUTION_SECTION
+        section_target, section_resolution = cls._section_attachment(chunks, section_slug, page_number)
+        if section_target is not None:
+            return section_target, section_resolution
 
-        # --- Palier 3 : page -------------------------------------------------------------
+        page_target = cls._page_attachment(chunks, page_number)
+        if page_target is not None:
+            return page_target, RESOLUTION_PAGE
         page = cls._coerce_positive_int(page_number)
-        if page is not None:
-            by_page = next((c for c in chunks if c.page_number is not None and c.page_number == page), None)
-            if by_page:
-                return by_page, RESOLUTION_PAGE
-
-        # --- Palier 4 : recouvrement lexical (presomption) -------------------------------
+        page_chunks = [chunk for chunk in chunks if page is not None and chunk.page_number == page]
+        if page_chunks:
+            return cls._lexical_attachment(card_text, page_chunks, doc_id)
         return cls._lexical_attachment(card_text, chunks, doc_id)
+
+    @classmethod
+    def _exact_attachment(cls, chunks: list[DocumentChunkModel], source_chunk_id: int | None) -> DocumentChunkModel | None:
+        """Retourne le fragment exact seulement s'il appartient au document chargé."""
+        exact_chunk_id = cls._coerce_positive_int(source_chunk_id)
+        if exact_chunk_id is None:
+            return None
+        return next((chunk for chunk in chunks if chunk.id == exact_chunk_id), None)
+
+    @classmethod
+    def _single_block_attachment(cls, chunks: list[DocumentChunkModel], route: dict[str, Any]) -> tuple[DocumentChunkModel | None, str | None, int | None]:
+        """Résout une provenance mono-bloc par ID, puis section et page."""
+        by_block_id = cls._first_chunk_by_id(chunks, route.get("chunk_id"))
+        if by_block_id is not None:
+            return by_block_id, RESOLUTION_EXACT, cls._coerce_positive_int(route.get("page_number"))
+
+        heading = route.get("heading_path")
+        page = cls._coerce_positive_int(route.get("page_number"))
+        if not heading or not str(heading).strip():
+            return None, None, page
+        matches = cls._matching_chunks_by_section(chunks, clean_source_slug(str(heading)))
+        if len(matches) == 1:
+            return matches[0], RESOLUTION_SECTION, page
+        page_matches = [chunk for chunk in matches if chunk.page_number == page] if page is not None else []
+        if len(page_matches) == 1:
+            return page_matches[0], RESOLUTION_PAGE, page
+        return None, None, page
+
+    @classmethod
+    def _section_attachment(cls, chunks: list[DocumentChunkModel], section_slug: str, page_number: int | None) -> tuple[DocumentChunkModel | None, str | None]:
+        """Résout une section unique ou sa collision départagée par page."""
+        if not section_slug:
+            return None, None
+        matches = cls._matching_chunks_by_section(chunks, section_slug)
+        if len(matches) == 1:
+            return matches[0], RESOLUTION_SECTION
+        page = cls._coerce_positive_int(page_number)
+        page_matches = [chunk for chunk in matches if chunk.page_number == page] if page is not None else []
+        if len(page_matches) == 1:
+            return page_matches[0], RESOLUTION_PAGE
+        return None, None
+
+    @classmethod
+    def _page_attachment(cls, chunks: list[DocumentChunkModel], page_number: int | None) -> DocumentChunkModel | None:
+        """Retourne le fragment de la page déclarée seulement si elle n'en contient qu'un."""
+        page = cls._coerce_positive_int(page_number)
+        if page is None:
+            return None
+        matches = [chunk for chunk in chunks if chunk.page_number == page]
+        return matches[0] if len(matches) == 1 else None
+
+    @classmethod
+    def _diagnostic_section_slug(cls, llm_section: str | None, source_blocks: list[dict[str, Any]] | None) -> str:
+        """Normalise la route de section exposée par le diagnostic."""
+        if llm_section and str(llm_section).strip():
+            return clean_source_slug(str(llm_section))
+        if source_blocks and len(source_blocks) == 1:
+            block_heading = source_blocks[0].get("heading_path")
+            if block_heading and str(block_heading).strip():
+                return clean_source_slug(str(block_heading))
+        return ""
+
+    @classmethod
+    def _diagnostic_attempted_tiers(
+        cls,
+        *,
+        section_slug: str,
+        section_candidates: list[DocumentChunkModel],
+        source_chunk_id: int | None,
+        page_number: int | None,
+        source_blocks: list[dict[str, Any]] | None,
+        resolution: str | None,
+        resolved: DocumentChunkModel | None,
+    ) -> list[str]:
+        """Déduit les paliers visités par le résolveur pour les paramètres fournis."""
+        if resolution == RESOLUTION_EXACT:
+            return [RESOLUTION_EXACT]
+        if source_blocks and len(source_blocks) > 1:
+            return [RESOLUTION_EXACT, RESOLUTION_LEXICAL]
+        tiers: list[str] = []
+        if source_chunk_id is not None or source_blocks:
+            tiers.append(RESOLUTION_EXACT)
+        if section_slug:
+            tiers.append(RESOLUTION_SECTION)
+        unique_section = len(section_candidates) == 1 and resolution == RESOLUTION_SECTION
+        if cls._coerce_positive_int(page_number) is not None and not unique_section:
+            tiers.append(RESOLUTION_PAGE)
+        if resolution == RESOLUTION_LEXICAL or resolved is None:
+            tiers.append(RESOLUTION_LEXICAL)
+        return tiers
+
+    @classmethod
+    def _attachment_candidate_summaries(cls, doc_id: int, candidates: list[DocumentChunkModel]) -> list[dict[str, Any]]:
+        """Construit un aperçu borné des candidats de section."""
+        document = DocumentModel.get_or_none(DocumentModel.id == doc_id)
+        return [
+            {
+                "chunk_id": candidate.id,
+                "document_id": doc_id,
+                "document_title": document.title if document is not None else None,
+                "page_number": candidate.page_number,
+                "heading_path": candidate.heading_path,
+                "excerpt": (candidate.content or "")[:240],
+            }
+            for candidate in candidates
+        ]
+
+    @classmethod
+    def diagnose_attachment(
+        cls,
+        doc_id: int,
+        card_text: str | None = None,
+        llm_section: str | None = None,
+        source_chunk_id: int | None = None,
+        page_number: int | None = None,
+        source_blocks: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Expose la résolution et les collisions de section sans changer le contrat historique."""
+        section_slug = cls._diagnostic_section_slug(llm_section, source_blocks)
+        diagnostic_page = page_number
+        if diagnostic_page is None and source_blocks and len(source_blocks) == 1:
+            diagnostic_page = cls._coerce_positive_int(source_blocks[0].get("page_number"))
+        chunks = list(DocumentChunkModel.select().where(DocumentChunkModel.document == doc_id))
+        section_candidates = cls._matching_chunks_by_section(chunks, section_slug) if section_slug else []
+        section_collision = len(section_candidates) > 1
+        if source_blocks and len(source_blocks) > 1:
+            route_candidates: dict[int, DocumentChunkModel] = {}
+            for route in source_blocks:
+                heading = route.get("heading_path")
+                route_matches = cls._matching_chunks_by_section(chunks, clean_source_slug(str(heading))) if heading and str(heading).strip() else []
+                section_collision = section_collision or len(route_matches) > 1
+                for candidate in route_matches:
+                    route_candidates[candidate.id] = candidate
+            section_candidates = list(route_candidates.values())
+        resolved, resolution = cls.resolve_attachment(
+            doc_id=doc_id,
+            card_text=card_text,
+            llm_section=llm_section,
+            source_chunk_id=source_chunk_id,
+            page_number=page_number,
+            source_blocks=source_blocks,
+        )
+        collision = section_collision or len(section_candidates) > 1
+        status = "ambiguous" if resolved is None and collision else "resolved" if resolved is not None else "unresolved"
+        return {
+            "status": status,
+            "resolution": resolution,
+            "attempted_tiers": cls._diagnostic_attempted_tiers(
+                section_slug=section_slug,
+                section_candidates=section_candidates,
+                source_chunk_id=source_chunk_id,
+                page_number=diagnostic_page,
+                source_blocks=source_blocks,
+                resolution=resolution,
+                resolved=resolved,
+            ),
+            "section_collision": collision,
+            "candidates": cls._attachment_candidate_summaries(doc_id, section_candidates),
+            "resolved_chunk_id": resolved.id if resolved is not None else None,
+        }
 
     @classmethod
     def _lexical_attachment(cls, card_text: str | None, chunks: list[DocumentChunkModel], doc_id: int) -> tuple[DocumentChunkModel | None, str | None]:
@@ -1054,7 +1202,15 @@ class CoverageAlignmentService:
             if hit is None:
                 heading = route.get("heading_path")
                 if heading and str(heading).strip():
-                    hit = _keep(cls._match_chunks_by_section(chunks, clean_source_slug(str(heading))))
+                    heading_matches = cls._matching_chunks_by_section(chunks, clean_source_slug(str(heading)))
+                    route_page = cls._coerce_positive_int(route.get("page_number"))
+                    page_matches = [chunk for chunk in heading_matches if chunk.page_number == route_page] if route_page is not None else []
+                    if len(page_matches) == 1:
+                        _keep(page_matches[0])
+                    else:
+                        for heading_match in heading_matches:
+                            _keep(heading_match)
+                    hit = heading_matches[0] if heading_matches else None
             if hit is None:
                 page_num = cls._coerce_positive_int(route.get("page_number"))
                 if page_num is not None:
