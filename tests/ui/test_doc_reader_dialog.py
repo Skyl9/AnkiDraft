@@ -2,7 +2,7 @@
 
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from PySide6.QtCore import Qt, QUrl
@@ -145,14 +145,20 @@ def test_help_tab_in_settings_modal(qtbot: Any) -> None:
 
 
 @pytest.mark.ui
-def test_main_window_routing_lifecycle_guide(qtbot: Any) -> None:
+def test_main_window_routing_lifecycle_guide(qtbot: Any, mock_db: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     from ankidraft.ui.main_window import MainWindow
 
-    win = MagicMock(spec=MainWindow)
-    # Test _on_command_selected
-    MainWindow._on_command_selected(win, "action.lifecycle_guide")
-    assert win._open_lifecycle_guide.call_count == 1
+    monkeypatch.setattr(MainWindow, "_check_for_updates", lambda self: None)
+    monkeypatch.setattr(MainWindow, "_check_pending_crash_report", lambda self: None)
+    monkeypatch.setattr(MainWindow, "_check_uncompleted_pipeline_runs", lambda self: None)
+    monkeypatch.setattr(MainWindow, "_init_mcp_daemon", lambda self: None)
+    with patch("ankidraft.ui.views.dashboard_view.StatsWorker.start"):
+        window = MainWindow(ai_manager=None)
+    qtbot.addWidget(window)
+    window._open_lifecycle_guide = MagicMock()  # type: ignore[method-assign]
 
-    # Test _on_view_selected
-    MainWindow._on_view_selected(win, "lifecycle_guide")
-    assert win._open_lifecycle_guide.call_count == 2
+    window._on_command_selected("action.lifecycle_guide")
+    assert window._open_lifecycle_guide.call_count == 1  # type: ignore[attr-defined]
+
+    window._on_view_selected("lifecycle_guide")
+    assert window._open_lifecycle_guide.call_count == 2  # type: ignore[attr-defined]

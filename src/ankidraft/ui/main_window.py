@@ -949,92 +949,80 @@ class MainWindow(QMainWindow):
 
             SystemNotificationService.get_instance().clear_unread_badge()
 
-    def _on_view_selected(self, view_id: str, data: dict | None = None) -> None:
-        """Navigation: instancie la vue à la demande (Lazy Loading) et switch.
-
-        La navigation est volontairement libre : les vues vivent dans un `QStackedWidget`
-        et survivent au switch, changer d'onglet n'est pas une action destructive. Le
-        contrôle `is_dirty()` est réservé à `closeEvent` et `switch_to_profile` via
-        `_confirm_discard_unsaved_work()`.
-        """
+    def _handle_special_view_selection(self, view_id: str) -> bool:
         if view_id == "settings":
             self._open_settings_modal()
-            return
+            return True
         if view_id == "shortcuts":
             self.open_settings(initial_tab=7)
-            return
+            return True
         if view_id == "shortcuts_doc":
             from ankidraft.ui.widgets.settings_modal.tabs.keyboard_tab import DOC_SHORTCUTS_URL
 
             QDesktopServices.openUrl(QUrl(DOC_SHORTCUTS_URL))
-            return
+            return True
         if view_id == "lifecycle_guide":
             self._open_lifecycle_guide()
-            return
+            return True
         if view_id == "tour":
             self.start_tour_guide()
+            return True
+        return False
+
+    def _construct_view_widget(self, entry: Any) -> Any | None:
+        cls: Any = entry() if callable(entry) and not isinstance(entry, type) else entry
+        if cls == DummyView:
+            return None
+        if not isinstance(cls, type):
+            return cls
+        try:
+            return cast(Any, cls)(ai_manager=self.ai_manager, profile_name=self.profile_name)
+        except TypeError:
+            try:
+                return cast(Any, cls)(ai_manager=self.ai_manager)
+            except TypeError:
+                return cast(Any, cls)()
+
+    def _connect_view_widget_signals(self, view_id: str, widget: Any) -> None:
+        if hasattr(widget, "set_shortcut_manager") and hasattr(self, "shortcut_manager"):
+            widget.set_shortcut_manager(self.shortcut_manager)
+
+        for signal_name, slot in (
+            ("request_navigation", self._on_view_selected),
+            ("dashboard_data_updated", self._on_dashboard_data_updated),
+            ("explore_intro_example_requested", self.switch_to_intro_example),
+            ("leave_intro_example_requested", self.leave_intro_example_profile),
+            ("launch_tour_track_requested", self.start_tour_guide),
+        ):
+            if hasattr(widget, signal_name):
+                getattr(widget, signal_name).connect(slot)
+
+        if view_id != "consultant":
             return
+        for signal_name, slot in (
+            ("mcp_start_requested", self.start_mcp_server),
+            ("mcp_stop_requested", self.stop_mcp_server),
+            ("mcp_restart_requested", self.restart_mcp_server),
+            ("mcp_rotate_token_requested", self.rotate_mcp_token),
+        ):
+            if hasattr(widget, signal_name):
+                getattr(widget, signal_name).connect(slot)
 
-        if self._current_view_id == view_id and not data:
+        current_status = self.mcp_status_widget.current_status if hasattr(self, "mcp_status_widget") else "stopped"
+        port = getattr(self.mcp_daemon, "port", None) if self.mcp_daemon else None
+        token = getattr(self.mcp_daemon, "token", None) if self.mcp_daemon else None
+        if hasattr(widget, "mcp_dashboard"):
+            widget.mcp_dashboard.set_status(current_status, port=port, token=token)
+
+    def _instantiate_registered_view(self, view_id: str) -> None:
+        if view_id not in self._view_registry:
             return
-
-        # Lazy Instantiation de la vue réelle si c'est encore un DummyView
-        if view_id in self._view_registry:
-            cat, icon, title, entry = self._view_registry[view_id]
-            current_widget = self._view_widgets.get(view_id)
-            if isinstance(current_widget, DummyView):
-                # Résolution paresseuse : fabrique (lambda) -> classe, ou classe directe.
-                cls: Any = entry() if callable(entry) and not isinstance(entry, type) else entry
-                if cls != DummyView:
-                    if isinstance(cls, type):
-                        try:
-                            real_widget = cast(Any, cls)(ai_manager=self.ai_manager, profile_name=self.profile_name)
-                        except TypeError:
-                            try:
-                                real_widget = cast(Any, cls)(ai_manager=self.ai_manager)
-                            except TypeError:
-                                real_widget = cast(Any, cls)()
-                    else:
-                        # La fabrique (ex: vue d'addon) a deja retourne une instance prête.
-                        real_widget = cls
-
-                if hasattr(real_widget, "set_shortcut_manager") and hasattr(self, "shortcut_manager"):
-                    real_widget.set_shortcut_manager(self.shortcut_manager)
-
-                if hasattr(real_widget, "request_navigation"):
-                    real_widget.request_navigation.connect(self._on_view_selected)
-
-                if hasattr(real_widget, "dashboard_data_updated"):
-                    real_widget.dashboard_data_updated.connect(self._on_dashboard_data_updated)
-
-                if hasattr(real_widget, "explore_intro_example_requested"):
-                    real_widget.explore_intro_example_requested.connect(self.switch_to_intro_example)
-
-                if hasattr(real_widget, "leave_intro_example_requested"):
-                    real_widget.leave_intro_example_requested.connect(self.leave_intro_example_profile)
-
-                if hasattr(real_widget, "launch_tour_track_requested"):
-                    real_widget.launch_tour_track_requested.connect(self.start_tour_guide)
-
-                if view_id == "consultant":
-                    if hasattr(real_widget, "mcp_start_requested"):
-                        real_widget.mcp_start_requested.connect(self.start_mcp_server)
-                    if hasattr(real_widget, "mcp_stop_requested"):
-                        real_widget.mcp_stop_requested.connect(self.stop_mcp_server)
-                    if hasattr(real_widget, "mcp_restart_requested"):
-                        real_widget.mcp_restart_requested.connect(self.restart_mcp_server)
-                    if hasattr(real_widget, "mcp_rotate_token_requested"):
-                        real_widget.mcp_rotate_token_requested.connect(self.rotate_mcp_token)
-                    # Resynchroniser immédiatement l'état réel du serveur MCP sur le cockpit
-                    # venant d'être instanciée (lazy-loading), afin que le reflet du tableau de
-                    # bord MCP ne reste pas figé à "Arrêté" alors que le serveur tourne déjà.
-                    current_status = self.mcp_status_widget.current_status if hasattr(self, "mcp_status_widget") else "stopped"
-                    port = getattr(self.mcp_daemon, "port", None) if self.mcp_daemon else None
-                    token = getattr(self.mcp_daemon, "token", None) if self.mcp_daemon else None
-                    if hasattr(real_widget, "mcp_dashboard"):
-                        real_widget.mcp_dashboard.set_status(current_status, port=port, token=token)
-
-                # Remplacer le placeholder par la vraie vue dans QStackedWidget
+        _, icon, title, entry = self._view_registry[view_id]
+        current_widget = self._view_widgets.get(view_id)
+        if isinstance(current_widget, DummyView):
+            real_widget = self._construct_view_widget(entry)
+            if real_widget is not None:
+                self._connect_view_widget_signals(view_id, real_widget)
                 idx = self.stacked_widget.indexOf(current_widget)
                 if idx != -1:
                     self.stacked_widget.removeWidget(current_widget)

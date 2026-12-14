@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt
@@ -310,27 +310,27 @@ class TestSegmentedTabBar:
 class TestTransverseNavigationRouting:
     """Vérifie le routage transverse des paramètres dans MainWindow."""
 
-    def test_documents_view_receives_doc_id(self, monkeypatch: Any) -> None:
+    def test_documents_view_receives_doc_id(self, qtbot: Any, mock_db: Any, monkeypatch: Any) -> None:
         from ankidraft.ui.main_window import MainWindow
 
-        # Mock app components to test _on_view_selected logic cleanly
-        window = MagicMock(spec=MainWindow)
-        mock_doc_view = MagicMock(spec=QWidget)
-        mock_doc_view._select_doc_id_in_tree = MagicMock()
+        monkeypatch.setattr(MainWindow, "_check_for_updates", lambda self: None)
+        monkeypatch.setattr(MainWindow, "_check_pending_crash_report", lambda self: None)
+        monkeypatch.setattr(MainWindow, "_check_uncompleted_pipeline_runs", lambda self: None)
+        monkeypatch.setattr(MainWindow, "_init_mcp_daemon", lambda self: None)
+        with patch("ankidraft.ui.views.dashboard_view.StatsWorker.start"):
+            window = MainWindow(ai_manager=None)
+        qtbot.addWidget(window)
 
-        window._current_view_id = None
+        mock_doc_view = QWidget()
+        mock_doc_view._select_doc_id_in_tree = MagicMock()  # type: ignore[attr-defined]
+        window.stacked_widget.addWidget(mock_doc_view)
         window._view_registry = {}
         window._view_widgets = {"documents": mock_doc_view}
-        window.stacked_widget = MagicMock()
-        window.topbar = None
-        window.current_layout = None
 
-        # Appel de la logique _on_view_selected avec doc_id
-        MainWindow._on_view_selected(window, "documents", {"doc_id": "doc_42"})
+        window._on_view_selected("documents", {"doc_id": "doc_42"})
 
-        # Vérifier que la vue a bien reçu la sélection de doc_id
-        mock_doc_view._select_doc_id_in_tree.assert_called_once_with("doc_42")
-        window.stacked_widget.setCurrentWidget.assert_called_once_with(mock_doc_view)
+        mock_doc_view._select_doc_id_in_tree.assert_called_once_with("doc_42")  # type: ignore[attr-defined]
+        assert window.stacked_widget.currentWidget() is mock_doc_view
 
 
 class TestTabIconColors:

@@ -1959,7 +1959,7 @@ Souhaitez-vous reprendre l&apos;exécution de ce pipeline ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+382"/>
+        <location line="+379"/>
         <source>Vous avez du travail non enregistré dans :
 %1
 
@@ -20245,7 +20245,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../../ui/main_window.py" line="-1035"/>
+        <location filename="../../ui/main_window.py" line="-1032"/>
         <source>Nouveau jeton d&apos;authentification MCP généré.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -20255,7 +20255,7 @@ Tous les clients MCP externes connectés (Claude Desktop, etc.) devront être mi
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+553"/>
+        <location line="+550"/>
         <source>Modifications non sauvegardées</source>
         <translation type="unfinished"></translation>
     </message>
