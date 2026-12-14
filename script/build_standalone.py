@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import platform
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -378,16 +379,21 @@ def sign_macos_bundle(dist_dir: Path) -> None:
 
 def update_macos_plist_metadata(dist_dir: Path, version: str) -> None:
     """Met à jour le fichier Info.plist avec les versions et identifiants officiels."""
-    import re
-
     plist_path = dist_dir / "Contents" / "Info.plist"
     if not plist_path.exists():
         return
     try:
-        content = plist_path.read_text(encoding="utf-8")
-        content = re.sub(r"(<key>CFBundleShortVersionString</key>\s*<string>)[^<]*(</string>)", rf"\g<1>{version}\g<2>", content)
-        content = re.sub(r"(<key>CFBundleVersion</key>\s*<string>)[^<]*(</string>)", rf"\g<1>{version}\g<2>", content)
-        plist_path.write_text(content, encoding="utf-8")
+        with plist_path.open("rb") as plist_file:
+            metadata = plistlib.load(plist_file)
+
+        metadata["CFBundleIdentifier"] = "org.ankidraft.AnkiDraft"
+        metadata["CFBundleName"] = "AnkiDraft"
+        metadata["CFBundleShortVersionString"] = version
+        metadata["CFBundleVersion"] = version
+        metadata["LSUIElement"] = False
+
+        with plist_path.open("wb") as plist_file:
+            plistlib.dump(metadata, plist_file, fmt=plistlib.FMT_XML, sort_keys=False)
         logger.info("Info.plist mis à jour avec la version v%s", version)
     except Exception as err:
         logger.warning("Impossible de mettre à jour Info.plist : %s", err)

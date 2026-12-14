@@ -4,7 +4,7 @@
 <context>
     <name></name>
     <message>
-        <location filename="../../__main__.py" line="+341"/>
+        <location filename="../../__main__.py" line="+349"/>
         <source>Espace de travail en cours d&apos;utilisation</source>
         <translation type="unfinished"></translation>
     </message>

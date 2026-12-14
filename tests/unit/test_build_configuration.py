@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import plistlib
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -16,6 +17,25 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 @pytest.mark.unit
 class TestBuildConfiguration:
     """Valide les garde-fous de packaging et l'exclusion des modules tiers non requis."""
+
+    def test_update_macos_plist_metadata_sets_bundle_identity_and_versions(self, tmp_path: Path) -> None:
+        """Le plist final reçoit une identité stable avant signature du bundle."""
+        from script.build_standalone import update_macos_plist_metadata
+
+        plist_path = tmp_path / "AnkiDraft.app" / "Contents" / "Info.plist"
+        plist_path.parent.mkdir(parents=True)
+        with plist_path.open("wb") as plist_file:
+            plistlib.dump({"LSUIElement": True}, plist_file)
+
+        update_macos_plist_metadata(plist_path.parents[1], "2.4.0")
+
+        with plist_path.open("rb") as plist_file:
+            metadata = plistlib.load(plist_file)
+        assert metadata["CFBundleIdentifier"] == "org.ankidraft.AnkiDraft"
+        assert metadata["CFBundleName"] == "AnkiDraft"
+        assert metadata["CFBundleShortVersionString"] == "2.4.0"
+        assert metadata["CFBundleVersion"] == "2.4.0"
+        assert metadata.get("LSUIElement", False) is False
 
     def test_nuitka_config_excludes_anki_and_aqt(self) -> None:
         """Vérifie que nuitka_config.json contient anki et aqt dans nofollow_imports."""

@@ -4,6 +4,8 @@ Ce module assure l'ordre d'initialisation critique : préparation des chemins ma
 logging asynchrone, verrou de profil, migrations de base de données, puis ouverture de la fenêtre principale.
 """
 
+import contextlib
+import ctypes
 import os
 import sys
 from pathlib import Path
@@ -64,7 +66,7 @@ os.environ["QT_LOGGING_RULES"] = "qt.webenginecontext.*=false"
 import argparse
 from collections.abc import Callable
 
-from PySide6.QtGui import QFont, QIcon
+from PySide6.QtGui import QFont, QGuiApplication, QIcon
 from PySide6.QtWidgets import QApplication
 
 from ankidraft.services.profile_manager import ProfileManager
@@ -258,8 +260,14 @@ def main(argv: list[str] | None = None) -> None:
         shutdown_logging()
         sys.exit(exit_code)
 
+    if sys.platform == "win32":
+        with contextlib.suppress(Exception):
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("AnkiDraft.App")
+
     QCoreApplication.setOrganizationName(get_settings_org_name())
     QCoreApplication.setApplicationName(get_settings_app_name())
+    if sys.platform == "linux":
+        QGuiApplication.setDesktopFileName("ankidraft")
 
     app = QApplication(sys.argv)
 
