@@ -52,7 +52,7 @@ class DummyView(QWidget):
 
 
 class MainWindow(QMainWindow):
-    """Fenêtre principale ankiforge_obsidian."""
+    """Fenêtre principale d’AnkiDraft."""
 
     #: view_id -> (catégorie, icône, titre, fabrique_ou_classe)
     #:
@@ -1030,45 +1030,54 @@ class MainWindow(QMainWindow):
                     self.stacked_widget.insertWidget(idx, real_widget)
                     self._view_widgets[view_id] = real_widget
 
-            if self.topbar and hasattr(self.topbar, "update_breadcrumb"):
-                self.topbar.update_breadcrumb(title, icon)
+        if self.topbar and hasattr(self.topbar, "update_breadcrumb"):
+            self.topbar.update_breadcrumb(title, icon)
 
+    def _apply_navigation_context(self, view_id: str, widget: Any, data: dict | None) -> None:
+        if view_id == "edition" and isinstance(data, dict):
+            if "note_id" in data and hasattr(widget, "select_note_by_id"):
+                widget.select_note_by_id(data["note_id"])
+            if "note_type_id" in data and hasattr(widget, "_on_model_selected"):
+                widget._on_model_selected(data["note_type_id"], data.get("note_type_name", ""))
+
+        if view_id == "creation" and isinstance(data, dict):
+            if hasattr(widget, "load_context"):
+                widget.load_context(data)
+            elif "prompt" in data and hasattr(widget, "_open_document_tab"):
+                widget._open_document_tab(title=data.get("title", "Forge IA"), content=data["prompt"])
+
+        if view_id == "analysis" and isinstance(data, dict):
+            if "tab" in data and hasattr(widget, "set_active_tab_by_name"):
+                widget.set_active_tab_by_name(data["tab"])
+            if "doc_id" in data and hasattr(widget, "open_document_inspector"):
+                widget.open_document_inspector(data["doc_id"])
+
+        if view_id == "documents" and isinstance(data, dict) and "doc_id" in data and hasattr(widget, "_select_doc_id_in_tree"):
+            widget._select_doc_id_in_tree(data["doc_id"])
+
+    def _activate_navigation_view(self, view_id: str, widget: Any, data: dict | None) -> None:
+        self.stacked_widget.setCurrentWidget(widget)
+        if hasattr(self, "shortcut_manager") and self.shortcut_manager:
+            self.shortcut_manager.set_active_view(widget)
+        self._current_view_id = view_id
+        logger.info("Navigation vers la vue '%s' (avec contexte: %s)", view_id, bool(data))
+        if hasattr(self, "current_layout") and self.current_layout:
+            self.current_layout.set_active_view(view_id)
+        if hasattr(widget, "refresh_data"):
+            widget.refresh_data()
+        self._apply_navigation_context(view_id, widget, data)
+        event_bus.publish(ViewNavigatedEvent(view_id=view_id))
+
+    def _on_view_selected(self, view_id: str, data: dict | None = None) -> None:
+        """Navigation paresseuse vers une vue, suivie de l'application de son contexte."""
+        if self._handle_special_view_selection(view_id):
+            return
+        if self._current_view_id == view_id and not data:
+            return
+        self._instantiate_registered_view(view_id)
         widget = self._view_widgets.get(view_id)
         if widget:
-            self.stacked_widget.setCurrentWidget(widget)
-            if hasattr(self, "shortcut_manager") and self.shortcut_manager:
-                self.shortcut_manager.set_active_view(widget)
-            self._current_view_id = view_id
-            logger.info("Navigation vers la vue '%s' (avec contexte: %s)", view_id, bool(data))
-            if hasattr(self, "current_layout") and self.current_layout:
-                self.current_layout.set_active_view(view_id)
-
-            if hasattr(widget, "refresh_data"):
-                cast(Any, widget).refresh_data()
-
-            if view_id == "edition" and isinstance(data, dict):
-                if "note_id" in data and hasattr(widget, "select_note_by_id"):
-                    cast(Any, widget).select_note_by_id(data["note_id"])
-                if "note_type_id" in data and hasattr(widget, "_on_model_selected"):
-                    cast(Any, widget)._on_model_selected(data["note_type_id"], data.get("note_type_name", ""))
-
-            if view_id == "creation" and isinstance(data, dict):
-                if hasattr(widget, "load_context"):
-                    cast(Any, widget).load_context(data)
-                elif "prompt" in data and hasattr(widget, "_open_document_tab"):
-                    cast(Any, widget)._open_document_tab(title=data.get("title", "Forge IA"), content=data["prompt"])
-
-            if view_id == "analysis" and isinstance(data, dict):
-                if "tab" in data and hasattr(widget, "set_active_tab_by_name"):
-                    cast(Any, widget).set_active_tab_by_name(data["tab"])
-                if "doc_id" in data and hasattr(widget, "open_document_inspector"):
-                    cast(Any, widget).open_document_inspector(data["doc_id"])
-
-            if view_id == "documents" and isinstance(data, dict) and "doc_id" in data and hasattr(widget, "_select_doc_id_in_tree"):
-                cast(Any, widget)._select_doc_id_in_tree(data["doc_id"])
-
-            event_bus.publish(ViewNavigatedEvent(view_id=view_id))
-
+            self._activate_navigation_view(view_id, widget, data)
         self._refresh_nav_badges()
 
     def _refresh_nav_badges(self) -> None:
