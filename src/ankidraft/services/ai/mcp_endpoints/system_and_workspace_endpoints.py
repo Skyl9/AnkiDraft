@@ -215,7 +215,7 @@ def _register_workspace_agent_guide_resource(server: MCPServer) -> None:
 
 
 def _all_tool_functions() -> tuple[Any, ...]:
-    """Retourne les wrappers des 94 outils sans importer la façade serveur."""
+    """Retourne les wrappers des 96 outils sans importer la façade serveur."""
     from ankidraft.services.ai.mcp_endpoints.albums_and_audio_endpoints import ALBUMS_AND_AUDIO_ENDPOINTS
     from ankidraft.services.ai.mcp_endpoints.cards_endpoints import CARD_ENDPOINTS
     from ankidraft.services.ai.mcp_endpoints.decks_and_hygiene_endpoints import DECKS_AND_HYGIENE_ENDPOINTS
