@@ -15,6 +15,16 @@ def search_document(query: str, document_id: int) -> str:
     return MCPToolRegistry.search_document(query=query, document_id=document_id)
 
 
+def propose_anchor_correction(note_id: int, document_id: int, target_chunk_id: int, reason: str = "") -> str:
+    """Soumet une correction d'ancrage documentaire au Garde-Fou humain."""
+    return MCPToolRegistry.propose_anchor_correction(
+        note_id=note_id,
+        document_id=document_id,
+        target_chunk_id=target_chunk_id,
+        reason=reason,
+    )
+
+
 def get_pdf_page_inventory(document_id: int, limit: int = 100, offset: int = 0) -> str:
     """Retourne une tranche de l'inventaire physique d'un PDF et de sa couverture par fragments."""
     return MCPToolRegistry.get_pdf_page_inventory(document_id=document_id, limit=limit, offset=offset)
@@ -227,6 +237,7 @@ def query_peewee(sql_query: str, limit: int = 50, offset: int = 0) -> str:
 
 
 DOCUMENTS_ENDPOINT_NAMES = (
+    "propose_anchor_correction",
     "search_knowledge_context",
     "search_document",
     "get_pdf_page_inventory",

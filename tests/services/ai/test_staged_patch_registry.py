@@ -1,23 +1,275 @@
 """Tests unitaires et d'intégration pour le registre StagedPatch et Two-Phase Commit MCP."""
 
+import asyncio
 import json
+from typing import Any
 
 import pytest
 
 from ankidraft.database.models import (
     CardModel,
     DeckModel,
+    DocumentChunkModel,
+    DocumentModel,
+    NoteChunkLinkModel,
     NoteModel,
     NoteTypeModel,
     NoteVersionModel,
     StagedBundleModel,
+    StagedPatchModel,
     db,
 )
 from ankidraft.services.ai.mcp_server import mcp
+from ankidraft.services.ai.mcp_tool_registry import MCPToolRegistry
 from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
 from ankidraft.utils.event_bus import MCPBundleStagedEvent, MCPPatchAbortedEvent, event_bus
 
 pytestmark = pytest.mark.integration
+
+
+def _extract_tool_text(result: Any) -> str:
+    return str(result.content[0].text) if hasattr(result, "content") and result.content else str(result)
+
+
+def test_propose_anchor_correction_stages_without_mutating_note(sample_data):
+    note = sample_data["note"]
+    document = DocumentModel.create(title="Cours ancrage test", file_type="md")
+    old_chunk = DocumentChunkModel.create(
+        document=document,
+        chunk_index=0,
+        heading_path="Chapitre > Ancienne section",
+        content="Texte de l’ancienne cible.",
+        content_hash="anchor-old",
+    )
+    new_chunk = DocumentChunkModel.create(
+        document=document,
+        chunk_index=1,
+        heading_path="Chapitre > Section correcte",
+        content="Texte de la nouvelle cible.",
+        content_hash="anchor-new",
+    )
+    original_tags = note.tags
+    original_version_id = note.versions.where(NoteVersionModel.is_active == True).get().id  # noqa: E712
+    NoteChunkLinkModel.create(note=note, chunk=old_chunk, is_hallucinating=True, resolution="section")
+
+    result = json.loads(MCPToolRegistry.propose_anchor_correction(note.id, document.id, new_chunk.id))
+
+    assert result["outcome"] == "staged"
+    patch = StagedPatchRegistry.get_patch(result["patch_id"])
+    assert patch is not None
+    assert patch.patch_type == "anchor_correction"
+    assert patch.status == "pending"
+    assert NoteChunkLinkModel.get(NoteChunkLinkModel.note == note).chunk_id == old_chunk.id
+    assert note.tags == original_tags
+    assert note.versions.where(NoteVersionModel.is_active == True).get().id == original_version_id  # noqa: E712
+
+
+def test_anchor_correction_acceptance_re_resolves_after_reindex_and_preserves_other_links(sample_data):
+    note = sample_data["note"]
+    document = DocumentModel.create(title="Cours ancrage réindexation", file_type="md")
+    other_document = DocumentModel.create(title="Autre cours ancrage", file_type="md")
+    old_chunk = DocumentChunkModel.create(document=document, chunk_index=0, heading_path="Chapitre > Ancienne", content="Ancien passage.", content_hash="reindex-old")
+    proposed_chunk = DocumentChunkModel.create(
+        document=document, chunk_index=1, heading_path="Chapitre > Cible", page_number=12, content="Passage cible stable après réindexation.", content_hash="reindex-target"
+    )
+    other_chunk = DocumentChunkModel.create(document=other_document, chunk_index=0, heading_path="Autre", content="Autre document.", content_hash="reindex-other")
+    NoteChunkLinkModel.create(note=note, chunk=old_chunk, is_hallucinating=True, resolution="section")
+    other_link = NoteChunkLinkModel.create(note=note, chunk=other_chunk, resolution="exact")
+    original_version_id = note.versions.where(NoteVersionModel.is_active == True).get().id  # noqa: E712
+    result = json.loads(MCPToolRegistry.propose_anchor_correction(note.id, document.id, proposed_chunk.id))
+    patch = StagedPatchRegistry.get_patch(result["patch_id"])
+    assert patch is not None
+
+    old_chunk.delete_instance()
+    proposed_chunk.delete_instance()
+    DocumentChunkModel.create(document=document, chunk_index=0, heading_path="Réindexation", content="Fragment intermédiaire.", content_hash="reindex-filler")
+    current_target = DocumentChunkModel.create(
+        document=document,
+        chunk_index=1,
+        heading_path="Chapitre > Cible",
+        page_number=12,
+        content="Passage cible stable après réindexation.",
+        content_hash="reindex-target-new",
+    )
+    DocumentChunkModel.create(
+        document=document,
+        chunk_index=2,
+        heading_path="Chapitre > Cible",
+        page_number=50,
+        content="Passage homonyme sur une autre page.",
+        content_hash="reindex-collision",
+    )
+    assert current_target.id != proposed_chunk.id
+
+    applied = StagedPatchRegistry.apply_staged_patch(patch.patch_id)
+
+    assert applied["status"] == "applied"
+    assert applied["chunk_id"] == current_target.id
+    links = list(NoteChunkLinkModel.select().where(NoteChunkLinkModel.note == note))
+    assert {(link.chunk_id, link.is_hallucinating) for link in links} == {
+        (current_target.id, True),
+        (other_link.chunk_id, False),
+    }
+    assert next(link for link in links if link.chunk_id == current_target.id).resolution == "page"
+    updated_note = NoteModel.get_by_id(note.id)
+    assert "source:cours_ancrage_réindexation" in updated_note.tags
+    assert "section:chapitre_cible" in updated_note.tags
+    assert updated_note.versions.where(NoteVersionModel.is_active == True).get().id == original_version_id  # noqa: E712
+    assert StagedPatchRegistry.get_patch(patch.patch_id).status == "applied"
+
+
+def test_anchor_correction_rejection_does_not_change_provenance(sample_data):
+    note = sample_data["note"]
+    document = DocumentModel.create(title="Cours ancrage refus", file_type="md")
+    old_chunk = DocumentChunkModel.create(document=document, chunk_index=0, heading_path="Ancien", content="Ancien.", content_hash="reject-old")
+    target = DocumentChunkModel.create(document=document, chunk_index=1, heading_path="Nouveau", content="Nouveau.", content_hash="reject-new")
+    link = NoteChunkLinkModel.create(note=note, chunk=old_chunk, is_hallucinating=False, resolution="section")
+    original_tags = note.tags
+    result = json.loads(MCPToolRegistry.propose_anchor_correction(note.id, document.id, target.id))
+    patch = StagedPatchRegistry.get_patch(result["patch_id"])
+    assert patch is not None
+
+    rejected = StagedPatchRegistry.reject_staged_patch(patch.patch_id, reason="Mauvaise cible")
+
+    assert rejected["status"] == "rejected"
+    assert NoteChunkLinkModel.get(NoteChunkLinkModel.note == note).id == link.id
+    assert note.tags == original_tags
+    assert note.versions.where(NoteVersionModel.is_active == True).get().id == sample_data["v1"].id  # noqa: E712
+
+
+def test_anchor_correction_ambiguous_reindexed_target_conflicts_without_mutation(sample_data):
+    note = sample_data["note"]
+    document = DocumentModel.create(title="Cours ancrage ambigu", file_type="md")
+    old_chunk = DocumentChunkModel.create(document=document, chunk_index=0, heading_path="Ancienne", content="Ancien.", content_hash="ambiguous-old")
+    target = DocumentChunkModel.create(document=document, chunk_index=1, heading_path="Chapitre > Cible", page_number=12, content="Extrait unique proposé.", content_hash="ambiguous-target")
+    link = NoteChunkLinkModel.create(note=note, chunk=old_chunk, resolution="section")
+    original_tags = note.tags
+    result = json.loads(MCPToolRegistry.propose_anchor_correction(note.id, document.id, target.id))
+    patch = StagedPatchRegistry.get_patch(result["patch_id"])
+    assert patch is not None
+    old_chunk.delete_instance()
+    target.delete_instance()
+    DocumentChunkModel.create(document=document, chunk_index=0, heading_path="Chapitre > Cible", page_number=12, content="Autre extrait.", content_hash="ambiguous-one")
+    DocumentChunkModel.create(document=document, chunk_index=1, heading_path="Chapitre > Cible", page_number=12, content="Encore un autre extrait.", content_hash="ambiguous-two")
+
+    result = StagedPatchRegistry.apply_staged_patch(patch.patch_id)
+
+    assert result["status"] == "conflict"
+    assert NoteChunkLinkModel.get_or_none(NoteChunkLinkModel.id == link.id) is None
+    assert not NoteChunkLinkModel.select().where(NoteChunkLinkModel.note == note).exists()
+    assert note.tags == original_tags
+    assert StagedPatchRegistry.get_patch(patch.patch_id).status == "pending"
+
+
+def test_anchor_correction_rolls_back_link_tags_and_patch_status(sample_data, monkeypatch):
+    note = sample_data["note"]
+    document = DocumentModel.create(title="Cours ancrage rollback", file_type="md")
+    old_chunk = DocumentChunkModel.create(document=document, chunk_index=0, heading_path="Ancien", content="Ancien.", content_hash="rollback-old")
+    target = DocumentChunkModel.create(document=document, chunk_index=1, heading_path="Nouveau", content="Nouveau.", content_hash="rollback-new")
+    link = NoteChunkLinkModel.create(note=note, chunk=old_chunk, resolution="section")
+    original_tags = note.tags
+    result = json.loads(MCPToolRegistry.propose_anchor_correction(note.id, document.id, target.id))
+    patch = StagedPatchRegistry.get_patch(result["patch_id"])
+    assert patch is not None
+
+    original_save = StagedPatchModel.save
+
+    def fail_patch_save(self, *args, **kwargs):
+        if self.patch_id == patch.patch_id:
+            original_save(self, *args, **kwargs)
+            raise RuntimeError("injected patch status write failure")
+        return original_save(self, *args, **kwargs)
+
+    monkeypatch.setattr(StagedPatchModel, "save", fail_patch_save)
+    with pytest.raises(RuntimeError, match="injected patch status write failure"):
+        StagedPatchRegistry.apply_staged_patch(patch.patch_id)
+
+    assert NoteChunkLinkModel.get(NoteChunkLinkModel.note == note).id == link.id
+    assert NoteModel.get_by_id(note.id).tags == original_tags
+    assert StagedPatchRegistry.get_patch(patch.patch_id).status == "pending"
+
+
+def test_anchor_correction_is_idempotent_when_target_was_already_applied(sample_data):
+    from ankidraft.utils.tags import build_document_tags, serialize_note_tags
+
+    note = sample_data["note"]
+    document = DocumentModel.create(title="Cours ancrage idempotent", file_type="md")
+    old_chunk = DocumentChunkModel.create(document=document, chunk_index=0, heading_path="Ancien", content="Ancien.", content_hash="idempotent-old")
+    target = DocumentChunkModel.create(document=document, chunk_index=1, heading_path="Nouveau", content="Nouveau.", content_hash="idempotent-new")
+    NoteChunkLinkModel.create(note=note, chunk=old_chunk, resolution="section")
+    result = json.loads(MCPToolRegistry.propose_anchor_correction(note.id, document.id, target.id))
+    patch = StagedPatchRegistry.get_patch(result["patch_id"])
+    assert patch is not None
+    NoteChunkLinkModel.delete().where(NoteChunkLinkModel.note == note).execute()
+    NoteChunkLinkModel.create(note=note, chunk=target, resolution="section")
+    note.tags = serialize_note_tags(build_document_tags(doc_title=document.title, section_name=target.heading_path, extra_tags=["test"]))
+    note.save(only=[NoteModel.tags])
+
+    applied = StagedPatchRegistry.apply_staged_patch(patch.patch_id)
+
+    assert applied["status"] == "applied"
+    assert applied["already_applied"] is True
+    assert NoteChunkLinkModel.select().where(NoteChunkLinkModel.note == note).count() == 1
+
+
+def test_anchor_correction_notifies_coverage_and_card_mutation(sample_data):
+    from ankidraft.services.ai.mcp_events import register_mutation_listener, unregister_mutation_listener
+    from ankidraft.utils.event_bus import CoverageSyncedEvent, event_bus
+
+    note = sample_data["note"]
+    document = DocumentModel.create(title="Cours ancrage notification", file_type="md")
+    old_chunk = DocumentChunkModel.create(document=document, chunk_index=0, heading_path="Ancien", content="Ancien.", content_hash="notify-old")
+    target = DocumentChunkModel.create(document=document, chunk_index=1, heading_path="Nouveau", content="Nouveau.", content_hash="notify-new")
+    NoteChunkLinkModel.create(note=note, chunk=old_chunk, resolution="section")
+    result = json.loads(MCPToolRegistry.propose_anchor_correction(note.id, document.id, target.id))
+    patch = StagedPatchRegistry.get_patch(result["patch_id"])
+    assert patch is not None
+    coverage_events: list[CoverageSyncedEvent] = []
+    mutations: list[dict[str, Any]] = []
+
+    def on_coverage(event: CoverageSyncedEvent) -> None:
+        coverage_events.append(event)
+
+    def on_mutation(data: dict[str, Any]) -> None:
+        mutations.append(data)
+
+    event_bus.subscribe(CoverageSyncedEvent, on_coverage)
+    register_mutation_listener(on_mutation)
+    try:
+        StagedPatchRegistry.apply_staged_patch(patch.patch_id)
+    finally:
+        event_bus.unsubscribe(CoverageSyncedEvent, on_coverage)
+        unregister_mutation_listener(on_mutation)
+
+    assert [(event.doc_id, event.scope) for event in coverage_events] == [(document.id, "document")]
+    assert len(mutations) == 1
+    assert mutations[0]["type"] == "anchor_correction"
+    assert mutations[0]["domain"] == "cards"
+
+
+def test_anchor_correction_page_only_target_applies_through_fastmcp(sample_data):
+    note = sample_data["note"]
+    document = DocumentModel.create(title="Cours ancrage page seule", file_type="pdf")
+    old_chunk = DocumentChunkModel.create(document=document, chunk_index=0, heading_path="Ancienne section", page_number=2, content="Ancienne cible.", content_hash="page-only-old")
+    target = DocumentChunkModel.create(document=document, chunk_index=1, heading_path=None, page_number=9, content="Cible de la page neuf.", content_hash="page-only-target")
+    NoteChunkLinkModel.create(note=note, chunk=old_chunk, resolution="section")
+
+    async def _run() -> tuple[dict[str, Any], dict[str, Any]]:
+        proposed_result = await mcp.call_tool(
+            "propose_anchor_correction",
+            {"note_id": note.id, "document_id": document.id, "target_chunk_id": target.id},
+        )
+        proposal = json.loads(_extract_tool_text(proposed_result))
+        old_chunk.delete_instance()
+        applied_result = await mcp.call_tool("preview_and_apply_patch", {"patch_id": proposal["patch_id"]})
+        return proposal, json.loads(_extract_tool_text(applied_result))
+
+    proposal, applied = asyncio.run(_run())
+
+    assert proposal["status"] == "staged"
+    assert applied["status"] == "applied"
+    assert NoteChunkLinkModel.get(NoteChunkLinkModel.note == note).chunk_id == target.id
+    assert NoteChunkLinkModel.get(NoteChunkLinkModel.note == note).resolution == "page"
 
 
 @pytest.fixture

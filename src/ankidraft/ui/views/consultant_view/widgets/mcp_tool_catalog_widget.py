@@ -139,6 +139,7 @@ TOOL_DOMAIN_MAP: dict[str, str] = {
     "merge_tag_clusters": DOMAIN_TAGS,
     # 4. RAG & Documents (13)
     "search_knowledge_context": DOMAIN_DOCUMENTS,
+    "propose_anchor_correction": DOMAIN_DOCUMENTS,
     "search_document": DOMAIN_DOCUMENTS,
     "get_pdf_page_inventory": DOMAIN_DOCUMENTS,
     "get_pdf_page": DOMAIN_DOCUMENTS,
@@ -229,6 +230,11 @@ def _check_card_exists_safeguards() -> list[str]:
 
 
 TOOL_SAFEGUARDS_MAP: dict[str, list[str] | Callable[[], list[str]]] = {
+    "propose_anchor_correction": [
+        "Two-Phase Commit : la proposition reste en attente jusqu'à acceptation humaine.",
+        "La note, ses champs et ses liens ne changent pas lors du staging ou du refus.",
+        "L'acceptation revalide le document et la cible par adresse durable après réindexation.",
+    ],
     "get_pdf_page_inventory": [
         "Lecture seule : aucune mutation de la base, des fragments ou de l'index RAG.",
         "Le PDF est résolu dans le profil actif ; aucun chemin local ni binaire n'est retourné.",

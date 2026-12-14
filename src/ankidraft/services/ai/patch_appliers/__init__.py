@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ankidraft.services.ai.patch_appliers.anchor_applier import AnchorCorrectionPatchApplier
 from ankidraft.services.ai.patch_appliers.base import (
     NotifyMutationCallback,
     PatchApplierStrategy,
@@ -16,6 +17,7 @@ from ankidraft.services.ai.patch_appliers.split_applier import NoteSplitPatchApp
 from ankidraft.services.ai.patch_appliers.tag_applier import TagPatchApplier
 
 _APPLIERS: list[PatchApplierStrategy] = [
+    AnchorCorrectionPatchApplier(),
     NoteUpdatePatchApplier(),
     NoteSplitPatchApplier(),
     ModelPatchApplier(),
@@ -37,6 +39,7 @@ def get_patch_applier(patch_type: str) -> PatchApplierStrategy | None:
 
 
 __all__ = [
+    "AnchorCorrectionPatchApplier",
     "DelegatedStepPatchApplier",
     "NotifyMutationCallback",
     "PatchApplierStrategy",

@@ -1102,6 +1102,39 @@ class CoverageAlignmentService:
         }
 
     @classmethod
+    def resolve_durable_address(
+        cls,
+        doc_id: int,
+        section_slug: str,
+        page_number: int | None,
+        excerpt: str = "",
+    ) -> tuple[DocumentChunkModel | None, str | None]:
+        """Résout strictement une adresse durable sans repli vers une cible approximative.
+
+        L'extrait borné sert uniquement à départager des fragments qui partagent déjà la même
+        section et page. Un identifiant de fragment n'entre pas dans cette résolution.
+        """
+        document = DocumentModel.get_or_none(DocumentModel.id == doc_id)
+        if document is None:
+            return None, None
+        chunks = list(DocumentChunkModel.select().where(DocumentChunkModel.document == document))
+        section_candidates = cls._matching_chunks_by_section(chunks, section_slug.strip().lower()) if section_slug.strip() else chunks
+        candidates = section_candidates
+        page = cls._coerce_positive_int(page_number)
+        if page is not None:
+            candidates = [chunk for chunk in candidates if chunk.page_number == page]
+        elif not section_slug.strip():
+            return None, None
+        if len(candidates) > 1 and excerpt.strip():
+            excerpt_matches = [chunk for chunk in candidates if excerpt.strip() in (chunk.content or "")]
+            if len(excerpt_matches) == 1:
+                candidates = excerpt_matches
+        if len(candidates) != 1:
+            return None, None
+        resolution = RESOLUTION_PAGE if page is not None and (not section_slug.strip() or len(section_candidates) > 1) else RESOLUTION_SECTION
+        return candidates[0], resolution
+
+    @classmethod
     def _lexical_attachment(cls, card_text: str | None, chunks: list[DocumentChunkModel], doc_id: int) -> tuple[DocumentChunkModel | None, str | None]:
         """Palier lexical, avec l'abandon explicite qu'il doit signaler.
 

@@ -24,6 +24,7 @@ MCP_MUTATION_DOMAINS: frozenset[str] = frozenset({"cards", "decks", "models", "d
 _MUTATION_DOMAIN_BY_TYPE: dict[str, str] = {
     # Notes, cartes et opérations d'hygiène en masse.
     "note_update": "cards",
+    "anchor_correction": "cards",
     "note_flag_update": "cards",
     "card_suspend": "cards",
     "card_unsuspend": "cards",

@@ -8,6 +8,7 @@ from ankidraft.services.ai.mcp_tools.schemas.note_types_and_decks_schemas import
 from ankidraft.services.ai.mcp_tools.schemas.pipelines_workspace_audio_schemas import PIPELINES_WORKSPACE_AUDIO_SCHEMAS
 
 SCHEMA_ORDER: tuple[str, ...] = (
+    "propose_anchor_correction",
     "audit_deck_wozniak",
     "audit_card_wozniak",
     "find_duplicate_cards",

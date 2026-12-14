@@ -8,6 +8,23 @@ DOCUMENTS_RAG_SCHEMAS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "propose_anchor_correction",
+            "description": "Propose au Garde-Fou une correction de liaison entre une note et un fragment documentaire. Aucun lien ni tag ne change avant acceptation humaine.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "note_id": {"type": "integer", "description": "Identifiant de la note à corriger"},
+                    "document_id": {"type": "integer", "description": "Identifiant du document source"},
+                    "target_chunk_id": {"type": "integer", "description": "Identifiant courant du fragment cible proposé"},
+                    "reason": {"type": "string", "description": "Motif de la correction"},
+                },
+                "required": ["note_id", "document_id", "target_chunk_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "search_attached_documents",
             "description": "Recherche sémantique ciblée dans les documents attachés via RAGService (FAISS).",
             "parameters": {

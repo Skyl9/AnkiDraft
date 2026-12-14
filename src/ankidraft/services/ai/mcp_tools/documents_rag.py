@@ -125,6 +125,71 @@ class DocumentsRagMixin:
     """Regroupe les opérations MCP de ce domaine."""
 
     @staticmethod
+    def propose_anchor_correction(note_id: int, document_id: int, target_chunk_id: int, reason: str = "") -> str:
+        """Soumet la correction d'une liaison documentaire au Garde-Fou MCP."""
+        from ankidraft.database.models import DocumentChunkModel, NoteChunkLinkModel, NoteModel
+        from ankidraft.services.ai.staged_patch_registry import StagedPatchRegistry
+        from ankidraft.utils.tags import clean_source_slug, section_key
+
+        note = NoteModel.get_or_none(NoteModel.id == note_id)
+        document = DocumentModel.get_or_none(DocumentModel.id == document_id)
+        target = DocumentChunkModel.get_or_none(DocumentChunkModel.id == target_chunk_id)
+        if note is None or document is None:
+            return json.dumps({"status": "error", "message": "Note ou document introuvable."}, ensure_ascii=False)
+        if target is None or target.document_id != document.id:
+            return json.dumps({"status": "error", "message": "La cible proposée n'appartient pas au document."}, ensure_ascii=False)
+        source_slug = clean_source_slug(document.title)
+        matching_documents = [item for item in DocumentModel.select() if clean_source_slug(item.title) == source_slug]
+        if len(matching_documents) != 1:
+            return json.dumps({"status": "conflict", "message": "L'identité durable du document est ambiguë."}, ensure_ascii=False)
+
+        links = list(NoteChunkLinkModel.select().join(DocumentChunkModel).where(NoteChunkLinkModel.note == note, DocumentChunkModel.document == document))
+        if len(links) != 1:
+            return json.dumps(
+                {"status": "conflict", "message": "La note doit avoir exactement une liaison existante vers ce document."},
+                ensure_ascii=False,
+            )
+        old_chunk = links[0].chunk
+        old_address = {
+            "page_number": old_chunk.page_number,
+            "heading_path": old_chunk.heading_path or "",
+            "section_key": section_key(old_chunk.heading_path),
+            "excerpt": (old_chunk.content or "")[:240],
+            "is_hallucinating": links[0].is_hallucinating,
+        }
+        proposed_address = {
+            "page_number": target.page_number,
+            "heading_path": target.heading_path or "",
+            "section_key": section_key(target.heading_path),
+            "excerpt": (target.content or "")[:240],
+        }
+        if old_chunk.id == target.id:
+            return json.dumps({"status": "error", "message": "La note est déjà liée à cette cible."}, ensure_ascii=False)
+
+        payload = {
+            "type": "anchor_correction",
+            "note_id": note.id,
+            "source_slug": source_slug,
+            "document_title": document.title,
+            "old_target": old_address,
+            "proposed_target": proposed_address,
+            "title": f"Correction d'ancrage — Note #{note.id}",
+            "explanation": reason,
+            "preview": {
+                "document": document.title,
+                "before": {**old_address, "document": document.title},
+                "after": {**proposed_address, "document": document.title},
+                "note_fields_unchanged": True,
+            },
+        }
+        patch = StagedPatchRegistry.create_patch(patch_type="anchor_correction", target_id=note.id, diff_payload=payload)
+        return json.dumps(
+            {"status": "staged", **StagedPatchRegistry.staged_result_metadata(patch), "preview": payload["preview"]},
+            ensure_ascii=False,
+            indent=2,
+        )
+
+    @staticmethod
     def search_document(query: str, document_id: int) -> str:
         """Recherche des passages pertinents dans un document précis via le RAG."""
         from ankidraft.services.ai.rag_service import RAGService
