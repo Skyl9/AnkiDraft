@@ -14,7 +14,8 @@ import datetime
 import logging
 from typing import Any
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -29,6 +30,19 @@ from ankidraft.ui.theme import DesignTokens
 from ankidraft.utils.icon_loader import load_phosphor_icon
 
 logger = logging.getLogger(__name__)
+
+
+class _FilterLabel(QLabel):
+    clicked = Signal(str)
+
+    def __init__(self, level: str, parent: QWidget | None = None) -> None:
+        super().__init__(level, parent)
+        self._level = level
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        self.clicked.emit(self._level)
+        event.accept()
+
 
 # Mapping niveau → (icône Phosphor, couleur DesignToken)
 _LEVEL_STYLE: dict[str, tuple[str, str]] = {
@@ -123,22 +137,12 @@ class BatchActivityLog(QWidget):
 
         for level in ("ALL", "INFO", "SUCCESS", "WARN", "ERROR"):
             _, color = _LEVEL_STYLE.get(level, ("ph.circle", DesignTokens.TEXT_MUTED))
-            btn_label = QLabel(level)
+            btn_label = _FilterLabel(level)
             btn_label.setStyleSheet(f"color: {color}; font-size: 10px; font-weight: bold; padding: 2px 6px; border: 1px solid {color}; border-radius: 8px; background: transparent;")
             btn_label.setCursor(Qt.CursorShape.PointingHandCursor)
             btn_label.setFixedHeight(18)
             btn_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            # NOTE: wrapping labels as clickable filters via mousePressEvent
-            _level_capture = level  # capture pour closure
-
-            def _make_handler(lv: str) -> Any:
-                def _handler(_event: Any) -> None:
-                    self._filter_level = None if lv == "ALL" else lv
-                    self._apply_filter()
-
-                return _handler
-
-            btn_label.mousePressEvent = _make_handler(_level_capture)
+            btn_label.clicked.connect(self._filter_by_level)
             filter_row.addWidget(btn_label)
 
         filter_row.addStretch()
@@ -230,3 +234,7 @@ class BatchActivityLog(QWidget):
                     widget = item.widget() if item else None
                     if isinstance(widget, QLabel) and widget.text().upper() != target:
                         entry.setVisible(False)
+
+    def _filter_by_level(self, level: str) -> None:
+        self._filter_level = None if level == "ALL" else level
+        self._apply_filter()

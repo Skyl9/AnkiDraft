@@ -8,18 +8,6 @@ import logging
 from typing import Any
 
 from PySide6.QtCore import QObject, Qt, QThread, QUrl, Signal
-
-from ankidraft.utils.i18n import tr
-
-try:
-    from PySide6.QtMultimedia import QAudioOutput, QMediaDevices, QMediaPlayer
-
-    HAS_QTMULTIMEDIA = True
-except (ImportError, OSError):
-    QAudioOutput = None  # type: ignore[misc]  # PySide6 QtMultimedia indisponible : repli sur None
-    QMediaDevices = None  # type: ignore[misc]
-    QMediaPlayer = None  # type: ignore[misc]
-    HAS_QTMULTIMEDIA = False
 from PySide6.QtWidgets import (
     QDoubleSpinBox,
     QHBoxLayout,
@@ -44,8 +32,28 @@ from ankidraft.ui.widgets.settings_modal.components.collapsible_section import C
 from ankidraft.ui.widgets.settings_modal.components.settings_card import SettingsCard
 from ankidraft.ui.widgets.settings_modal.dirty import SettingsDirtyMixin
 from ankidraft.ui.widgets.toast import show_toast
+from ankidraft.utils.i18n import tr
 from ankidraft.utils.icon_loader import load_on_accent_icon, load_phosphor_icon
 from ankidraft.utils.paths import get_app_data_dir
+
+QAudioOutput: type[Any] | None
+QMediaDevices: type[Any] | None
+QMediaPlayer: type[Any] | None
+
+try:
+    from PySide6.QtMultimedia import QAudioOutput as _QAudioOutput
+    from PySide6.QtMultimedia import QMediaDevices as _QMediaDevices
+    from PySide6.QtMultimedia import QMediaPlayer as _QMediaPlayer
+
+    QAudioOutput = _QAudioOutput
+    QMediaDevices = _QMediaDevices
+    QMediaPlayer = _QMediaPlayer
+    HAS_QTMULTIMEDIA = True
+except (ImportError, OSError):
+    QAudioOutput = None
+    QMediaDevices = None
+    QMediaPlayer = None
+    HAS_QTMULTIMEDIA = False
 
 logger = logging.getLogger(__name__)
 
@@ -187,11 +195,11 @@ class TTSSettingsTab(SettingsDirtyMixin, QWidget):
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
-        self.scroll = QScrollArea(self)
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self.scroll_area = QScrollArea(self)
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
 
         self.content_widget = QWidget()
         layout = QVBoxLayout(self.content_widget)
@@ -464,8 +472,8 @@ class TTSSettingsTab(SettingsDirtyMixin, QWidget):
 
         layout.addStretch()
 
-        self.scroll.setWidget(self.content_widget)
-        root_layout.addWidget(self.scroll)
+        self.scroll_area.setWidget(self.content_widget)
+        root_layout.addWidget(self.scroll_area)
 
     def _start_discovery_worker(self) -> None:
         """Démarre le worker d'arrière-plan pour sonder les moteurs et sorties audio."""
@@ -795,7 +803,7 @@ class TTSSettingsTab(SettingsDirtyMixin, QWidget):
                     default_idx = idx
                 if saved_dev_name and name == saved_dev_name:
                     saved_idx = idx
-        else:
+        elif QMediaDevices is not None:
             try:
                 default_device = QMediaDevices.defaultAudioOutput()
                 self._audio_devices = list(QMediaDevices.audioOutputs())
@@ -862,7 +870,8 @@ class TTSSettingsTab(SettingsDirtyMixin, QWidget):
 
     def _on_playback_state_changed(self, state: Any) -> None:
         """Met à jour l'icône et l'intitulé du bouton de test selon la lecture."""
-        is_playing = QMediaPlayer is not None and hasattr(QMediaPlayer, "PlaybackState") and state == QMediaPlayer.PlaybackState.PlayingState
+        media_player = QMediaPlayer
+        is_playing = media_player is not None and hasattr(media_player, "PlaybackState") and state == media_player.PlaybackState.PlayingState
         if is_playing:
             self.btn_test.setText(self.tr(" Arrêter la lecture"))
             self.btn_test.setIcon(load_phosphor_icon("ph.stop", color=DesignTokens.COLOR_RED))
@@ -876,7 +885,8 @@ class TTSSettingsTab(SettingsDirtyMixin, QWidget):
             show_toast(self, self.tr("La lecture audio n'est pas supportée sur ce système (libpulse manquant)."), is_error=True)
             return
 
-        if hasattr(QMediaPlayer, "PlaybackState") and self._player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+        media_player = QMediaPlayer
+        if media_player is not None and hasattr(media_player, "PlaybackState") and self._player.playbackState() == media_player.PlaybackState.PlayingState:
             self._player.stop()
             return
 

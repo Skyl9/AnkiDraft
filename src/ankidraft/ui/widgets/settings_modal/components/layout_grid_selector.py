@@ -319,23 +319,23 @@ class LayoutGridSelector(QWidget):
     def _populate_cards(self) -> None:
         # Nettoyage
         while self._grid_layout.count():
-            item = self._grid_layout.takeAt(0)
-            widget = item.widget()
-            if widget:
+            layout_item = self._grid_layout.takeAt(0)
+            widget = layout_item.widget() if layout_item is not None else None
+            if widget is not None:
                 widget.deleteLater()
         self._cards.clear()
         self._ordered_layout_ids.clear()
 
         layouts = LayoutManager.get_available_layouts()
-        for idx, item in enumerate(layouts):
-            lid = item["id"]
+        for idx, layout_info in enumerate(layouts):
+            lid = layout_info["id"]
             self._ordered_layout_ids.append(lid)
             thumb_path = LayoutManager.get_layout_thumbnail_path(lid)
             card = LayoutThumbnailCard(
                 layout_id=lid,
-                name=item["name"],
-                description=item["description"],
-                icon_name=item.get("icon", "ph.layout"),
+                name=layout_info["name"],
+                description=layout_info["description"],
+                icon_name=layout_info.get("icon", "ph.layout"),
                 thumbnail_path=thumb_path,
                 parent=self,
             )

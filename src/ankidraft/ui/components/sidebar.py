@@ -4,7 +4,7 @@ Barre latérale rétractable (260px <-> 68px) avec sections, profils et paramèt
 """
 
 import logging
-from typing import Any, cast
+from typing import Any
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QMouseEvent
@@ -37,6 +37,11 @@ class ClickableLabel(QLabel):
         if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit()
         super().mousePressEvent(event)
+
+
+class _SidebarSection(QWidget):
+    title_lbl: QLabel
+    sep_line: QFrame
 
 
 class SidebarItem(NavBadgeButton):
@@ -157,20 +162,20 @@ class Sidebar(QWidget):
         self.toggle_btn.clicked.connect(self.toggle_requested.emit)
 
         # 2. ScrollArea for sections
-        self.scroll = QScrollArea()
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
-        self.scroll_content = QWidget()
-        self.sections_layout = QVBoxLayout(self.scroll_content)
+        self.scroll_area_content = QWidget()
+        self.sections_layout = QVBoxLayout(self.scroll_area_content)
         self.sections_layout.setContentsMargins(12, 8, 12, 8)
         self.sections_layout.setSpacing(16)
         self.sections_layout.addStretch()
 
-        self.scroll.setWidget(self.scroll_content)
-        main_layout.addWidget(self.scroll)
+        self.scroll_area.setWidget(self.scroll_area_content)
+        main_layout.addWidget(self.scroll_area)
 
         # 3. Footer
         self.footer = QWidget()
@@ -229,7 +234,7 @@ class Sidebar(QWidget):
 
     def add_section(self, title: str, items: list[tuple[str, str, str]]) -> None:
         """Ajoute une section avec un titre, une ligne séparatrice et une liste de (view_id, icon, text)."""
-        section_widget = QWidget()
+        section_widget = _SidebarSection()
         layout = QVBoxLayout(section_widget)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
@@ -280,17 +285,17 @@ class Sidebar(QWidget):
         # (et leur contour de sélection/hover) restent contenus dans les 68px.
         h_margin = DesignTokens.SIDEBAR_SECTION_MARGIN_COLLAPSED if collapsed else DesignTokens.SIDEBAR_SECTION_MARGIN_EXPANDED
         self.sections_layout.setContentsMargins(h_margin, 8, h_margin, 8)
-        if hasattr(self, "footer"):
-            self.footer.layout().setContentsMargins(h_margin, 6, h_margin, 8)
+        footer_layout = self.footer.layout()
+        if footer_layout is not None:
+            footer_layout.setContentsMargins(h_margin, 6, h_margin, 8)
 
         for i in range(self.sections_layout.count() - 1):
             item = self.sections_layout.itemAt(i)
             if item is not None:
                 widget = item.widget()
-                if widget and hasattr(widget, "title_lbl") and hasattr(widget, "sep_line"):
-                    w = cast(Any, widget)
-                    w.title_lbl.setVisible(not collapsed)
-                    w.sep_line.setVisible(collapsed)
+                if isinstance(widget, _SidebarSection):
+                    widget.title_lbl.setVisible(not collapsed)
+                    widget.sep_line.setVisible(collapsed)
 
         for btn in self._items.values():
             btn.set_collapsed(collapsed)

@@ -26,6 +26,7 @@ from ankidraft.ui.components import (
     StyledLineEdit,
 )
 from ankidraft.ui.style_engine.appearance import AppearancePreference, ModeSource
+from ankidraft.ui.style_engine.themes import ThemeFamily
 from ankidraft.ui.theme import DesignTokens
 from ankidraft.ui.widgets.settings_modal.components import (
     LayoutGridSelector,
@@ -54,10 +55,10 @@ class GeneralTab(SettingsDirtyMixin, QWidget):
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
-        self.scroll = QScrollArea(self)
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self.scroll_area = QScrollArea(self)
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
 
         self.content_widget = QWidget()
         layout = QVBoxLayout(self.content_widget)
@@ -440,7 +441,7 @@ class GeneralTab(SettingsDirtyMixin, QWidget):
 
         # 1. Checkbox ouverture automatique
         self.chk_auto_startup = QCheckBox(self.tr("Toujours ouvrir l'espace par défaut sans demander au lancement"))
-        self.chk_auto_startup.setChecked(auto_open_val)
+        self.chk_auto_startup.setChecked(bool(auto_open_val))
         self.chk_auto_startup.setFont(QFont(DesignTokens.FONT_MAIN, 10))
         self.chk_auto_startup.setStyleSheet(f"color: {DesignTokens.TEXT_PRIMARY};")
         self.chk_auto_startup.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
@@ -648,6 +649,7 @@ class GeneralTab(SettingsDirtyMixin, QWidget):
         card_about_layout.addWidget(self.chk_prompt_crash_report)
 
         crash_log_path = CrashReporterService.get_crash_log_path()
+        self.btn_view_crash_log: SecondaryButton | None = None
         if crash_log_path.exists():
             crash_action_row = QHBoxLayout()
             lbl_crash_log = QLabel(self.tr("Journal des incidents :"))
@@ -662,15 +664,13 @@ class GeneralTab(SettingsDirtyMixin, QWidget):
             self.btn_view_crash_log.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(crash_log_path))))
             crash_action_row.addWidget(self.btn_view_crash_log)
             card_about_layout.addLayout(crash_action_row)
-        else:
-            self.btn_view_crash_log = None
 
         layout.addWidget(self.card_about)
 
         layout.addStretch()
 
-        self.scroll.setWidget(self.content_widget)
-        root_layout.addWidget(self.scroll)
+        self.scroll_area.setWidget(self.content_widget)
+        root_layout.addWidget(self.scroll_area)
 
     def _on_check_updates_clicked(self) -> None:
         """Déclenche manuellement la recherche de mise à jour avec retour visuel."""
@@ -1066,6 +1066,7 @@ class GeneralTab(SettingsDirtyMixin, QWidget):
 
         engine = get_style_engine()
         current_family_id = self.cb_theme.currentData()
+        family: ThemeFamily | None
         if not current_family_id:
             profile_name = self._get_profile_name()
             layout_id = LayoutManager.get_saved_layout_id(profile_name)

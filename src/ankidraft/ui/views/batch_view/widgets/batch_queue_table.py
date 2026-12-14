@@ -46,6 +46,19 @@ _STATUS_COLORS: dict[str, str] = {
     "Échec": DesignTokens.COLOR_RED,
 }
 
+
+class _FilterChip(QLabel):
+    clicked = Signal(str)
+
+    def __init__(self, label: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._label = label
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        self.clicked.emit(self._label)
+        event.accept()
+
+
 _MUTED_ROW_STATUSES = ("Succès", "Acceptée", "Partielle", "Annulé")
 _STRIKEOUT_ROW_STATUSES = ("Rejetée",)
 _ROW_TEXT_COLUMNS = (2, 3, 4, 5, 7)
@@ -155,13 +168,14 @@ class BatchQueueTable(QWidget):
         self.filter_buttons: dict[str, QLabel] = {}
         filter_labels = _filter_labels()
         for label, _ in _FILTERS:
-            chip = QLabel(filter_labels[label])
+            chip = _FilterChip(label)
+            chip.setText(filter_labels[label])
             chip.setStyleSheet(
                 f"color: {DesignTokens.TEXT_MUTED}; font-size: 10px; font-weight: bold; padding: 2px 8px; border: 1px solid {DesignTokens.BORDER_COLOR}; border-radius: 9px; background: transparent;"
             )
             chip.setAlignment(Qt.AlignmentFlag.AlignCenter)
             chip.setFixedHeight(18)
-            chip.mousePressEvent = self._make_filter_handler(label)
+            chip.clicked.connect(self.set_filter)
             self.filter_buttons[label] = chip
             filter_row.addWidget(chip)
 
@@ -453,12 +467,6 @@ class BatchQueueTable(QWidget):
             self.cards_items_map[row_idx].setText(text)
 
     # ── Filtres ─────────────────────────────────────────────────────────
-
-    def _make_filter_handler(self, label: str) -> Any:
-        def _handler(_event: Any) -> None:
-            self.set_filter(label)
-
-        return _handler
 
     def set_filter(self, label: str) -> None:
         """Applique un filtre d'état puis met à jour les chips visuellement."""

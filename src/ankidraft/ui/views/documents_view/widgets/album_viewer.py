@@ -59,6 +59,17 @@ from ankidraft.utils.icon_loader import load_on_accent_icon, load_phosphor_icon
 logger = logging.getLogger(__name__)
 
 
+class _ClickablePageLabel(QLabel):
+    clicked = Signal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        self.clicked.emit()
+        super().mousePressEvent(event)
+
+
 class AlbumPageCard(QFrame):
     """Carte de vignette individuelle pour une page d'album dans la planche-contact.
 
@@ -128,7 +139,7 @@ class AlbumPageCard(QFrame):
         layout.addLayout(header_layout)
 
         # ── Miniature Image ──────────────────────────────────────────────────
-        self.img_lbl = QLabel()
+        self.img_lbl = _ClickablePageLabel()
         self.img_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.img_lbl.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.img_lbl.setStyleSheet(f"""
@@ -138,7 +149,7 @@ class AlbumPageCard(QFrame):
             }}
         """)
         self.img_lbl.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.img_lbl.mousePressEvent = lambda e: self.inspect_requested.emit(self.page.id)
+        self.img_lbl.clicked.connect(lambda: self.inspect_requested.emit(self.page.id))
         layout.addWidget(self.img_lbl, 1)
 
         self._request_thumbnail()
@@ -1128,8 +1139,9 @@ class AlbumViewerWidget(QWidget):
         # Vider le layout existant
         while self.grid_layout.count() > 0:
             item = self.grid_layout.takeAt(0)
-            if item and item.widget():
-                item.widget().deleteLater()
+            widget = item.widget() if item is not None else None
+            if widget is not None:
+                widget.deleteLater()
 
         self._pages = list(DocumentPageModel.select().where(DocumentPageModel.document == self._doc).order_by(DocumentPageModel.page_number))
 
@@ -1244,8 +1256,9 @@ class AlbumViewerWidget(QWidget):
         """Met à jour la vignette correspondante après sauvegarde du texte."""
         for i in range(self.grid_layout.count()):
             item = self.grid_layout.itemAt(i)
-            if item and isinstance(item.widget(), AlbumPageCard) and item.widget().page.id == page_id:
-                item.widget().update_status(ocr_text)
+            widget = item.widget() if item is not None else None
+            if isinstance(widget, AlbumPageCard) and widget.page.id == page_id:
+                widget.update_status(ocr_text)
                 break
         if self._doc:
             self.album_modified.emit(self._doc.id)
@@ -1589,11 +1602,12 @@ class AlbumViewerWidget(QWidget):
         # Met à jour la vignette en direct
         for i in range(self.grid_layout.count()):
             item = self.grid_layout.itemAt(i)
-            if item and isinstance(item.widget(), AlbumPageCard) and item.widget().page.id == page_id:
+            widget = item.widget() if item is not None else None
+            if isinstance(widget, AlbumPageCard) and widget.page.id == page_id:
                 # Le worker ne renvoie que le texte : la page concernée n'est plus périmée
                 # puisqu'elle vient d'être retranscrite, on le dit explicitement plutôt que
                 # de laisser un « stale » qui n'a plus d'objet.
-                item.widget().update_status(text, "ready")
+                widget.update_status(text, "ready")
                 break
 
     @Slot(int, int)

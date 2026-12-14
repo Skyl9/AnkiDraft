@@ -517,7 +517,6 @@ class ComboBoxWheelFilter(QObject):
 
     _instance: "ComboBoxWheelFilter | None" = None
     _installed: bool = False
-    _original_wheel_event: Any = None
     _is_forwarding: bool = False
 
     def __init__(self, parent: QObject | None = None) -> None:
@@ -529,25 +528,17 @@ class ComboBoxWheelFilter(QObject):
         if cls._instance is None:
             cls._instance = cls()
         if not cls._installed:
-            cls._original_wheel_event = QComboBox.wheelEvent
-
-            def _safe_wheel(combo_self: QComboBox, event: QWheelEvent) -> None:
-                cls.handle_wheel_event(combo_self, event)
-
-            QComboBox.wheelEvent = _safe_wheel
-            cls._installed = True
+            application = app or QApplication.instance()
+            if application is not None:
+                application.installEventFilter(cls._instance)
+                cls._installed = True
         return cls._instance
 
     @classmethod
     def handle_wheel_event(cls, combo: QComboBox, event: QWheelEvent) -> None:
         """Gère l'événement de molette pour une QComboBox : actif si menu ouvert, sinon ignore et propage."""
         if cls._is_popup_open(combo):
-            if cls._original_wheel_event is not None:
-                cls._original_wheel_event(combo, event)
-            else:
-                cls.install()
-                if cls._original_wheel_event is not None:
-                    cls._original_wheel_event(combo, event)
+            QComboBox.wheelEvent(combo, event)
         else:
             event.ignore()
             if not cls._is_forwarding:
@@ -563,7 +554,7 @@ class ComboBoxWheelFilter(QObject):
                     cls._is_forwarding = False
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        """Support complémentaire d'event filter individuel si posé sur un widget spécifique."""
+        """Empêche une combo fermée de capter la molette au détriment de son conteneur."""
         if event.type() == QEvent.Type.Wheel and isinstance(watched, QComboBox) and isinstance(event, QWheelEvent):
             self.handle_wheel_event(watched, event)
             return True

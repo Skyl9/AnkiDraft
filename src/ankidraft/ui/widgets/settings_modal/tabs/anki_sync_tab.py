@@ -56,10 +56,10 @@ class AnkiSyncTab(SettingsDirtyMixin, QWidget):
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
-        self.scroll = QScrollArea(self)
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self.scroll_area = QScrollArea(self)
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
 
         self.content_widget = QWidget()
         layout = QVBoxLayout(self.content_widget)
@@ -310,8 +310,8 @@ class AnkiSyncTab(SettingsDirtyMixin, QWidget):
         layout.addWidget(self.card_flags)
         layout.addStretch()
 
-        self.scroll.setWidget(self.content_widget)
-        root_layout.addWidget(self.scroll)
+        self.scroll_area.setWidget(self.content_widget)
+        root_layout.addWidget(self.scroll_area)
 
     def _browse_anki_dir(self) -> None:
         path = QFileDialog.getExistingDirectory(self, "Choisir le dossier Anki2", self.le_anki_dir.text())

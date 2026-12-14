@@ -57,11 +57,11 @@ class SupportTab(SettingsDirtyMixin, QWidget):
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
-        self.scroll = QScrollArea(self)
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
-        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll_area = QScrollArea(self)
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
         self.content_widget = QWidget()
         layout = QVBoxLayout(self.content_widget)
@@ -157,8 +157,8 @@ class SupportTab(SettingsDirtyMixin, QWidget):
         layout.addWidget(self.card_support)
         layout.addStretch()
 
-        self.scroll.setWidget(self.content_widget)
-        root_layout.addWidget(self.scroll)
+        self.scroll_area.setWidget(self.content_widget)
+        root_layout.addWidget(self.scroll_area)
 
         # Initialisation de la case à cocher depuis QSettings
         self._sync_checkbox_from_settings()
@@ -252,5 +252,5 @@ class SupportTab(SettingsDirtyMixin, QWidget):
         """Rafraîchit les styles dynamiques lors d'un changement de thème."""
         if hasattr(self, "card_support"):
             self.card_support.refresh_theme(profile)
-        if hasattr(self, "scroll"):
-            self.scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        if hasattr(self, "scroll_area"):
+            self.scroll_area.setStyleSheet("QScrollArea { background: transparent; border: none; }")

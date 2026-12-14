@@ -101,10 +101,10 @@ class StorageMaintenanceTab(QWidget):
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
-        self.scroll = QScrollArea(self)
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self.scroll_area = QScrollArea(self)
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
 
         self.content_widget = QWidget()
         layout = QVBoxLayout(self.content_widget)
@@ -247,8 +247,8 @@ class StorageMaintenanceTab(QWidget):
         self.top_bku_layout = QGridLayout()
         self.top_bku_layout.setSpacing(10)
         self._bku_columns = 1
-        for idx, btn in enumerate(self._bku_buttons):
-            self.top_bku_layout.addWidget(btn, idx, 0)
+        for idx, backup_button in enumerate(self._bku_buttons):
+            self.top_bku_layout.addWidget(backup_button, idx, 0)
         bku_layout.addLayout(self.top_bku_layout)
 
         self.lbl_recent_backups = QLabel(self.tr("Historique des sauvegardes de sécurité"))
@@ -292,8 +292,8 @@ class StorageMaintenanceTab(QWidget):
         layout.addWidget(self.card_bku)
         layout.addStretch()
 
-        self.scroll.setWidget(self.content_widget)
-        root_layout.addWidget(self.scroll)
+        self.scroll_area.setWidget(self.content_widget)
+        root_layout.addWidget(self.scroll_area)
 
     def resizeEvent(self, event: Any) -> None:
         super().resizeEvent(event)

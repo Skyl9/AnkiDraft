@@ -65,10 +65,10 @@ class DeveloperTab(QWidget):
         root_layout.setContentsMargins(0, 0, 0, 0)
         root_layout.setSpacing(0)
 
-        self.scroll = QScrollArea(self)
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self.scroll_area = QScrollArea(self)
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
 
         content_widget = QWidget()
         layout = QVBoxLayout(content_widget)
@@ -317,8 +317,8 @@ class DeveloperTab(QWidget):
         layout.addWidget(self.gallery_card)
         layout.addStretch()
 
-        self.scroll.setWidget(content_widget)
-        root_layout.addWidget(self.scroll)
+        self.scroll_area.setWidget(content_widget)
+        root_layout.addWidget(self.scroll_area)
 
         self._last_is_narrow: bool | None = True
         self._relayout_dialogs(is_narrow=True)

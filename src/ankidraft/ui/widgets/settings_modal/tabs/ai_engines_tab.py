@@ -177,10 +177,10 @@ class AIEnginesTab(SettingsDirtyMixin, QWidget):
         root_layout.setSpacing(0)
 
         # Zone défilante pour garantir l'absence de débordement
-        self.scroll = QScrollArea(self)
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self.scroll_area = QScrollArea(self)
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setStyleSheet("QScrollArea { background: transparent; border: none; }")
 
         self.content_widget = QWidget()
         layout = QVBoxLayout(self.content_widget)
@@ -412,7 +412,7 @@ class AIEnginesTab(SettingsDirtyMixin, QWidget):
         mcp_port_val = q_settings.value("mcp/port", 8765, type=int)
 
         self.chk_mcp_enabled = QCheckBox(self.tr("Activer le serveur MCP en arrière-plan"))
-        self.chk_mcp_enabled.setChecked(mcp_enabled_val)
+        self.chk_mcp_enabled.setChecked(bool(mcp_enabled_val))
         self.chk_mcp_enabled.setMinimumWidth(0)
         self.chk_mcp_enabled.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.chk_mcp_enabled.setStyleSheet(f"color: {DesignTokens.TEXT_PRIMARY}; font-size: 12px; font-weight: 500;")
@@ -434,7 +434,8 @@ class AIEnginesTab(SettingsDirtyMixin, QWidget):
 
         self.spin_mcp_port = QSpinBox()
         self.spin_mcp_port.setRange(1024, 65535)
-        self.spin_mcp_port.setValue(mcp_port_val if 1024 <= mcp_port_val <= 65535 else 8765)
+        valid_mcp_port = mcp_port_val if isinstance(mcp_port_val, int) and 1024 <= mcp_port_val <= 65535 else 8765
+        self.spin_mcp_port.setValue(valid_mcp_port)
         self.spin_mcp_port.setFixedHeight(28)
         self.spin_mcp_port.setMinimumWidth(70)
         row_mcp_params.addWidget(self.spin_mcp_port)
@@ -869,8 +870,8 @@ class AIEnginesTab(SettingsDirtyMixin, QWidget):
 
         layout.addWidget(self.card_gen_defaults)
 
-        self.scroll.setWidget(self.content_widget)
-        root_layout.addWidget(self.scroll)
+        self.scroll_area.setWidget(self.content_widget)
+        root_layout.addWidget(self.scroll_area)
 
         self._last_is_narrow: bool | None = None
         self._relayout_responsive(is_narrow=True)
@@ -1694,10 +1695,11 @@ class AIEnginesTab(SettingsDirtyMixin, QWidget):
             w.setParent(None)
 
         while self.toolbar_vlayout.count():
-            item = self.toolbar_vlayout.takeAt(0)
-            if item.layout():
-                while item.layout().count():
-                    item.layout().takeAt(0)
+            layout_item = self.toolbar_vlayout.takeAt(0)
+            nested_layout = layout_item.layout() if layout_item is not None else None
+            if nested_layout is not None:
+                while nested_layout.count():
+                    nested_layout.takeAt(0)
 
         if is_narrow:
             row_top = QHBoxLayout()

@@ -119,8 +119,10 @@ class SettingsModal(QDialog):
 
     def _ensure_tab_loaded(self, index: int) -> QWidget:
         """Instancie à la demande (lazy) l'onglet correspondant à l'index s'il n'existe pas encore."""
-        if 0 <= index < len(self._tabs) and self._tabs[index] is not None:
-            return self._tabs[index]  # type: ignore[return-value]
+        if 0 <= index < len(self._tabs):
+            loaded_tab = self._tabs[index]
+            if loaded_tab is not None:
+                return loaded_tab
 
         tab: QWidget
         if index == 1:
@@ -177,8 +179,8 @@ class SettingsModal(QDialog):
         # Remplacement du placeholder dans le stacked widget
         old_widget = self.stacked_widget.widget(index)
         self.stacked_widget.blockSignals(True)
-        self.stacked_widget.removeWidget(old_widget)
         if old_widget is not None:
+            self.stacked_widget.removeWidget(old_widget)
             old_widget.deleteLater()
         self.stacked_widget.insertWidget(index, tab)
         self.stacked_widget.blockSignals(False)
@@ -212,8 +214,8 @@ class SettingsModal(QDialog):
         self._tabs[1] = value
         old = self.stacked_widget.widget(1)
         self.stacked_widget.blockSignals(True)
-        self.stacked_widget.removeWidget(old)
         if old is not None:
+            self.stacked_widget.removeWidget(old)
             old.deleteLater()
         self.stacked_widget.insertWidget(1, value)
         self.stacked_widget.blockSignals(False)
@@ -228,8 +230,8 @@ class SettingsModal(QDialog):
         self._tabs[2] = value
         old = self.stacked_widget.widget(2)
         self.stacked_widget.blockSignals(True)
-        self.stacked_widget.removeWidget(old)
         if old is not None:
+            self.stacked_widget.removeWidget(old)
             old.deleteLater()
         self.stacked_widget.insertWidget(2, value)
         self.stacked_widget.blockSignals(False)
@@ -244,8 +246,8 @@ class SettingsModal(QDialog):
         self._tabs[3] = value
         old = self.stacked_widget.widget(3)
         self.stacked_widget.blockSignals(True)
-        self.stacked_widget.removeWidget(old)
         if old is not None:
+            self.stacked_widget.removeWidget(old)
             old.deleteLater()
         self.stacked_widget.insertWidget(3, value)
         self.stacked_widget.blockSignals(False)
@@ -260,8 +262,8 @@ class SettingsModal(QDialog):
         self._tabs[4] = value
         old = self.stacked_widget.widget(4)
         self.stacked_widget.blockSignals(True)
-        self.stacked_widget.removeWidget(old)
         if old is not None:
+            self.stacked_widget.removeWidget(old)
             old.deleteLater()
         self.stacked_widget.insertWidget(4, value)
         self.stacked_widget.blockSignals(False)
@@ -276,8 +278,8 @@ class SettingsModal(QDialog):
         self._tabs[5] = value
         old = self.stacked_widget.widget(5)
         self.stacked_widget.blockSignals(True)
-        self.stacked_widget.removeWidget(old)
         if old is not None:
+            self.stacked_widget.removeWidget(old)
             old.deleteLater()
         self.stacked_widget.insertWidget(5, value)
         self.stacked_widget.blockSignals(False)
@@ -292,8 +294,8 @@ class SettingsModal(QDialog):
         self._tabs[6] = value
         old = self.stacked_widget.widget(6)
         self.stacked_widget.blockSignals(True)
-        self.stacked_widget.removeWidget(old)
         if old is not None:
+            self.stacked_widget.removeWidget(old)
             old.deleteLater()
         self.stacked_widget.insertWidget(6, value)
         self.stacked_widget.blockSignals(False)
@@ -308,8 +310,8 @@ class SettingsModal(QDialog):
         self._tabs[7] = value
         old = self.stacked_widget.widget(7)
         self.stacked_widget.blockSignals(True)
-        self.stacked_widget.removeWidget(old)
         if old is not None:
+            self.stacked_widget.removeWidget(old)
             old.deleteLater()
         self.stacked_widget.insertWidget(7, value)
         self.stacked_widget.blockSignals(False)
@@ -324,8 +326,8 @@ class SettingsModal(QDialog):
         self._tabs[8] = value
         old = self.stacked_widget.widget(8)
         self.stacked_widget.blockSignals(True)
-        self.stacked_widget.removeWidget(old)
         if old is not None:
+            self.stacked_widget.removeWidget(old)
             old.deleteLater()
         self.stacked_widget.insertWidget(8, value)
         self.stacked_widget.blockSignals(False)
@@ -344,8 +346,8 @@ class SettingsModal(QDialog):
         self._tabs[9] = value
         old = self.stacked_widget.widget(9)
         self.stacked_widget.blockSignals(True)
-        self.stacked_widget.removeWidget(old)
         if old is not None:
+            self.stacked_widget.removeWidget(old)
             old.deleteLater()
         self.stacked_widget.insertWidget(9, value)
         self.stacked_widget.blockSignals(False)
@@ -622,8 +624,7 @@ class SettingsModal(QDialog):
 
             # La persistance BDD/QSettings a déjà eu lieu dans save_tab() : ici on applique à chaud.
             # apply_layout() réapplique déjà l'apparence du profil : inutile de le faire deux fois.
-            applied_by_layout = bool(apply_layout and selected_layout_id and main_w is not None and hasattr(main_w, "apply_layout"))
-            if applied_by_layout:
+            if apply_layout and selected_layout_id and main_w is not None and hasattr(main_w, "apply_layout"):
                 main_w.apply_layout(selected_layout_id)
             elif apply_theme:
                 engine.apply_appearance_for_profile(profile_name, LayoutManager.get_saved_layout_id(profile_name))
@@ -706,7 +707,8 @@ class SettingsModal(QDialog):
                 return
             results = SettingsRegistry.search(text)
             self._search_view.set_results(results, text)
-            self.stacked_widget.setCurrentIndex(self._search_stack_index)
+            if self._search_stack_index is not None:
+                self.stacked_widget.setCurrentIndex(self._search_stack_index)
         else:
             self._restore_active_tab()
 
@@ -737,7 +739,7 @@ class SettingsModal(QDialog):
         target = self._find_setting_widget(tab, descriptor)
         if target is None:
             return
-        scroll = getattr(tab, "scroll", None) or tab.findChild(QScrollArea)
+        scroll = getattr(tab, "scroll_area", None) or tab.findChild(QScrollArea)
         if scroll is not None:
             scroll.ensureWidgetVisible(target, 50, 50)
         else:

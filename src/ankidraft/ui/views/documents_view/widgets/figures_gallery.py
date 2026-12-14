@@ -145,18 +145,18 @@ class FiguresGalleryWidget(QWidget):
         header.addWidget(self.count_badge)
         layout.addLayout(header)
 
-        self.scroll = QScrollArea()
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
         self.cards_container = QWidget()
         self.cards_layout = QVBoxLayout(self.cards_container)
         self.cards_layout.setContentsMargins(0, 0, 0, 0)
         self.cards_layout.setSpacing(8)
         self.cards_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        self.scroll.setWidget(self.cards_container)
-        layout.addWidget(self.scroll, 1)
+        self.scroll_area.setWidget(self.cards_container)
+        layout.addWidget(self.scroll_area, 1)
 
     # ── API ─────────────────────────────────────────────────────────────────────
 
@@ -242,7 +242,7 @@ class FiguresGalleryWidget(QWidget):
         self._tasks.clear()
         while self.cards_layout.count():
             item = self.cards_layout.takeAt(0)
-            widget = item.widget()
+            widget = item.widget() if item is not None else None
             if widget is not None:
                 widget.deleteLater()
 

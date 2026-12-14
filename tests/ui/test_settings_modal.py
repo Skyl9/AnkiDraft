@@ -729,7 +729,7 @@ def test_tts_settings_tab_actions(qtbot, tmp_path):
     # Vérification contraintes de largeur et politique d'ascenseur (Ticket 5)
     from PySide6.QtCore import Qt
 
-    assert tab.scroll.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+    assert tab.scroll_area.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
     assert tab.cb_voice.width() <= 320
     assert tab.cb_device.width() <= 320
     assert tab.cb_engine.width() <= 320
@@ -1231,7 +1231,7 @@ def test_settings_modal_tabs_no_horizontal_scrollbar(qtbot: Any, size: tuple[int
         QApplication.processEvents()
 
         tab = modal._ensure_tab_loaded(tab_index)
-        scroll = getattr(tab, "scroll", None) or tab.findChild(QScrollArea)
+        scroll = getattr(tab, "scroll_area", None) or tab.findChild(QScrollArea)
         assert scroll is not None, f"L'onglet {tab_name} doit comporter une QScrollArea."
 
         # Vérifier que la scrollbar horizontale n'est pas nécessaire
