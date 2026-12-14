@@ -8,10 +8,11 @@ vignette (qui est asynchrone et appartient à la plaque de vignettes).
 from __future__ import annotations
 
 import uuid
+from pathlib import Path
 
 import pytest
 from PIL import Image
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QThreadPool
 
 from ankidraft.database.models import (
     DocumentChunkModel,
@@ -20,6 +21,7 @@ from ankidraft.database.models import (
 )
 from ankidraft.services.cards.visual_resolver import VisualPayloadResolver
 from ankidraft.ui.components import EmptyStateWidget
+from ankidraft.ui.views.documents_view.widgets.album_thumbnails import GLOBAL_THUMBNAIL_CACHE
 from ankidraft.ui.views.documents_view.widgets.figures_gallery import (
     FigureCard,
     FiguresGalleryWidget,
@@ -46,7 +48,7 @@ def _empty_title(gallery: FiguresGalleryWidget) -> str | None:
 
 
 @pytest.fixture
-def media_dir(tmp_path):
+def media_dir(tmp_path: Path) -> Path:
     d = tmp_path / "media"
     d.mkdir(parents=True, exist_ok=True)
     Image.new("RGB", (40, 30), color="white").save(d / "fig.png")
@@ -143,6 +145,53 @@ def test_gallery_whole_document_toggle_ignores_section(qtbot, media_dir):
 
     gallery.load(doc, "Section inexistante", whole_document=True)
     assert len(_figure_cards(gallery)) == 1
+
+
+def test_gallery_rapid_refresh_during_thumbnail_delivery(qtbot, media_dir):
+    gallery = FiguresGalleryWidget(resolver=VisualPayloadResolver(media_dir=media_dir))
+    qtbot.addWidget(gallery)
+    Image.new("RGB", (512, 512), color="white").save(media_dir / "stress.png")
+    image_bytes = (media_dir / "stress.png").read_bytes()
+    GLOBAL_THUMBNAIL_CACHE.clear()
+
+    for index in range(128):
+        filename = f"stress-{index}.png"
+        (media_dir / filename).write_bytes(image_bytes)
+        doc = DocumentModel.create(title=f"Cours {index}", file_type="pdf", content="")
+        media = MediaModel.create(
+            filename=filename,
+            media_type="image",
+            original_name=filename,
+            checksum=uuid.uuid4().hex,
+            mime_type="image/png",
+        )
+        DocumentChunkModel.create(
+            document=doc,
+            chunk_index=0,
+            heading_path="Mécanique",
+            content="Un schéma.",
+            content_hash=uuid.uuid4().hex,
+            media=media,
+            page_number=2,
+        )
+        gallery.load(doc, None)
+        gallery.load(doc, "Section inexistante")
+        qtbot.wait(0)
+
+    final_doc, _chunk = _make_doc_with_figure(media_dir)
+    gallery.load(final_doc, None)
+    assert len(_figure_cards(gallery)) == 1
+    assert QThreadPool.globalInstance().waitForDone(5000)
+
+    def thumbnail_loaded() -> bool:
+        cards = _figure_cards(gallery)
+        if not cards:
+            return False
+        pixmap = cards[0].thumb.pixmap()
+        return pixmap is not None and not pixmap.isNull()
+
+    qtbot.waitUntil(thumbnail_loaded, timeout=1000)
+    GLOBAL_THUMBNAIL_CACHE.clear()
 
 
 def test_gallery_album_document_defers_to_album_view(qtbot, media_dir):

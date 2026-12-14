@@ -27,7 +27,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal, Slot
+from PySide6.QtCore import QCoreApplication, QObject, QRunnable, QThreadPool, Signal, Slot
 from PySide6.QtGui import QImage
 
 from ankidraft.services.cards.album_service import AlbumService
@@ -115,7 +115,7 @@ GLOBAL_THUMBNAIL_CACHE = ThumbnailCache()
 
 
 class ThumbnailSignals(QObject):
-    """Signaux d'un runnable : Qt exige un `QObject` porteur, le `QRunnable` ne peut pas en avoir."""
+    """Signaux d'un runnable, détruits sur le thread GUI via ``deleteLater``."""
 
     ready = Signal(int, int, object)  # (page_id, size_px, QImage) — jamais un QPixmap
     failed = Signal(int, str)  # (page_id, message)
@@ -143,11 +143,17 @@ class ThumbnailTask(QRunnable):
         self.size_px = size_px
         self.cache = cache if cache is not None else GLOBAL_THUMBNAIL_CACHE
         self.album_service = album_service or AlbumService()
-        self.signals = ThumbnailSignals()
+        self.signals = ThumbnailSignals(QCoreApplication.instance())
         self._key = self.cache.key_for(page, size_px)
 
     @Slot()
     def run(self) -> None:
+        try:
+            self._render_and_emit()
+        finally:
+            self.signals.deleteLater()
+
+    def _render_and_emit(self) -> None:
         # L'émission depuis ce thread est sûre : la connexion du récepteur étant en
         # mode auto (queued), Qt marshalle la livraison sur le thread GUI.
         cached = self.cache.get(self._key)
@@ -183,11 +189,10 @@ def request_thumbnail(
 ) -> ThumbnailTask:
     """Demande une vignette en arrière-plan et branche les callbacks.
 
-    **L'appelant doit conserver la task retournée** : son `QRunnable` est auto-supprimé
-    à la fin de `run()`, et son `QObject` porteur de signaux disparaît avec la dernière
-    référence. Un ramassage prématuré ne lève aucune erreur — le travail est fait, le
-    cache rempli, et le signal.emit() ne trouve plus personne. Un widget qui stocke ses
-    vignettes en cours peut s'en servir pour les annuler.
+    **L'appelant doit conserver la task retournée jusqu'à la fin du calcul** : le pool
+    auto-supprime son `QRunnable` après `run()`. Son porteur de signaux est parenté à
+    `QCoreApplication`, puis supprimé avec `deleteLater()` sur le thread GUI afin que le
+    worker ne détruise pas un `QObject` d'un autre thread.
     """
     task = ThumbnailTask(page, size_px, cache=cache, album_service=album_service)
     task.signals.ready.connect(on_ready)
@@ -199,7 +204,7 @@ def request_thumbnail(
 
 
 class MediaThumbnailSignals(QObject):
-    """Signaux d'un runnable de vignette de figure : ``QObject`` exigé par Qt, ``QRunnable`` non."""
+    """Signaux d'une vignette, détruits sur le thread GUI via ``deleteLater``."""
 
     ready = Signal(int, int, object)  # (media_id, size_px, QImage) — jamais un QPixmap
     failed = Signal(int, str)  # (media_id, message)
@@ -227,11 +232,17 @@ class MediaThumbnailTask(QRunnable):
         self.file_path = file_path
         self.size_px = size_px
         self.cache = cache if cache is not None else GLOBAL_THUMBNAIL_CACHE
-        self.signals = MediaThumbnailSignals()
+        self.signals = MediaThumbnailSignals(QCoreApplication.instance())
         self._key = self.cache.key_for_media(media_id, size_px)
 
     @Slot()
     def run(self) -> None:
+        try:
+            self._render_and_emit()
+        finally:
+            self.signals.deleteLater()
+
+    def _render_and_emit(self) -> None:
         cached = self.cache.get(self._key)
         if cached is not None:
             self.signals.ready.emit(self.media_id, self.size_px, cached)
@@ -269,10 +280,10 @@ def request_media_thumbnail(
 ) -> MediaThumbnailTask:
     """Demande la vignette d'un fichier média en arrière-plan et branche les callbacks.
 
-    Comme :func:`request_thumbnail`, **l'appelant doit conserver la task retournée** : le
-    ``QRunnable`` est auto-supprimé en fin de ``run()`` et son ``QObject`` porteur de signaux
-    disparaît avec la dernière référence — un ramassage prématuré ne lève rien, le signal ne
-    trouve simplement plus personne.
+    Comme :func:`request_thumbnail`, **l'appelant doit conserver la task retournée jusqu'à
+    la fin du calcul**. Le pool auto-supprime le ``QRunnable`` après ``run()``; son porteur
+    de signaux reste parenté à ``QCoreApplication`` et ``deleteLater()`` le détruit sur le
+    thread GUI.
     """
     task = MediaThumbnailTask(media_id, file_path, size_px, cache=cache)
     task.signals.ready.connect(on_ready)
