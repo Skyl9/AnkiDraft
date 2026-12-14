@@ -115,7 +115,7 @@ class NoteVirtualTableModel(BasePaginatedPeeweeModel[Any]):
 
     def __init__(
         self,
-        query: peewee.Query | None = None,
+        query: peewee.ModelSelect[Any] | None = None,
         total_count: int | None = None,
         active_model_fields: list[str] | None = None,
         display_mode: Literal["notes", "cards"] = "notes",
@@ -126,7 +126,7 @@ class NoteVirtualTableModel(BasePaginatedPeeweeModel[Any]):
         self._display_mode: Literal["notes", "cards"] = display_mode
         self._active_model_fields: list[str] | None = active_model_fields
         self._sort_order: SortOrder = sort_order or SortOrder.default_for_mode(self._display_mode)
-        self._unfiltered_query: peewee.Query | None = query
+        self._unfiltered_query: peewee.ModelSelect[Any] | None = query
         self._checked_note_ids: set[int] = set()
         self._all_checked_mode: bool = False
         self._unchecked_note_ids: set[int] = set()
@@ -211,12 +211,12 @@ class NoteVirtualTableModel(BasePaginatedPeeweeModel[Any]):
 
     def set_filter_query(
         self,
-        query: peewee.Query,
+        query: peewee.ModelSelect[Any],
         total_count: int | None = None,
         active_model_fields: list[str] | None = None,
         display_mode: Literal["notes", "cards"] | None = None,
         sort_order: SortOrder | None = None,
-        unfiltered_query: peewee.Query | None = None,
+        unfiltered_query: peewee.ModelSelect[Any] | None = None,
     ) -> None:
         """Met à jour la requête de filtrage et recharge le premier lot."""
         self.beginResetModel()
@@ -473,13 +473,13 @@ class NoteVirtualTableModel(BasePaginatedPeeweeModel[Any]):
             checked = value in (Qt.CheckState.Checked, 2, getattr(Qt.CheckState.Checked, "value", 2))
             row_data.checked = checked
             item_id = getattr(row_data, "card_id", None) if self._display_mode == "cards" else row_data.note_id
-            if self._all_checked_mode:
-                if checked:
-                    self._unchecked_note_ids.discard(item_id)
-                else:
-                    self._unchecked_note_ids.add(item_id)
-            else:
-                if checked:
+            if isinstance(item_id, int):
+                if self._all_checked_mode:
+                    if checked:
+                        self._unchecked_note_ids.discard(item_id)
+                    else:
+                        self._unchecked_note_ids.add(item_id)
+                elif checked:
                     self._checked_note_ids.add(item_id)
                 else:
                     self._checked_note_ids.discard(item_id)
@@ -527,7 +527,7 @@ class NoteVirtualTableModel(BasePaginatedPeeweeModel[Any]):
 
         # 3. Préchargement des NoteTypeModel pour les templates
         notetype_by_id: dict[int, NoteTypeModel] = {}
-        nt_ids = list({c.note.note_type_id for c in raw_cards if c.note and getattr(c.note, "note_type_id", None)})
+        nt_ids = list({c.note.note_type_id for c in raw_cards if c.note and isinstance(c.note.note_type_id, int)})
         if nt_ids:
             try:
                 for nt in NoteTypeModel.select().where(NoteTypeModel.id.in_(nt_ids)):
@@ -546,13 +546,13 @@ class NoteVirtualTableModel(BasePaginatedPeeweeModel[Any]):
             if not fields_data and note:
                 fields_data = self._extract_fallback_content(note)
 
-            nt = notetype_by_id.get(note.note_type_id) if (note and note.note_type_id) else None
-            nt_name = nt.name if nt else "Inconnu"
+            note_type = notetype_by_id.get(note.note_type_id) if (note and note.note_type_id) else None
+            nt_name = note_type.name if note_type else "Inconnu"
 
             templates: list[dict[str, Any]] = []
-            if nt and nt.templates:
+            if note_type and note_type.templates:
                 try:
-                    parsed_tmpl = json.loads(nt.templates)
+                    parsed_tmpl = json.loads(note_type.templates)
                     if isinstance(parsed_tmpl, list):
                         templates = parsed_tmpl
                 except (json.JSONDecodeError, TypeError, ValueError):
@@ -946,7 +946,7 @@ class NoteVirtualTableModel(BasePaginatedPeeweeModel[Any]):
         for idx, row_data in enumerate(self._loaded_rows):
             item_id = getattr(row_data, "card_id", None) if self._display_mode == "cards" else row_data.note_id
             should_be_checked = idx in selected_set
-            if should_be_checked:
+            if should_be_checked and isinstance(item_id, int):
                 new_checked_ids.add(item_id)
             if getattr(row_data, "checked", False) != should_be_checked:
                 row_data.checked = should_be_checked

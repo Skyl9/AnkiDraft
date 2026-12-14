@@ -24,7 +24,7 @@ from ankidraft.utils.i18n import tr
 logger = logging.getLogger(__name__)
 
 
-def _demo_view_registry() -> dict[str, tuple[str, str, str, type[QWidget]]]:
+def _demo_view_registry() -> dict[str, tuple[str, str, str, type[QWidget] | Callable[[], type[QWidget]]]]:
     """Registre de navigation réduit, suffisant pour éprouver chaque disposition."""
     return {
         "dashboard": (tr("Général"), "squares-four", tr("Tableau de bord"), QWidget),

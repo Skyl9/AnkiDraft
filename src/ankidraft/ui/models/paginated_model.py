@@ -29,14 +29,14 @@ class BasePaginatedPeeweeModel[T](QAbstractTableModel):
 
     def __init__(
         self,
-        query: peewee.Query | None = None,
+        query: peewee.ModelSelect[Any] | None = None,
         total_count: int | None = None,
         chunk_size: int = DEFAULT_CHUNK_SIZE,
         parent: Any | None = None,
     ) -> None:
         super().__init__(parent)
         self._chunk_size: int = max(10, chunk_size)
-        self._base_query: peewee.Query | None = query
+        self._base_query: peewee.ModelSelect[Any] | None = query
         self._total_count: int = total_count if total_count is not None else (query.count() if query is not None else 0)
         self._loaded_rows: list[T] = []
 
@@ -73,7 +73,7 @@ class BasePaginatedPeeweeModel[T](QAbstractTableModel):
 
     def set_query(
         self,
-        query: peewee.Query,
+        query: peewee.ModelSelect[Any],
         total_count: int | None = None,
         auto_fetch_first_batch: bool = True,
     ) -> None:

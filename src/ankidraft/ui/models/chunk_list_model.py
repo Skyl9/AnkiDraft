@@ -40,7 +40,7 @@ class VirtualChunkListModel(QAbstractListModel):
     def __init__(self, parent: Any | None = None) -> None:
         super().__init__(parent)
         self._chunks: list[ChunkItemData] = []
-        self._base_query: peewee.Query | None = None
+        self._base_query: peewee.ModelSelect[Any] | None = None
         self._total_count: int = 0
 
     def rowCount(self, parent: QModelIndex | QPersistentModelIndex = _ROOT_INDEX) -> int:
@@ -93,7 +93,7 @@ class VirtualChunkListModel(QAbstractListModel):
         except Exception as e:
             logger.warning("Erreur fetchMore VirtualChunkListModel: %s", e)
 
-    def set_document_query(self, query: peewee.Query, total_count: int | None = None) -> None:
+    def set_document_query(self, query: peewee.ModelSelect[Any], total_count: int | None = None) -> None:
         """Charge une requête Peewee de fragments DocumentChunkModel."""
         self.beginResetModel()
         self._base_query = query

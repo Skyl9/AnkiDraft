@@ -37,6 +37,10 @@ DEFAULT_LATEX_POST = r"\end{document}"
 class DeckModel(BaseModel):
     """Représente un paquet Anki et sa hiérarchie (Subdecks)."""
 
+    parent_deck_id: Any
+    subdecks: Any
+    cards: Any
+
     anki_id = BigIntegerField(unique=True, null=True)  # L'ID interne d'Anki (did)
     # CASCADE choisi volontairement : un sous-deck et toutes ses cartes (via le FK carte->deck)
     # doivent disparaître avec leur deck parent. C'est la sémantique native d'Anki et le seul
@@ -148,6 +152,9 @@ class NoteModel(BaseModel):
 
 class NoteVersionModel(BaseModel):
     """L'historique des contenus de la note (système de version)."""
+
+    note_id: Any
+    audit_record: Any
 
     note = ForeignKeyField(NoteModel, backref="versions", on_delete="CASCADE")
     version_number = IntegerField(default=1)

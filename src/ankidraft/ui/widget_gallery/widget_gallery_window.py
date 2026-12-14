@@ -146,7 +146,10 @@ class WidgetGalleryWindow(QDialog):
             return
         try:
             engine = get_style_engine()
-            engine.apply_theme(str(theme_id), QApplication.instance())
+            app = QApplication.instance()
+            if not isinstance(app, QApplication):
+                return
+            engine.apply_theme(str(theme_id), app)
         except Exception as exc:
             logger.exception("Échec changement de thème: %s", exc)
 

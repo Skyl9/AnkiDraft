@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from ankidraft.ui.components.buttons import IconButton
 from ankidraft.ui.components.nav_badge import NavBadgeButton
+from ankidraft.ui.components.sidebar import ClickableLabel
 from ankidraft.ui.layouts.base_layout import BaseLayout
 from ankidraft.ui.theme import DesignTokens
 from ankidraft.utils.i18n import tr
@@ -127,11 +128,11 @@ class DashboardLayout(BaseLayout):
         title_box.setSpacing(0)
         title_lbl = QLabel(self.tr("AnkiDraft Portal"))
         title_lbl.setStyleSheet(f"color: {DesignTokens.TEXT_PRIMARY}; font-size: 15px; font-weight: bold;")
-        self.profile_lbl = QLabel(tr("Espace de travail : %1", display_name))
+        self.profile_lbl = ClickableLabel(tr("Espace de travail : %1", display_name))
         self.profile_lbl.setStyleSheet(f"color: {DesignTokens.TEXT_MUTED}; font-size: 11px;")
         self.profile_lbl.setCursor(Qt.CursorShape.PointingHandCursor)
         self.profile_lbl.setToolTip(self.tr("Cliquez pour changer d'espace de travail"))
-        self.profile_lbl.mousePressEvent = lambda event: self.profile_switch_requested.emit()
+        self.profile_lbl.clicked.connect(self.profile_switch_requested.emit)
         title_box.addWidget(title_lbl)
         title_box.addWidget(self.profile_lbl)
 

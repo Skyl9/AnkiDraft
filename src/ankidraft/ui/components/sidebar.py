@@ -144,7 +144,7 @@ class Sidebar(QWidget):
         main_layout.setSpacing(0)
 
         # 1. Compatibility attributes (Brand header is in TopBar)
-        self.logo_icon = ClickableLabel(self)
+        self.logo_icon: QLabel = ClickableLabel(self)
         self.logo_icon.hide()
         self.logo_icon.clicked.connect(self.toggle_requested.emit)
         from ankidraft.utils.icon_loader import load_logo_icon

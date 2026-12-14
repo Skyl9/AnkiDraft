@@ -20,6 +20,10 @@ from ankidraft.database.models import (
     NoteModel,
     NoteTypeModel,
     NoteVersionModel,
+    PersonaModel,
+    PipelineRunModel,
+    PipelineStepModel,
+    StagedBundleModel,
     db,
 )
 from ankidraft.ui.components.lists import VirtualListView
@@ -43,6 +47,32 @@ from ankidraft.ui.models import (
 from ankidraft.ui.theme import DesignTokens
 
 pytestmark = pytest.mark.ui
+
+
+def test_peewee_relation_backrefs_do_not_add_database_fields():
+    """Les relations Peewee restent des attributs de navigation, pas des colonnes."""
+    relations = (
+        (DeckModel, {"parent_deck_id", "subdecks", "cards"}),
+        (NoteVersionModel, {"note_id", "audit_record"}),
+        (PersonaModel, {"folder_id", "llm_config_id", "versions", "pipeline_steps", "token_usage"}),
+        (StagedBundleModel, {"patches"}),
+        (
+            PipelineStepModel,
+            {
+                "pipeline_id",
+                "persona_id",
+                "on_success_step_id",
+                "on_failure_step_id",
+                "success_successors",
+                "failure_successors",
+            },
+        ),
+        (PipelineRunModel, {"pipeline_id"}),
+        (DocumentModel, {"folder_id", "original_media_id", "pages", "chunks"}),
+    )
+
+    for model, relation_names in relations:
+        assert relation_names.isdisjoint(model._meta.fields)
 
 
 @pytest.fixture

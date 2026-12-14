@@ -3,6 +3,7 @@
 from unittest.mock import patch
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QStackedWidget, QWidget
 
 from ankidraft.ui.layouts.base_layout import BaseLayout
@@ -16,6 +17,21 @@ from ankidraft.ui.style_engine import get_style_engine
 from ankidraft.ui.theme import DesignTokens
 
 pytestmark = pytest.mark.ui
+
+
+def test_dashboard_profile_label_only_switches_on_left_click(qtbot, mock_db):
+    """Le libellé de profil émet l'action de changement au clic gauche uniquement."""
+    layout = DashboardLayout()
+    qtbot.addWidget(layout)
+    layout.show()
+    emitted: list[bool] = []
+    layout.profile_switch_requested.connect(lambda: emitted.append(True))
+
+    qtbot.mouseClick(layout.profile_lbl, Qt.MouseButton.RightButton)
+    assert emitted == []
+
+    qtbot.mouseClick(layout.profile_lbl, Qt.MouseButton.LeftButton)
+    assert emitted == [True]
 
 
 def test_layout_manager_available_layouts():

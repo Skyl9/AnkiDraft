@@ -127,7 +127,7 @@ class SortOrder:
         )
 
 
-def _has_model_join(query: peewee.Query, model: type[peewee.Model]) -> bool:
+def _has_model_join(query: peewee.ModelSelect[Any], model: type[peewee.Model]) -> bool:
     """Vérifie si un modèle a déjà été joint à la requête Peewee."""
     for joins_list in getattr(query, "_joins", {}).values():
         for item in joins_list:
@@ -137,10 +137,10 @@ def _has_model_join(query: peewee.Query, model: type[peewee.Model]) -> bool:
 
 
 def apply_query_sorting(
-    query: peewee.Query,
+    query: peewee.ModelSelect[Any],
     sort_order: SortOrder,
     display_mode: Literal["notes", "cards"],
-) -> peewee.Query:
+) -> peewee.ModelSelect[Any]:
     """Applique dynamiquement le tri Peewee avec clé de départage déterministe (ADR 0044).
 
     En mode Notes :
@@ -163,7 +163,7 @@ def apply_query_sorting(
     return _apply_cards_sorting(query, sort_order)
 
 
-def _apply_notes_sorting(query: peewee.Query, sort_order: SortOrder) -> peewee.Query:
+def _apply_notes_sorting(query: peewee.ModelSelect[Any], sort_order: SortOrder) -> peewee.ModelSelect[Any]:
     """Applique les clauses d'ordonnancement pour les requêtes sur NoteModel."""
     crit = sort_order.criterion
     is_asc = sort_order.direction.is_asc
@@ -309,7 +309,7 @@ def _apply_notes_sorting(query: peewee.Query, sort_order: SortOrder) -> peewee.Q
     return query.order_by(*all_order_clauses)
 
 
-def _apply_cards_sorting(query: peewee.Query, sort_order: SortOrder) -> peewee.Query:
+def _apply_cards_sorting(query: peewee.ModelSelect[Any], sort_order: SortOrder) -> peewee.ModelSelect[Any]:
     """Applique les clauses d'ordonnancement pour les requêtes sur CardModel."""
     crit = sort_order.criterion
     is_asc = sort_order.direction.is_asc

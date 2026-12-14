@@ -32,6 +32,13 @@ class PipelineModel(BaseModel):
 class PipelineStepModel(BaseModel):
     """Table de liaison : Associe une Persona ou une Action à un Pipeline avec un ordre précis."""
 
+    pipeline_id: Any
+    persona_id: Any
+    on_success_step_id: Any
+    on_failure_step_id: Any
+    success_successors: Any
+    failure_successors: Any
+
     pipeline = ForeignKeyField(PipelineModel, backref="steps", on_delete="CASCADE")
     persona = ForeignKeyField(PersonaModel, backref="pipeline_steps", null=True, on_delete="SET NULL")
     step_order = IntegerField()  # 1, 2, 3... l'ordre d'exécution
@@ -48,6 +55,8 @@ class PipelineStepModel(BaseModel):
 
 class PipelineRunModel(BaseModel):
     """Stocke l'état d'exécution persistant d'un pipeline DAG pour reprise après crash ou suivi."""
+
+    pipeline_id: Any
 
     pipeline = ForeignKeyField(PipelineModel, backref="runs", on_delete="CASCADE")
     status = CharField(default="running", index=True)  # 'running', 'paused', 'completed', 'failed', 'cancelled'

@@ -90,7 +90,7 @@ class ObjectPreview(QWidget):
         self._target = target
         self._signal_items: dict[str, QTreeWidgetItem] = {}
         self._signal_counts: dict[str, int] = {}
-        self._subscriptions: list[tuple[Callable[..., Any], Callable[..., Any]]] = []
+        self._subscriptions: list[tuple[Any, Callable[..., Any]]] = []
         self._disposed = False
 
         layout = QVBoxLayout(self)
@@ -154,7 +154,7 @@ class ObjectPreview(QWidget):
             method = meta_object.method(index)
             if method.methodType() != QMetaMethod.MethodType.Signal:
                 continue
-            name = method.name().data().decode("utf-8", errors="replace")
+            name = bytes(method.name().data()).decode("utf-8", errors="replace")
             if name in _IGNORED_SIGNALS:
                 continue
             signal = getattr(self._target, name, None)

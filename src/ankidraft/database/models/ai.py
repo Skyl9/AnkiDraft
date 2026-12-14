@@ -125,6 +125,12 @@ class PersonaFolderModel(BaseModel):
 class PersonaModel(BaseModel):
     """Définit un agent IA unique (ex: Créateur, Linteur, Contrôleur) augmenté de capacités."""
 
+    folder_id: Any
+    llm_config_id: Any
+    versions: Any
+    pipeline_steps: Any
+    token_usage: Any
+
     name = CharField(unique=True)
     description = TextField(null=True)
     system_prompt = TextField()  # Stockera le contenu du prompt Jinja2
@@ -160,6 +166,8 @@ class PersonaVersionModel(BaseModel):
 
 class StagedBundleModel(BaseModel):
     """Regroupement transactionnel d'opérations staged ordonnées."""
+
+    patches: Any
 
     bundle_id = CharField(unique=True, index=True)
     title = CharField(max_length=255)

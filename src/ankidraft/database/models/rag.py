@@ -28,6 +28,11 @@ class FolderModel(BaseModel):
 class DocumentModel(BaseModel):
     """Stocke les cours après extraction par Marker et leur lien vers la BDD Vectorielle."""
 
+    folder_id: Any
+    original_media_id: Any
+    pages: Any
+    chunks: Any
+
     title = CharField(unique=True)
     content = TextField(default="")
     chroma_collection_name = CharField(null=True)  # Nom de la collection ChromaDB pour le RAG
