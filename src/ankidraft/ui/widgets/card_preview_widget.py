@@ -9,7 +9,7 @@ from typing import Any
 
 from PySide6.QtCore import QCoreApplication, Qt, QUrl, Slot
 from PySide6.QtGui import QResizeEvent
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QTextBrowser, QVBoxLayout, QWidget
 
 from ankidraft.database.models import NoteTypeModel
 from ankidraft.ui.components.buttons import IconButton, SecondaryButton
@@ -20,6 +20,16 @@ from ankidraft.ui.widgets.safe_web_preview import SafeWebEngineView
 from ankidraft.utils.anki_renderer import AnkiFields, render_anki_card
 from ankidraft.utils.icon_loader import load_phosphor_icon
 from ankidraft.utils.paths import get_media_dir
+
+
+class _HeadlessCardPreview(QTextBrowser):
+    """Repli léger exposant le contrat commun de la prévisualisation de carte."""
+
+    def setHtmlSafe(self, html: str, _base_url: QUrl | None = None) -> None:
+        self.setHtml(html)
+
+    def cleanup(self) -> None:
+        return
 
 
 class CardPreviewWidget(QWidget):
@@ -136,13 +146,9 @@ class CardPreviewWidget(QWidget):
 
         # En environnement de test automatisé headless, QTextBrowser évite le coût CPU d'un Chromium complet
         if (os.environ.get("ANKIDRAFT_MOCK_WEBENGINE") or os.environ.get("ANKIFORGE_MOCK_WEBENGINE")) == "1":
-            from PySide6.QtWidgets import QTextBrowser
-
-            mock_browser = QTextBrowser(self.flashcard_frame)
+            mock_browser = _HeadlessCardPreview(self.flashcard_frame)
             mock_browser.setStyleSheet(f"background-color: {DesignTokens.BG_PANEL}; border: none; color: {DesignTokens.TEXT_PRIMARY};")
-            mock_browser.setHtmlSafe = lambda html, base_url=None: mock_browser.setHtml(html)
-            mock_browser.cleanup = lambda: None
-            self.web_view = mock_browser
+            self.web_view: _HeadlessCardPreview | SafeWebEngineView = mock_browser
         else:
             self.web_view = SafeWebEngineView(self.flashcard_frame)
             self.web_view.setStyleSheet(f"background-color: {DesignTokens.BG_PANEL}; border: none;")

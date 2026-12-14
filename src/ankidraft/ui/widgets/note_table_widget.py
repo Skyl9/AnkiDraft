@@ -1,12 +1,12 @@
 import json
 import logging
 import re
-from typing import cast
+from typing import Any, cast
 
 from peewee import prefetch
 from PySide6.QtCore import QPoint, Qt, Signal
 from PySide6.QtGui import QAction, QColor
-from PySide6.QtWidgets import QAbstractItemView, QFrame, QHBoxLayout, QHeaderView, QLabel, QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout
+from PySide6.QtWidgets import QAbstractItemView, QFrame, QHBoxLayout, QHeaderView, QLabel, QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget
 
 from ankidraft.database.models import CardModel, DeckModel, NoteModel, NoteTypeModel, NoteVersionModel
 from ankidraft.ui.components import ActionButton, DangerButton, EmptyStateWidget, PrimaryButton, RoundedPanel
@@ -34,7 +34,7 @@ def strip_html(text: str | None) -> str:
 class SortableTableItem(QTableWidgetItem):
     """Élément de tableau Qt capable de trier les valeurs numériques et textuelles intelligemment."""
 
-    def __lt__(self, other) -> bool:
+    def __lt__(self, other: Any) -> bool:
         text_self = self.text().lower().replace("v", "").strip()
         text_other = other.text().lower().replace("v", "").strip()
 
@@ -67,7 +67,7 @@ class NoteTableWidget(RoundedPanel):
     approve_requested = Signal(list)  # Liste des IDs
     reject_requested = Signal(list)  # Liste des IDs
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         from ankidraft.utils.environment import get_app_qsettings
 
@@ -75,7 +75,7 @@ class NoteTableWidget(RoundedPanel):
         self._setup_ui()
         self._connect_signals()
 
-    def _setup_ui(self):
+    def _setup_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(15, 15, 15, 15)
 
@@ -152,7 +152,7 @@ class NoteTableWidget(RoundedPanel):
         # État initial
         self.data_table.hide()
 
-    def _connect_signals(self):
+    def _connect_signals(self) -> None:
         self.view_mode_cb.currentIndexChanged.connect(self._on_view_mode_changed)
         self.btn_new_note.clicked.connect(self.new_note_requested.emit)
         self.btn_scan_dupes.clicked.connect(self.scan_dupes_requested.emit)
@@ -167,14 +167,14 @@ class NoteTableWidget(RoundedPanel):
         self.data_table.horizontalHeader().sectionResized.connect(self._save_table_state)
         self.data_table.horizontalHeader().sectionMoved.connect(self._save_table_state)
 
-    def _on_view_mode_changed(self):
+    def _on_view_mode_changed(self) -> None:
         self.view_mode_changed.emit(self.get_current_view_mode())
 
     def get_current_view_mode(self) -> str:
         """Mode d'affichage courant, sous forme d'identifiant stable (jamais traduit)."""
         return str(self.view_mode_cb.currentData() or VIEW_MODE_CARDS)
 
-    def _on_selection_changed(self):
+    def _on_selection_changed(self) -> None:
         selected_ids = self.get_selected_note_ids()
         self.btn_batch_ai.setEnabled(bool(selected_ids))
         self.btn_auto_tag.setEnabled(bool(selected_ids))
@@ -216,19 +216,19 @@ class NoteTableWidget(RoundedPanel):
                 return True
         return False
 
-    def _on_batch_ai_clicked(self):
+    def _on_batch_ai_clicked(self) -> None:
         self.batch_ai_requested.emit(self.get_selected_note_ids())
 
-    def _on_auto_tag_clicked(self):
+    def _on_auto_tag_clicked(self) -> None:
         self.auto_tag_requested.emit(self.get_selected_note_ids())
 
-    def _on_audit_ai_clicked(self):
+    def _on_audit_ai_clicked(self) -> None:
         self.audit_ai_requested.emit(self.get_selected_note_ids())
 
-    def _on_approve_clicked(self):
+    def _on_approve_clicked(self) -> None:
         self.approve_requested.emit(self.get_selected_note_ids())
 
-    def _on_reject_clicked(self):
+    def _on_reject_clicked(self) -> None:
         self.reject_requested.emit(self.get_selected_note_ids())
 
     def refresh_table(self, deck_id: int | None, tag_filter: str | None = None) -> None:
@@ -391,7 +391,7 @@ class NoteTableWidget(RoundedPanel):
         else:
             return "EditionView/TableState_Notes"
 
-    def _save_table_state(self, *args) -> None:
+    def _save_table_state(self, *args: Any) -> None:
         if self.data_table.columnCount() == 0:
             return
         state = self.data_table.horizontalHeader().saveState()
@@ -402,7 +402,7 @@ class NoteTableWidget(RoundedPanel):
         if state:
             self.data_table.horizontalHeader().restoreState(state)
 
-    def update_row_after_save(self, note_id: int, content_dict: dict, version_num: int):
+    def update_row_after_save(self, note_id: int, content_dict: dict[str, Any], version_num: int) -> None:
         # On cherche la ligne correspondant à note_id
         for row in range(self.data_table.rowCount()):
             item = self.data_table.item(row, 0)

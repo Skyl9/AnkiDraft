@@ -12,7 +12,7 @@ import json
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from PySide6.QtCore import QEvent, QObject, QPoint, Qt, Signal
 from PySide6.QtGui import QFont, QScreen
@@ -863,7 +863,7 @@ def load_tour_progress() -> dict[str, TourTrackStatus]:
     result: dict[str, TourTrackStatus] = {}
     for key, val in parsed.items():
         if isinstance(key, str) and isinstance(val, str) and val in _VALID_TRACK_STATUSES:
-            result[key] = val
+            result[key] = cast(TourTrackStatus, val)
     return result
 
 

@@ -9,10 +9,10 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QPushButton, QWidget
 
 from ankidraft.ui.components.buttons import IconButton, PrimaryButton, SecondaryButton
 from ankidraft.ui.shortcuts import ShortcutId, get_shortcut_sequence
@@ -181,7 +181,7 @@ class EditorToolbarWidget(QWidget):
             if action is None:
                 continue
             color = GROUP_ICON_COLORS.get(action.group, DesignTokens.TEXT_PRIMARY)
-            button.setIcon(load_phosphor_icon(action.icon_name, color=color))
+            cast(QPushButton, button).setIcon(load_phosphor_icon(action.icon_name, color=color))
 
     def _register_default_actions(self) -> None:
         # --- Groupe Mise en Forme ---

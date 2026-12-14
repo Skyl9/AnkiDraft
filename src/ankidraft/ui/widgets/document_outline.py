@@ -508,7 +508,7 @@ class DocumentOutlineWidget(QWidget):
             # Fil d'Ariane des slugs (de la racine jusqu'à ce nœud) pour garantir la
             # correspondance même en présence de titres dupliqués.
             chain_parts: list[str] = []
-            node = item
+            node: QTreeWidgetItem | None = item
             while node is not None:
                 node_slug = str(node.data(0, ROLE_SLUG) or "")
                 if node_slug:

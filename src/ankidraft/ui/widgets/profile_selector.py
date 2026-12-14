@@ -92,6 +92,7 @@ class ProfileItemWidget(QFrame):
         layout.addLayout(text_layout, 1)
 
         # 3. Badge Actif / Verrouillé
+        self.active_badge: QLabel | None = None
         if is_current:
             self.active_badge = QLabel(self.tr("ACTIF"))
             self.active_badge.setFont(QFont(DesignTokens.FONT_MAIN, 9, QFont.Weight.Bold))

@@ -1,4 +1,5 @@
 import json
+from typing import Any
 
 from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QMessageBox, QScrollArea, QVBoxLayout, QWidget
 
@@ -12,7 +13,7 @@ from ankidraft.utils.icon_loader import load_on_accent_icon
 
 
 class LinterDialog(QDialog):
-    def __init__(self, note_ids: list[int], parent=None):
+    def __init__(self, note_ids: list[int], parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.note_ids = note_ids
         self.store = StoreManager()
@@ -24,7 +25,7 @@ class LinterDialog(QDialog):
         self._setup_ui()
         self._start_audit()
 
-    def _setup_ui(self):
+    def _setup_ui(self) -> None:
         self.main_layout = QVBoxLayout(self)
 
         # Header
@@ -52,7 +53,7 @@ class LinterDialog(QDialog):
         footer.addWidget(self.btn_close)
         self.main_layout.addLayout(footer)
 
-    def _start_audit(self):
+    def _start_audit(self) -> None:
         self.status_label.setText(self.tr("L'IA analyse les cartes, veuillez patienter..."))
         self.worker = LinterWorker(self.note_ids)
         self.worker.progress_update.connect(self.status_label.setText)
@@ -60,11 +61,11 @@ class LinterDialog(QDialog):
         self.worker.error_occurred.connect(self._on_error)
         self.worker.start()
 
-    def _on_error(self, err: str):
+    def _on_error(self, err: str) -> None:
         self.status_label.setText(self.tr("Erreur lors de l'audit."))
         QMessageBox.critical(self, self.tr("Erreur"), tr("L'audit a échoué: %1", err))
 
-    def _on_audit_finished(self, results: list[dict]):
+    def _on_audit_finished(self, results: list[dict[str, Any]]) -> None:
         self.status_label.setText(tr("Audit terminé. %1 cartes analysées.", len(results)))
 
         for res in results:
@@ -108,7 +109,7 @@ class LinterDialog(QDialog):
 
         self.scroll_layout.addStretch()
 
-    def _apply_suggestion(self, note_id: int, suggestion: dict, panel: QFrame):
+    def _apply_suggestion(self, note_id: int, suggestion: dict[str, Any], panel: QFrame) -> None:
         try:
             self.store.apply_linter_suggestion(note_id, suggestion)
             panel.hide()

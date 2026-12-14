@@ -148,15 +148,6 @@ module = [
     "ankidraft.ui.views.creation_view.view",
     "ankidraft.ui.views.dashboard_view",
     "ankidraft.ui.views.pipelines_view.view",
-    "ankidraft.ui.widgets.activity_chart",
-    "ankidraft.ui.widgets.donut_chart",
-    "ankidraft.ui.widgets.duplicate_resolver",
-    "ankidraft.ui.widgets.filter_sidebar",
-    "ankidraft.ui.widgets.highlighters",
-    "ankidraft.ui.widgets.katex_editor",
-    "ankidraft.ui.widgets.linter_dialog",
-    "ankidraft.ui.widgets.note_table_widget",
-    "ankidraft.ui.widgets.omnibox",
 ]
 disallow_untyped_defs = false
 
@@ -193,18 +184,6 @@ module = [
     "ankidraft.ui.views.documents_view.widgets.tree_widget",
     "ankidraft.ui.views.edition_view.view",
     "ankidraft.ui.views.pipelines_view.widgets.step_inspector",
-    "ankidraft.ui.widgets.card_create_view_widget",
-    "ankidraft.ui.widgets.card_preview_widget",
-    "ankidraft.ui.widgets.card_semantic_diff_widget",
-    "ankidraft.ui.widgets.document_outline",
-    "ankidraft.ui.widgets.editor_toolbar_widget",
-    "ankidraft.ui.widgets.note_editor_widget",
-    "ankidraft.ui.widgets.notification_menu",
-    "ankidraft.ui.widgets.omnibox",
-    "ankidraft.ui.widgets.profile_selector",
-    "ankidraft.ui.widgets.segment_inspector_widget",
-    "ankidraft.ui.widgets.toast",
-    "ankidraft.ui.widgets.tour_guide",
 ]
 disable_error_code = [
     # Codes réellement requis par le dynamisme PySide6/Peewee de l'UI (vérifiés : attrs Qt, slots, chaining composé).

@@ -248,8 +248,9 @@ class NotificationMenuPopup(QFrame):
         # Nettoyer les anciens items (sauf le stretch et empty label)
         while self.items_layout.count() > 1:
             item = self.items_layout.takeAt(0)
-            if item.widget() and item.widget() != self.empty_label:
-                item.widget().deleteLater()
+            widget = item.widget() if item is not None else None
+            if widget is not None and widget != self.empty_label:
+                widget.deleteLater()
 
         count = len(alerts)
         self.count_badge.setText(str(count))
@@ -285,5 +286,7 @@ class NotificationMenuPopup(QFrame):
         """)
         for i in range(self.items_layout.count()):
             item = self.items_layout.itemAt(i)
-            if item and item.widget() and hasattr(item.widget(), "refresh_theme"):
-                item.widget().refresh_theme(profile)
+            widget = item.widget() if item is not None else None
+            refresh_theme = getattr(widget, "refresh_theme", None)
+            if callable(refresh_theme):
+                refresh_theme(profile)

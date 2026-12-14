@@ -733,36 +733,36 @@ class SegmentInspectorWidget(QFrame):
             if db_chunks:
                 max_p = getattr(self, "_current_doc_total_units", 9999) or 9999
                 allowed_pages = self._parse_page_range(self.input_page_scope.text().strip(), max_p)
-                for c in db_chunks:
-                    p_num = c.page_number
+                for db_chunk in db_chunks:
+                    p_num = db_chunk.page_number
                     if p_num is None or p_num in allowed_pages:
                         unit_sg = getattr(self, "_current_doc_unit_singular", "Page")
                         chunks_data.append(
                             {
                                 "index": len(chunks_data),
-                                "title": c.heading_path or f"{unit_sg.capitalize()} {p_num or len(chunks_data) + 1}",
-                                "content": c.content,
+                                "title": db_chunk.heading_path or f"{unit_sg.capitalize()} {p_num or len(chunks_data) + 1}",
+                                "content": db_chunk.content,
                                 "page_number": p_num,
-                                "heading_path": c.heading_path,
-                                "tokens": ContextCompactor.estimate_tokens(c.content or ""),
+                                "heading_path": db_chunk.heading_path,
+                                "tokens": ContextCompactor.estimate_tokens(db_chunk.content or ""),
                             }
                         )
             else:
                 raw_chunks = ChunkingService.extract_chunks(raw_text, file_type=ft if ft in ("pdf", "album", "pptx") else "pdf")
                 max_p = len(raw_chunks) or getattr(self, "_current_doc_total_units", 9999) or 9999
                 allowed_pages = self._parse_page_range(self.input_page_scope.text().strip(), max_p)
-                for c in raw_chunks:
-                    p_num = c.get("page_number") or (c["index"] + 1)
+                for raw_chunk in raw_chunks:
+                    p_num = raw_chunk.get("page_number") or (raw_chunk["index"] + 1)
                     if p_num in allowed_pages:
                         unit_sg = getattr(self, "_current_doc_unit_singular", "Page")
                         chunks_data.append(
                             {
                                 "index": len(chunks_data),
                                 "title": f"{unit_sg.capitalize()} {p_num}",
-                                "content": c["content"],
+                                "content": raw_chunk["content"],
                                 "page_number": p_num,
-                                "heading_path": c.get("heading_path"),
-                                "tokens": ContextCompactor.estimate_tokens(c["content"]),
+                                "heading_path": raw_chunk.get("heading_path"),
+                                "tokens": ContextCompactor.estimate_tokens(raw_chunk["content"]),
                             }
                         )
 
@@ -771,9 +771,9 @@ class SegmentInspectorWidget(QFrame):
             raw_chunks = ChunkingService.extract_chunks(raw_text, file_type=ft if ft in ("pdf", "album", "pptx") else "pdf")
             max_p = len(raw_chunks) or getattr(self, "_current_doc_total_units", 9999) or 9999
             allowed_pages = self._parse_page_range(self.input_page_scope.text().strip(), max_p)
-            scoped_chunks = [c for c in raw_chunks if (c.get("page_number") or (c["index"] + 1)) in allowed_pages]
+            scoped_chunks = [chunk_data for chunk_data in raw_chunks if (chunk_data.get("page_number") or (chunk_data["index"] + 1)) in allowed_pages]
             if scoped_chunks:
-                merged_content = "\n\n---\n\n".join(c["content"] for c in scoped_chunks)
+                merged_content = "\n\n---\n\n".join(chunk_data["content"] for chunk_data in scoped_chunks)
                 sorted_pages = sorted(list(allowed_pages))
                 range_str = f"{sorted_pages[0]}-{sorted_pages[-1]}" if len(sorted_pages) > 1 else str(sorted_pages[0]) if sorted_pages else "1"
                 unit_sg = getattr(self, "_current_doc_unit_singular", "Plage")
@@ -826,17 +826,17 @@ class SegmentInspectorWidget(QFrame):
         elif strat_key.startswith("time_"):
             # Découpage temporel audio/vidéo
             raw_chunks = ChunkingService.extract_chunks(raw_text, file_type="audio")
-            for c in raw_chunks:
-                st = c.get("start_time", 0.0) or 0.0
+            for raw_chunk in raw_chunks:
+                st = raw_chunk.get("start_time", 0.0) or 0.0
                 mins, secs = int(st // 60), int(st % 60)
                 chunks_data.append(
                     {
-                        "index": c["index"],
+                        "index": raw_chunk["index"],
                         "title": f"{mins:02d}:{secs:02d}",
-                        "content": c["content"],
+                        "content": raw_chunk["content"],
                         "page_number": None,
                         "heading_path": None,
-                        "tokens": ContextCompactor.estimate_tokens(c["content"]),
+                        "tokens": ContextCompactor.estimate_tokens(raw_chunk["content"]),
                     }
                 )
 

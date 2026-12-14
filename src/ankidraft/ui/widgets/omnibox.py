@@ -1,10 +1,10 @@
 import json
 import re
-from typing import cast
+from typing import Any, cast
 
-from PySide6.QtCore import QEvent, Qt, QTimer, Signal, Slot
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QColor, QKeyEvent
-from PySide6.QtWidgets import QDialog, QGraphicsDropShadowEffect, QLineEdit, QListWidget, QListWidgetItem, QVBoxLayout
+from PySide6.QtWidgets import QDialog, QGraphicsDropShadowEffect, QLineEdit, QListWidget, QListWidgetItem, QVBoxLayout, QWidget
 
 from ankidraft.database.models import CardModel, DocumentModel, NoteModel, NoteVersionModel
 from ankidraft.services.search.fts_service import FTSService
@@ -16,7 +16,7 @@ class Omnibox(QDialog):
     # Ce signal enverra : le type ("doc" ou "note"), l'ID de l'objet, et une info bonus (l'ID du paquet)
     result_selected = Signal(str, int, object)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         # Rend la fenêtre flottante, sans bordures OS, style "Spotlight"
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Popup)
@@ -87,24 +87,24 @@ class Omnibox(QDialog):
         self.results_list.installEventFilter(self)
 
     @Slot()
-    def _on_text_changed(self):
+    def _on_text_changed(self) -> None:
         self.search_timer.start()
 
     @Slot()
-    def _focus_list(self):
+    def _focus_list(self) -> None:
         if self.results_list.count() > 0:
             self.results_list.setFocus()
             self.results_list.setCurrentRow(0)
 
     @Slot()
-    def _on_enter_pressed(self):
+    def _on_enter_pressed(self) -> None:
         if self.results_list.count() > 0:
             if self.results_list.currentRow() == -1:
                 self.results_list.setCurrentRow(0)
             self._on_item_activated(self.results_list.currentItem())
 
     @Slot()
-    def perform_search(self):
+    def perform_search(self) -> None:
         query = self.search_bar.text().strip().lower()
         self.results_list.clear()
         if len(query) < 2:
@@ -163,14 +163,14 @@ class Omnibox(QDialog):
                 item.setData(Qt.ItemDataRole.UserRole, {"type": "note", "id": res.note_id, "deck_id": res.deck_id or None})
                 self.results_list.addItem(item)
         else:
-            notes = (
+            fallback_notes = (
                 NoteModel.select(NoteModel.id, NoteVersionModel.content, CardModel.deck)
                 .join(NoteVersionModel, on=(NoteVersionModel.note == NoteModel.id))
                 .join(CardModel, on=((CardModel.note == NoteModel.id) & (CardModel.template_index == 0)), join_type="LEFT OUTER")
                 .where(NoteVersionModel.is_active & NoteVersionModel.content.contains(query))
                 .limit(10)
             )
-            for note in notes:
+            for note in fallback_notes:
                 try:
                     content = json.loads(note.noteversionmodel.content) if hasattr(note, "noteversionmodel") else {}
                 except Exception:
@@ -186,13 +186,13 @@ class Omnibox(QDialog):
                 self.results_list.addItem(item)
 
     @Slot(QListWidgetItem)
-    def _on_item_activated(self, item: QListWidgetItem):
+    def _on_item_activated(self, item: QListWidgetItem) -> None:
         data = item.data(Qt.ItemDataRole.UserRole)
         if data:
             self.result_selected.emit(data["type"], data["id"], data["deck_id"])
         self.close()
 
-    def eventFilter(self, obj: object, event: QEvent) -> bool:
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:
         """Capture les touches de navigation (Flèche Bas, Échap, Entrée) dans la barre de recherche et la liste."""
         if obj is self.search_bar and event.type() == QEvent.Type.KeyPress:
             key_event = cast(QKeyEvent, event)
@@ -223,14 +223,14 @@ class Omnibox(QDialog):
             return
         super().keyPressEvent(event)
 
-    def showEvent(self, event):
+    def showEvent(self, event: Any) -> None:
         """Réinitialise la boîte à chaque ouverture."""
         super().showEvent(event)
         self.search_bar.clear()
         self.results_list.clear()
         self.search_bar.setFocus()
 
-    def exec_centered(self, parent_window):
+    def exec_centered(self, parent_window: QWidget) -> None:
         """Affiche la boîte proprement centrée en haut de la fenêtre principale."""
         self.adjustSize()
         geo = self.geometry()

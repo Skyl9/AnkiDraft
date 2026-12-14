@@ -881,6 +881,8 @@ class CardSemanticDiffWidget(QWidget):
 
         while self.model_layout.count() > 0:
             item = self.model_layout.takeAt(0)
+            if item is None:
+                continue
             w = item.widget()
             if w:
                 w.hide()
@@ -906,6 +908,8 @@ class CardSemanticDiffWidget(QWidget):
             self.tab_widget.setTabText(0, tr("Lot de création"))
         while hasattr(self, "model_layout") and self.model_layout.count() > 0:
             item = self.model_layout.takeAt(0)
+            if item is None:
+                continue
             w = item.widget()
             if w:
                 w.hide()
@@ -1295,6 +1299,7 @@ class CardSemanticDiffWidget(QWidget):
             if fn:
                 source_nt = fn.note_type
 
+        safe_mapping = mapping_champs if isinstance(mapping_champs, dict) else {}
         source_fields: list[str] = []
         if source_nt and source_nt.fields_schema:
             try:
@@ -1303,8 +1308,8 @@ class CardSemanticDiffWidget(QWidget):
                     source_fields = [str(f) for f in s_parsed]
             except Exception:
                 pass
-        if not source_fields and mapping_champs:
-            source_fields = list(mapping_champs.keys())
+        if not source_fields and safe_mapping:
+            source_fields = list(safe_mapping.keys())
         if not source_fields:
             source_fields = ["Front", "Back"]
 
@@ -1316,8 +1321,8 @@ class CardSemanticDiffWidget(QWidget):
                     target_fields = [str(f) for f in t_parsed]
             except Exception:
                 pass
-        if not target_fields and mapping_champs:
-            target_fields = list(mapping_champs.values())
+        if not target_fields and safe_mapping:
+            target_fields = list(safe_mapping.values())
         if not target_fields:
             target_fields = ["Recto", "Verso"]
 
@@ -1325,7 +1330,7 @@ class CardSemanticDiffWidget(QWidget):
             "note_ids": note_ids,
             "target_model": target_model_name or (target_nt.name if target_nt else ""),
             "target_model_id": target_model_id or (target_nt.id if target_nt else None),
-            "mapping_champs": dict(mapping_champs),
+            "mapping_champs": dict(safe_mapping),
             "warnings": warnings,
         }
 
@@ -1459,7 +1464,7 @@ class CardSemanticDiffWidget(QWidget):
             for tf in target_fields:
                 combo.addItem(tf, tf)
 
-            preselected = mapping_champs.get(sf, "")
+            preselected = safe_mapping.get(sf, "")
             if not preselected and sf in target_fields:
                 preselected = sf
             if preselected:
@@ -1805,6 +1810,8 @@ class CardSemanticDiffWidget(QWidget):
         # Nettoyage des anciennes lignes
         while self.fields_layout.count() > 1:
             item = self.fields_layout.takeAt(0)
+            if item is None:
+                continue
             w = item.widget()
             if w:
                 w.hide()
@@ -2053,7 +2060,8 @@ class CardSemanticDiffWidget(QWidget):
             note_ids = content.get("note_ids") or []
             source_note = NoteModel.get_or_none(NoteModel.id == note_ids[0]) if note_ids else None
             source_nt = source_note.note_type if source_note else None
-            mapping = content.get("mapping_champs") if isinstance(content.get("mapping_champs"), dict) else {}
+            raw_mapping = content.get("mapping_champs")
+            mapping: dict[str, Any] = raw_mapping if isinstance(raw_mapping, dict) else {}
 
             s_fields = json.loads(source_nt.fields_schema) if source_nt and source_nt.fields_schema else ["Front", "Back"]
             s_content: dict[str, str] = {}
@@ -2410,7 +2418,9 @@ class BatchNoteCreateView(QWidget):
         meta_key.setFlags(meta_key.flags() & ~Qt.ItemFlag.ItemIsEditable)
         self.table.setItem(len(rows), 0, meta_key)
         self.table.setItem(len(rows), 1, info_item)
-        self.table.item(len(rows), 1).setFlags(self.table.item(len(rows), 1).flags() & ~Qt.ItemFlag.ItemIsEditable)
+        value_item = self.table.item(len(rows), 1)
+        if value_item is not None:
+            value_item.setFlags(value_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
         self.table.blockSignals(False)
 
     def _update_nav(self) -> None:
@@ -2434,7 +2444,8 @@ class BatchNoteCreateView(QWidget):
         if self._current_index < 0 or self._current_index >= len(self._notes):
             return
         note = self._notes[self._current_index]
-        fields = note.get("fields") if isinstance(note.get("fields"), dict) else {}
+        raw_fields = note.get("fields")
+        fields: dict[str, Any] = raw_fields if isinstance(raw_fields, dict) else {}
         item_key = self.table.item(row, 0)
         if not item_key:
             return

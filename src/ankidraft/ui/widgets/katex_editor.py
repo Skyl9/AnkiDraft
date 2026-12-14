@@ -1,8 +1,8 @@
 import os
 from typing import Any
 
-from PySide6.QtCore import QRegularExpression, QStringListModel, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QColor, QFont, QKeyEvent, QSyntaxHighlighter, QTextCharFormat, QTextCursor
+from PySide6.QtCore import QObject, QRegularExpression, QStringListModel, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QColor, QFont, QKeyEvent, QSyntaxHighlighter, QTextCharFormat, QTextCursor, QTextDocument
 from PySide6.QtWidgets import QCompleter, QFrame, QHBoxLayout, QPlainTextEdit, QPushButton, QSplitter, QTextBrowser, QVBoxLayout, QWidget
 
 from ankidraft.ui.theme import DesignTokens
@@ -47,7 +47,7 @@ JINJA_TAGS = [
 class KaTeXHighlighter(QSyntaxHighlighter):
     """Coloration syntaxique pour HTML + LaTeX + Jinja2."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject | QTextDocument) -> None:
         super().__init__(parent)
         self.rules = []
 
@@ -76,7 +76,7 @@ class KaTeXHighlighter(QSyntaxHighlighter):
         cloze_format.setFontWeight(QFont.Weight.Bold)
         self.rules.append((QRegularExpression(r"\{\{c\d+::.*?\}\}"), cloze_format))
 
-    def highlightBlock(self, text: str):
+    def highlightBlock(self, text: str) -> None:
         for pattern, fmt in self.rules:
             iterator = pattern.globalMatch(text)
             while iterator.hasNext():
@@ -87,15 +87,15 @@ class KaTeXHighlighter(QSyntaxHighlighter):
 class KaTeXCompleter(QCompleter):
     """IntelliSense pour macros LaTeX, HTML, Jinja2."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
         self.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self.list_model = QStringListModel()
         self.setModel(self.list_model)
-        self._current_items = []
+        self._current_items: list[tuple[str, str]] = []
 
-    def update_model(self, prefix: str):
+    def update_model(self, prefix: str) -> None:
         if prefix.startswith("\\"):
             self._current_items = LATEX_MACROS
         elif prefix.startswith("<"):
@@ -129,13 +129,13 @@ class _MockKaTeXPreview(QTextBrowser):
 class KaTeXTextEdit(QPlainTextEdit):
     """QPlainTextEdit customisé avec QCompleter pour IntelliSense."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.completer = KaTeXCompleter(self)
         self.completer.setWidget(self)
         self.completer.activated.connect(self.insert_completion)
 
-    def insert_completion(self, completion: str):
+    def insert_completion(self, completion: str) -> None:
         if self.completer.widget() is not self:
             return
 
@@ -174,7 +174,7 @@ class KaTeXTextEdit(QPlainTextEdit):
             start -= 1
         return block_text[start:pos]
 
-    def keyPressEvent(self, e: QKeyEvent):
+    def keyPressEvent(self, e: QKeyEvent) -> None:
         popup = self.completer.popup()
         if popup is not None and popup.isVisible() and e.key() in (Qt.Key.Key_Enter, Qt.Key.Key_Return, Qt.Key.Key_Escape, Qt.Key.Key_Tab, Qt.Key.Key_Backtab):
             e.ignore()
@@ -249,7 +249,7 @@ class KaTeXEditor(QWidget):
         self._setup_connections()
         self.math_cache: dict[str, str] = {}
 
-    def _setup_ui(self):
+    def _setup_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
@@ -333,7 +333,7 @@ class KaTeXEditor(QWidget):
         self.render_timer.setSingleShot(True)
         self.render_timer.setInterval(500)  # 500ms de debounce
 
-    def _on_mode_toggled(self, mode: str):
+    def _on_mode_toggled(self, mode: str) -> None:
         self.btn_mode_raw.setChecked(mode == "raw")
         self.btn_mode_split.setChecked(mode == "split")
         self.btn_mode_preview.setChecked(mode == "preview")
@@ -345,11 +345,11 @@ class KaTeXEditor(QWidget):
         else:
             self.splitter.setSizes([400, 400])
 
-    def _setup_connections(self):
+    def _setup_connections(self) -> None:
         self.editor.textChanged.connect(self._on_text_changed)
         self.render_timer.timeout.connect(self._update_preview)
 
-    def _on_text_changed(self):
+    def _on_text_changed(self) -> None:
         self.content_changed.emit()
         self.render_timer.start()
 
@@ -372,7 +372,7 @@ class KaTeXEditor(QWidget):
     def _render_math(self, math_str: str) -> str:
         return f"\\({math_str}\\)"
 
-    def _update_preview(self):
+    def _update_preview(self) -> None:
         import markdown
 
         from ankidraft.utils.anki_renderer import _preprocess_math_blocks, get_mathjax_script

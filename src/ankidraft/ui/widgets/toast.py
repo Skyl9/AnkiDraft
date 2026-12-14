@@ -12,7 +12,7 @@ import os
 from collections import deque
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
+from typing import Any, cast
 
 from PySide6.QtCore import (
     QEasingCurve,
@@ -24,6 +24,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
+    QApplication,
     QFrame,
     QGraphicsDropShadowEffect,
     QHBoxLayout,
@@ -413,17 +414,18 @@ class ToastManager:
 
         Évite d'ancrer un toast à une boîte de dialogue (QDialog) temporaire qui va être détruite.
         """
-        from PySide6.QtWidgets import QApplication, QDialog, QMainWindow
+        from PySide6.QtWidgets import QDialog, QMainWindow
 
         host: QWidget | None = parent
         if host and isinstance(host, QDialog):
-            host = host.parentWidget() or (host.parent() if isinstance(host.parent(), QWidget) else None)
+            parent_obj = host.parent()
+            host = host.parentWidget() or (parent_obj if isinstance(parent_obj, QWidget) else None)
 
         if host and hasattr(host, "window"):
             host = host.window()
 
         if host is None or not host.isVisible():
-            app = QApplication.instance()
+            app = cast(QApplication | None, QApplication.instance())
             if app:
                 for widget in app.topLevelWidgets():
                     if isinstance(widget, QMainWindow) and widget.isVisible():

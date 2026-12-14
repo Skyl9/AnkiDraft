@@ -1,3 +1,5 @@
+from typing import Any
+
 # src/ankidraft/ui/widgets/donut_chart.py
 from PySide6.QtCharts import QChart, QChartView, QPieSeries, QPieSlice
 from PySide6.QtCore import Qt, Slot
@@ -10,7 +12,7 @@ from ankidraft.ui.theme import DesignTokens
 class DonutChartWidget(QWidget):
     """Un graphique en anneau (Donut) réutilisable, interactif et 100% natif."""
 
-    def __init__(self, title_center="TOTAL", parent=None):
+    def __init__(self, title_center: str = "TOTAL", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.title_center = title_center
         self.total = 0
@@ -58,7 +60,7 @@ class DonutChartWidget(QWidget):
 
         self.main_layout.addWidget(self.chart_view)
 
-    def update_data(self, data_dict: dict[str, int]):
+    def update_data(self, data_dict: dict[str, int]) -> None:
         """Met à jour le graphique avec de nouvelles données.
 
         Format attendu : {"Maths": 120, "Anglais": 50}.
@@ -83,7 +85,7 @@ class DonutChartWidget(QWidget):
 
         self.update_center_label_default()
 
-    def resizeEvent(self, event):
+    def resizeEvent(self, event: Any) -> None:
         """Maintient le texte parfaitement au centre du trou du donut."""
         super().resizeEvent(event)
         rect = self.chart_view.geometry()
@@ -91,7 +93,7 @@ class DonutChartWidget(QWidget):
         self.center_label.setGeometry(rect.width() // 2 - 100, (rect.height() // 2 - 50) - 15, 200, 100)
 
     @Slot(QPieSlice, bool)
-    def on_slice_hovered(self, slice_, is_hovered):
+    def on_slice_hovered(self, slice_: Any, is_hovered: bool) -> None:
         """Animation d'explosion et mise à jour du texte central."""
         if is_hovered:
             slice_.setExploded(True)
@@ -113,7 +115,7 @@ class DonutChartWidget(QWidget):
             slice_.setExploded(False)
             self.update_center_label_default()
 
-    def update_center_label_default(self):
+    def update_center_label_default(self) -> None:
         html = f"""
         <div style='font-family: {DesignTokens.FONT_MAIN}; text-align: center;'>
             <div style='font-size: 12px; color: palette(placeholder-text); font-weight: bold;'>{self.title_center}</div>

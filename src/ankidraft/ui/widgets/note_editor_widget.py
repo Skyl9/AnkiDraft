@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QRect, QRegularExpression, QSize, QStringListModel, Qt, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import (
@@ -22,18 +22,6 @@ from PySide6.QtGui import (
     QTextCharFormat,
     QTextCursor,
 )
-
-from ankidraft.utils.i18n import tr
-
-try:
-    from PySide6.QtMultimedia import QAudioOutput, QMediaDevices, QMediaPlayer
-
-    HAS_QTMULTIMEDIA = True
-except (ImportError, OSError):
-    QAudioOutput = None  # type: ignore[misc]  # PySide6 QtMultimedia indisponible : repli sur None
-    QMediaDevices = None  # type: ignore[misc]
-    QMediaPlayer = None  # type: ignore[misc]
-    HAS_QTMULTIMEDIA = False
 from PySide6.QtWidgets import (
     QCompleter,
     QHBoxLayout,
@@ -58,10 +46,31 @@ from ankidraft.ui.widgets.card_preview_widget import CardPreviewWidget
 from ankidraft.ui.widgets.drop_image_text_edit import DropImageTextEdit
 from ankidraft.ui.widgets.toast import show_toast
 from ankidraft.utils.anki_renderer import get_max_cloze_index
+from ankidraft.utils.i18n import tr
 from ankidraft.utils.icon_loader import load_on_accent_icon, load_phosphor_icon
 from ankidraft.utils.logger import log_and_notify_error
 
 logger = logging.getLogger(__name__)
+
+if TYPE_CHECKING:
+    from PySide6.QtMultimedia import QAudioOutput as AudioOutputType
+    from PySide6.QtMultimedia import QMediaDevices as MediaDevicesType
+    from PySide6.QtMultimedia import QMediaPlayer as MediaPlayerType
+
+_QAudioOutput: type[AudioOutputType] | None
+_QMediaDevices: type[MediaDevicesType] | None
+_QMediaPlayer: type[MediaPlayerType] | None
+try:
+    from PySide6.QtMultimedia import QAudioOutput as _QAudioOutput
+    from PySide6.QtMultimedia import QMediaDevices as _QMediaDevices
+    from PySide6.QtMultimedia import QMediaPlayer as _QMediaPlayer
+
+    HAS_QTMULTIMEDIA = True
+except (ImportError, OSError):
+    _QAudioOutput = None
+    _QMediaDevices = None
+    _QMediaPlayer = None
+    HAS_QTMULTIMEDIA = False
 
 # =============================================================================
 # 1. CATALOGUES D'AUTOCOMPLÉTION INTELLISENSE
@@ -609,22 +618,22 @@ class NoteFieldEditorWidget(QWidget):
         self._is_collapsed = False
 
         # Lecteur audio natif Qt PySide6 (sécurisé contre absence de libpulse)
-        if HAS_QTMULTIMEDIA and QMediaPlayer is not None and QAudioOutput is not None:
-            self._player: Any = QMediaPlayer(self)
-            self._audio_output: Any = QAudioOutput(self)
+        if HAS_QTMULTIMEDIA and _QMediaPlayer is not None and _QAudioOutput is not None:
+            self._player: Any = _QMediaPlayer(self)
+            self._audio_output: Any = _QAudioOutput(self)
             self._audio_output.setVolume(1.0)
             self._audio_output.setMuted(False)
 
-            if QMediaDevices is not None:
+            if _QMediaDevices is not None:
                 saved_dev_name = SettingsService.get("tts.device_name")
                 selected_dev = None
                 try:
-                    for dev in QMediaDevices.audioOutputs():
+                    for dev in _QMediaDevices.audioOutputs():
                         if saved_dev_name and dev.description() == saved_dev_name:
                             selected_dev = dev
                             break
                     if not selected_dev:
-                        selected_dev = QMediaDevices.defaultAudioOutput()
+                        selected_dev = _QMediaDevices.defaultAudioOutput()
                     if selected_dev:
                         self._audio_output.setDevice(selected_dev)
                 except (RuntimeError, AttributeError, OSError) as e:
@@ -763,7 +772,7 @@ class NoteFieldEditorWidget(QWidget):
             show_toast(self, self.tr("La lecture audio n'est pas supportée sur ce système (libpulse manquant)."), is_error=True)
             return
 
-        is_playing = QMediaPlayer is not None and hasattr(QMediaPlayer, "PlaybackState") and self._player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
+        is_playing = _QMediaPlayer is not None and hasattr(_QMediaPlayer, "PlaybackState") and self._player.playbackState() == _QMediaPlayer.PlaybackState.PlayingState
         if is_playing:
             self._player.stop()
             return
@@ -788,7 +797,7 @@ class NoteFieldEditorWidget(QWidget):
 
     def _on_playback_state_changed(self, state: Any) -> None:
         """Met à jour l'icône Play / Stop selon l'état de lecture du média."""
-        is_playing = QMediaPlayer is not None and hasattr(QMediaPlayer, "PlaybackState") and state == QMediaPlayer.PlaybackState.PlayingState
+        is_playing = _QMediaPlayer is not None and hasattr(_QMediaPlayer, "PlaybackState") and state == _QMediaPlayer.PlaybackState.PlayingState
         if is_playing:
             self.btn_play_audio.setIcon(load_phosphor_icon("ph.stop", color=DesignTokens.COLOR_RED))
             self.btn_play_audio.setToolTip(self.tr("Arrêter la lecture"))
@@ -797,7 +806,7 @@ class NoteFieldEditorWidget(QWidget):
             self.btn_play_audio.setToolTip(self.tr("Écouter la prononciation audio"))
 
     def _on_player_error(self, error: Any, error_string: str = "") -> None:
-        """Gère les erreurs matérielles ou de codec de QMediaPlayer."""
+        """Gère les erreurs matérielles ou de codec de _QMediaPlayer."""
         err_msg = error_string or str(error)
         logger.error("Erreur lecture audio NoteFieldEditorWidget (%s) : %s", self.field_name, err_msg)
         show_toast(self, tr("Erreur audio : %1", err_msg), is_error=True)
@@ -831,7 +840,7 @@ class NoteFieldEditorWidget(QWidget):
             show_toast(self, tr("Erreur TTS : %1", e), is_error=True)
 
     def closeEvent(self, event: Any) -> None:
-        if self._player and QMediaPlayer is not None and hasattr(QMediaPlayer, "PlaybackState") and self._player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+        if self._player and _QMediaPlayer is not None and hasattr(_QMediaPlayer, "PlaybackState") and self._player.playbackState() == _QMediaPlayer.PlaybackState.PlayingState:
             self._player.stop()
         super().closeEvent(event)
 

@@ -4,7 +4,7 @@ from typing import cast
 
 from PySide6.QtCore import QPoint, Qt, Signal, Slot
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QFrame, QLabel, QListWidget, QListWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QLabel, QListWidget, QListWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 from ankidraft.database.models import CardModel, DeckModel, NoteModel
 from ankidraft.ui.components import RoundedPanel
@@ -21,12 +21,12 @@ class FilterSidebar(RoundedPanel):
     deck_selected = Signal(int)  # ID du paquet
     tag_selected = Signal(object)  # str ou None
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._setup_ui()
         self._connect_signals()
 
-    def _setup_ui(self):
+    def _setup_ui(self) -> None:
         layout = QVBoxLayout(self)
         layout.setContentsMargins(15, 15, 15, 15)
         layout.setSpacing(10)
@@ -57,12 +57,12 @@ class FilterSidebar(RoundedPanel):
         self.tag_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         layout.addWidget(self.tag_list)
 
-    def _connect_signals(self):
+    def _connect_signals(self) -> None:
         self.deck_tree.itemClicked.connect(self._on_deck_clicked)
         self.tag_list.itemClicked.connect(self._on_tag_clicked)
         self.tag_list.customContextMenuRequested.connect(self._show_tag_context_menu)
 
-    def refresh_decks(self):
+    def refresh_decks(self) -> None:
         self.deck_tree.clear()
         try:
             decks = DeckModel.select().order_by(DeckModel.name)
@@ -83,7 +83,7 @@ class FilterSidebar(RoundedPanel):
         except Exception as e:
             logger.error(f"Erreur lors du rafraîchissement des paquets : {e}")
 
-    def refresh_tags(self, deck_id: int | None, is_quarantine: bool = False):
+    def refresh_tags(self, deck_id: int | None, is_quarantine: bool = False) -> None:
         self.tag_list.clear()
 
         all_item = QListWidgetItem("🏷️ Tous les tags")
@@ -120,7 +120,7 @@ class FilterSidebar(RoundedPanel):
             logger.error(f"Erreur lors du rafraîchissement des tags : {e}")
 
     @Slot(QTreeWidgetItem, int)
-    def _on_deck_clicked(self, item: QTreeWidgetItem, column: int):
+    def _on_deck_clicked(self, item: QTreeWidgetItem, column: int) -> None:
         deck_id = item.data(0, Qt.ItemDataRole.UserRole)
         if deck_id:
             self.deck_selected.emit(deck_id)
@@ -139,12 +139,12 @@ class FilterSidebar(RoundedPanel):
         return False
 
     @Slot(QListWidgetItem)
-    def _on_tag_clicked(self, item: QListWidgetItem):
+    def _on_tag_clicked(self, item: QListWidgetItem) -> None:
         tag = item.data(Qt.ItemDataRole.UserRole)
         self.tag_selected.emit(tag)
 
     @Slot(QPoint)
-    def _show_tag_context_menu(self, pos: QPoint):
+    def _show_tag_context_menu(self, pos: QPoint) -> None:
         item = self.tag_list.itemAt(pos)
         if not item:
             return

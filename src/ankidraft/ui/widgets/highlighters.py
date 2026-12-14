@@ -1,5 +1,6 @@
 import re
 
+from PySide6.QtCore import QObject
 from PySide6.QtGui import QColor, QFont, QSyntaxHighlighter, QTextCharFormat
 
 from ankidraft.ui.theme import DesignTokens
@@ -8,7 +9,7 @@ from ankidraft.ui.theme import DesignTokens
 class AnkiHtmlHighlighter(QSyntaxHighlighter):
     """Highlighter pour les templates Anki (HTML + Moustaches {{...}})."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject) -> None:
         super().__init__(parent)
         self.highlighting_rules = []
 
@@ -23,7 +24,7 @@ class AnkiHtmlHighlighter(QSyntaxHighlighter):
         anki_tag_format.setFontWeight(QFont.Weight.Bold)
         self.highlighting_rules.append((re.compile(r"\{\{.*?\}\}"), anki_tag_format))
 
-    def highlightBlock(self, text):
+    def highlightBlock(self, text: str) -> None:
         for pattern, format in self.highlighting_rules:
             for match in pattern.finditer(text):
                 self.setFormat(match.start(), match.end() - match.start(), format)
@@ -32,7 +33,7 @@ class AnkiHtmlHighlighter(QSyntaxHighlighter):
 class CssHighlighter(QSyntaxHighlighter):
     """Highlighter basique pour le CSS des modèles Anki."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject) -> None:
         super().__init__(parent)
         self.highlighting_rules = []
 
@@ -51,7 +52,7 @@ class CssHighlighter(QSyntaxHighlighter):
         value_format.setForeground(QColor(DesignTokens.SYNTAX_STRING))
         self.highlighting_rules.append((re.compile(r"(?<=:)[^;]+"), value_format))
 
-    def highlightBlock(self, text):
+    def highlightBlock(self, text: str) -> None:
         for pattern, format in self.highlighting_rules:
             for match in pattern.finditer(text):
                 self.setFormat(match.start(), match.end() - match.start(), format)
@@ -60,7 +61,7 @@ class CssHighlighter(QSyntaxHighlighter):
 class JinjaHighlighter(QSyntaxHighlighter):
     """Highlighter pour les prompts système utilisant la syntaxe Jinja2 et Markdown."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject) -> None:
         super().__init__(parent)
         self.highlighting_rules = []
 
@@ -87,7 +88,7 @@ class JinjaHighlighter(QSyntaxHighlighter):
         code_format.setForeground(QColor(DesignTokens.SYNTAX_NUMBER))
         self.highlighting_rules.append((re.compile(r"`[^`]+`"), code_format))
 
-    def highlightBlock(self, text):
+    def highlightBlock(self, text: str) -> None:
         for pattern, format in self.highlighting_rules:
             for match in pattern.finditer(text):
                 self.setFormat(match.start(), match.end() - match.start(), format)
@@ -96,7 +97,7 @@ class JinjaHighlighter(QSyntaxHighlighter):
 class SourceHighlighter(QSyntaxHighlighter):
     """Surligneur léger pour griser le HTML et colorer le Markdown."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent: QObject) -> None:
         super().__init__(parent)
         self.rules = []
 
@@ -111,7 +112,7 @@ class SourceHighlighter(QSyntaxHighlighter):
         h_format.setFontWeight(QFont.Weight.Bold)
         self.rules.append((re.compile(r"^#+\s+.*"), h_format))
 
-    def highlightBlock(self, text):
+    def highlightBlock(self, text: str) -> None:
         for pattern, format in self.rules:
             for match in pattern.finditer(text):
                 self.setFormat(match.start(), match.end() - match.start(), format)

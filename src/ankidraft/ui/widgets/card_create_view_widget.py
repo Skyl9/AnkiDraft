@@ -651,6 +651,8 @@ class CardCreateViewWidget(QWidget):
         """Construit les lignes de champs éditables."""
         while self.fields_layout.count() > 1:
             item = self.fields_layout.takeAt(0)
+            if item is None:
+                continue
             w = item.widget()
             if w:
                 w.deleteLater()

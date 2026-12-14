@@ -1,7 +1,8 @@
 import difflib
+from typing import Any
 
 from PySide6.QtCore import Qt, Slot
-from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QMessageBox, QProgressBar, QTextEdit, QVBoxLayout
+from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QMessageBox, QProgressBar, QTextEdit, QVBoxLayout, QWidget
 
 from ankidraft.database.models import IgnoredDuplicateModel, NoteModel, db
 from ankidraft.ui.components import ActionButton, PrimaryButton, RoundedPanel
@@ -11,7 +12,11 @@ from ankidraft.utils.icon_loader import load_on_accent_icon
 
 
 class DuplicateResolverDialog(QDialog):
-    def __init__(self, conflicts, parent=None):
+    def __init__(
+        self,
+        conflicts: list[tuple[NoteModel, dict[str, Any], NoteModel, dict[str, Any]]],
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         self.conflicts = conflicts  # Liste de tuples: (note_A, text_A, note_B, text_B)
         self.current_index = 0
@@ -107,7 +112,7 @@ class DuplicateResolverDialog(QDialog):
         self.load_current_conflict()
 
     @staticmethod
-    def generate_diff_html(text_a: str, text_b: str):
+    def generate_diff_html(text_a: str, text_b: str) -> tuple[str, str]:
         """Génère un HTML coloré adapté au thème pour mettre en évidence les différences."""
         matcher = difflib.SequenceMatcher(None, text_a, text_b)
         html_a, html_b = "", ""
@@ -135,7 +140,7 @@ class DuplicateResolverDialog(QDialog):
 
         return html_a, html_b
 
-    def load_current_conflict(self):
+    def load_current_conflict(self) -> None:
         if self.current_index >= len(self.conflicts):
             QMessageBox.information(self, self.tr("Terminé"), tr("Tous les conflits ont été traités (%1 résolus).", self.resolved_count))
             self.accept()
@@ -176,7 +181,7 @@ class DuplicateResolverDialog(QDialog):
         self.text_left.setHtml(f"<div style='font-family: {font_family}; line-height: 1.5;'>{full_html_a}</div>")
         self.text_right.setHtml(f"<div style='font-family: {font_family}; line-height: 1.5;'>{full_html_b}</div>")
 
-    def _resolve(self, note_to_delete: NoteModel):
+    def _resolve(self, note_to_delete: NoteModel) -> None:
         try:
             with db.atomic():
                 NoteModel.delete_by_id(note_to_delete.id)
@@ -188,17 +193,17 @@ class DuplicateResolverDialog(QDialog):
         self.load_current_conflict()
 
     @Slot()
-    def keep_a(self):
+    def keep_a(self) -> None:
         _, _, note_b, _ = self.conflicts[self.current_index]
         self._resolve(note_b)  # Supprime B
 
     @Slot()
-    def keep_b(self):
+    def keep_b(self) -> None:
         note_a, _, _, _ = self.conflicts[self.current_index]
         self._resolve(note_a)  # Supprime A
 
     @Slot()
-    def ignore_conflict(self):
+    def ignore_conflict(self) -> None:
         """Enregistre le conflit dans la base pour l'ignorer à l'avenir."""
         note_a, _, note_b, _ = self.conflicts[self.current_index]
 
