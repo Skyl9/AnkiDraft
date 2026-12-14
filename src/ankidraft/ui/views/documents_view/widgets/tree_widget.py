@@ -235,10 +235,14 @@ class DocumentTreeWidget(FileDropMixin, QTreeWidget):
             if data and data.get("type") == "folder":
                 folder_items.append((int(data["id"]), item))
             for index in range(item.childCount()):
-                _collect_folders(item.child(index))
+                child = item.child(index)
+                if child is not None:
+                    _collect_folders(child)
 
         for index in range(self.topLevelItemCount()):
-            _collect_folders(self.topLevelItem(index))
+            item = self.topLevelItem(index)
+            if item is not None:
+                _collect_folders(item)
 
         if query and self._pre_search_collapsed_ids is None:
             self._pre_search_collapsed_ids = {folder_id for folder_id, item in folder_items if not item.isExpanded()}
@@ -255,7 +259,8 @@ class DocumentTreeWidget(FileDropMixin, QTreeWidget):
                 match = query in item.text(0).lower()
                 child_match = False
                 for index in range(item.childCount()):
-                    if _filter_item(item.child(index)):
+                    child = item.child(index)
+                    if child is not None and _filter_item(child):
                         child_match = True
                 is_visible = match or child_match or not query
                 item.setHidden(not is_visible)
@@ -264,6 +269,8 @@ class DocumentTreeWidget(FileDropMixin, QTreeWidget):
                 return is_visible
 
             for index in range(self.topLevelItemCount()):
-                _filter_item(self.topLevelItem(index))
+                item = self.topLevelItem(index)
+                if item is not None:
+                    _filter_item(item)
         finally:
             self._is_filtering = False

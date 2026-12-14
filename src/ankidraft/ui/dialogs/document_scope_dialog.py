@@ -277,7 +277,7 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
         if p_num is not None and DocumentRepository.is_page_outside_span(self.doc, p_num):
             return True
         clean_heading = MarkdownStructurer.clean_heading_title(heading_path) if heading_path else None
-        return covers_region(self._excluded_headings, heading_path=clean_heading or heading_path, page_number=p_num)
+        return covers_region(parse_region_addresses(self._excluded_headings), heading_path=clean_heading or heading_path, page_number=p_num)
 
     def _section_exclusion_scope(self, heading_path: str | None) -> RegionScope | None:
         """Détermine la portée d'exclusion d'un titre dans les exclusions mémorisées : NODE, HEADING ou None."""
@@ -355,14 +355,14 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
                     )
             else:
                 raw_chunks = ChunkingService.extract_chunks(self.doc.content or "", file_type=self.doc.file_type or "md", strategy=ChunkingService.preferred_strategy(self.doc.file_type))
-                for c in raw_chunks:
-                    p_num = c.get("page_number")
+                for chunk_data in raw_chunks:
+                    p_num = chunk_data.get("page_number")
                     if self.is_paginated and p_num is not None and (p_num < self._delimited_start_page or p_num > self._delimited_end_page):
                         continue
-                    if self._is_item_excluded(p_num, str(c.get("heading_path") or "")):
+                    if self._is_item_excluded(p_num, str(chunk_data.get("heading_path") or "")):
                         continue
-                    clean_heading = MarkdownStructurer.clean_heading_title(str(c.get("heading_path") or ""))
-                    content = str(c.get("content") or "")
+                    clean_heading = MarkdownStructurer.clean_heading_title(str(chunk_data.get("heading_path") or ""))
+                    content = str(chunk_data.get("content") or "")
                     useful_idx = len(useful)
                     useful.append(
                         {
@@ -1130,7 +1130,9 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
             own_match = not query or query in haystack
             child_match = False
             for index in range(item.childCount()):
-                child_match = filter_item(item.child(index)) or child_match
+                child = item.child(index)
+                if child is not None:
+                    child_match = filter_item(child) or child_match
             visible = own_match or child_match
             item.setHidden(not visible)
             if visible and query and child_match:
@@ -1138,7 +1140,9 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
             return visible
 
         for index in range(self.sections_list.topLevelItemCount()):
-            filter_item(self.sections_list.topLevelItem(index))
+            item = self.sections_list.topLevelItem(index)
+            if item is not None:
+                filter_item(item)
 
     def _set_section_controls_visible(self, visible: bool) -> None:
         """Affiche les contrôles de sélection fine uniquement en mode sections."""
@@ -1375,12 +1379,16 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
         self._chapter_cards.clear()
         while self.chapters_list_layout.count():
             item_c = self.chapters_list_layout.takeAt(0)
+            if item_c is None:
+                continue
             w_c = item_c.widget()
             if w_c:
                 w_c.deleteLater()
 
         while self.all_outline_layout.count():
             item_o = self.all_outline_layout.takeAt(0)
+            if item_o is None:
+                continue
             w_o = item_o.widget()
             if w_o:
                 w_o.deleteLater()
@@ -1477,10 +1485,10 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
     def _on_custom_pages_text_changed(self, text: str) -> None:
         if not self.is_paginated or self._syncing_selection:
             return
-        parsed = parse_page_ranges(text, max_page=self._doc_total_pages)
-        parsed = {p for p in parsed if self._delimited_start_page <= p <= self._delimited_end_page}
-        if parsed:
-            self._apply_page_selection(parsed, trigger_jump=False, update_text=False)
+        parsed_pages = parse_page_ranges(text, max_page=self._doc_total_pages)
+        selected_pages = {page for page in parsed_pages if self._delimited_start_page <= page <= self._delimited_end_page}
+        if selected_pages:
+            self._apply_page_selection(selected_pages, trigger_jump=False, update_text=False)
 
     def _on_page_scope_toggled_from_preview(self, page_num: int, should_include: bool) -> None:
         """In/exclure une page depuis la visionneuse : c'est une interaction pages, elle active le mode pages."""
@@ -1729,15 +1737,15 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
         if not self.is_paginated or not self.initial_scope_str:
             return
 
-        parsed = parse_page_ranges(self.initial_scope_str, max_page=self._delimited_end_page)
-        parsed = {p for p in parsed if self._delimited_start_page <= p <= self._delimited_end_page}
-        if parsed:
+        parsed_pages = parse_page_ranges(self.initial_scope_str, max_page=self._delimited_end_page)
+        selected_pages = {page for page in parsed_pages if self._delimited_start_page <= page <= self._delimited_end_page}
+        if selected_pages:
             full_scope = set(range(self._delimited_start_page, self._delimited_end_page + 1))
-            if parsed == full_scope:
+            if selected_pages == full_scope:
                 self._on_mode_all_clicked()
             else:
                 self._on_mode_range_clicked()
-                self._apply_page_selection(parsed, trigger_jump=True, update_text=True)
+                self._apply_page_selection(selected_pages, trigger_jump=True, update_text=True)
 
     # --- Exclusivité des modes de portée (cf. ScopeModeExclusivityMixin) -------------------
 
@@ -1898,13 +1906,14 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
             """Oriente l'aperçu sur les pages des lignes de chapitres de la plage (mode chapitres seulement)."""
             if self.selection_mode != "chapters" or not self.is_paginated or not hasattr(self, "preview_widget"):
                 return
-            checked_pages = [
-                self._section_meta[i]["page_number"]
-                for i in range(self.sections_list.count())
-                if self.sections_list.item(i).childCount() == 0
-                and min_chapter <= self._section_meta.get(i, {}).get("root_index", -1) <= max_chapter
-                and self._section_meta.get(i, {}).get("page_number") is not None
-            ]
+            checked_pages: list[int] = []
+            for row in range(self.sections_list.count()):
+                item = self.sections_list.item(row)
+                meta = self._section_meta.get(row, {})
+                page_number = meta.get("page_number")
+                root_index = meta.get("root_index", -1)
+                if item is not None and item.childCount() == 0 and min_chapter <= root_index <= max_chapter and isinstance(page_number, int):
+                    checked_pages.append(page_number)
             if checked_pages:
                 self.preview_widget.set_scope_range(min(checked_pages), max(checked_pages), included_pages=set(checked_pages))
                 self.preview_widget.jump_to_page(min(checked_pages))
@@ -2041,6 +2050,8 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
     def _cascade_down(self, item: QTreeWidgetItem, state: Qt.CheckState) -> None:
         for i in range(item.childCount()):
             child = item.child(i)
+            if child is None:
+                continue
             child.setCheckState(0, state)
             w = self.sections_list.itemWidget(child, 0)
             if isinstance(w, SectionRowWidget):
@@ -2060,7 +2071,7 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
         self._cascade_up(parent)
 
     def _update_parent_from_children(self, parent: QTreeWidgetItem) -> None:
-        child_states = [parent.child(i).checkState(0) for i in range(parent.childCount())]
+        child_states = [child.checkState(0) for i in range(parent.childCount()) if (child := parent.child(i)) is not None]
         if all(s == Qt.CheckState.Checked for s in child_states):
             parent_state = Qt.CheckState.Checked
         elif all(s == Qt.CheckState.Unchecked for s in child_states):
@@ -2207,6 +2218,8 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
         state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
         for i in range(self.sections_list.count()):
             item = self.sections_list.item(i)
+            if item is None:
+                continue
             item.setCheckState(0, state)
             w = self.sections_list.itemWidget(item, 0)
             if isinstance(w, SectionRowWidget):
@@ -2235,14 +2248,12 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
             return
         if self.selection_mode != "sections":
             return
-        active_pages = {
-            self._section_meta[i]["page_number"]
-            for i in range(self.sections_list.count())
-            if self.sections_list.item(i)
-            and self.sections_list.item(i).checkState(0) == Qt.CheckState.Checked
-            and self.sections_list.item(i).childCount() == 0
-            and self._section_meta.get(i, {}).get("page_number") is not None
-        }
+        active_pages: set[int] = set()
+        for row in range(self.sections_list.count()):
+            item = self.sections_list.item(row)
+            page_number = self._section_meta.get(row, {}).get("page_number")
+            if item is not None and item.checkState(0) == Qt.CheckState.Checked and item.childCount() == 0 and isinstance(page_number, int):
+                active_pages.add(page_number)
         if active_pages:
             self._selected_pages = set(active_pages)
             self.preview_widget.set_scope_range(min(active_pages), max(active_pages), included_pages=active_pages)
@@ -2290,7 +2301,9 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
             delimited_pages = self._delimited_end_page - self._delimited_start_page + 1
             p_pct = (p_cnt / delimited_pages * 100) if delimited_pages > 0 else 100.0
             self.lbl_range_coverage_kpi.setText(tr("Pages %1 à %2 (%3 / %4 pages — %5%%)", sp, ep, p_cnt, delimited_pages, f"{p_pct:.1f}"))
-            words_in_range = sum(m.get("word_count", 0) for m in self._section_meta.values() if m.get("page_number") and sp <= m.get("page_number") <= ep and m.get("is_leaf"))
+            words_in_range = sum(
+                int(meta.get("word_count", 0)) for meta in self._section_meta.values() if isinstance(meta.get("page_number"), int) and sp <= meta["page_number"] <= ep and meta.get("is_leaf")
+            )
             chs_in_range = [c.title for c in self._tree_nodes if (c.start_page is not None and c.end_page is not None and max(sp, c.start_page) <= min(ep, c.end_page))]
             self.lbl_range_words_kpi.setText(f"Volume estimé dans la plage : ~{words_in_range:,} mots".replace(",", " "))
             ch_txt = ", ".join(chs_in_range[:3]) + (f" (+{len(chs_in_range) - 3})" if len(chs_in_range) > 3 else "") if chs_in_range else "Tous"
@@ -2386,7 +2399,9 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
             if row >= 0:
                 rows.append(row)
             for c in range(it.childCount()):
-                _walk(it.child(c))
+                child = it.child(c)
+                if child is not None:
+                    _walk(child)
 
         _walk(item)
         return rows
@@ -2446,7 +2461,9 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
             child_added = False
             for c in range(item.childCount()):
                 before = len(parts)
-                _build(item.child(c))
+                child = item.child(c)
+                if child is not None:
+                    _build(child)
                 if len(parts) > before:
                     child_added = True
             if self._row_is_active(row) and has_substantive_content({"content": "\n\n".join(str(f.get("content", "")).strip() for f in self._own_fragments(row))}):
@@ -2456,7 +2473,9 @@ class DocumentScopeWidget(ScopeModeExclusivityMixin, QWidget):
                     parts.append(self._aggregate_part([row]))
 
         for t in range(self.sections_list.topLevelItemCount()):
-            _build(self.sections_list.topLevelItem(t))
+            item = self.sections_list.topLevelItem(t)
+            if item is not None:
+                _build(item)
         return parts
 
     def _parts_from_chapters(self) -> list[dict[str, Any]]:

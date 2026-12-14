@@ -986,6 +986,38 @@ def test_documents_view_rename_folder_cascades(qtbot, monkeypatch):
     assert doc_reloaded.folder_id == child_folder.id
 
 
+def test_documents_view_rename_folder_reports_repository_error(qtbot, monkeypatch):
+    """Le renommage transmet une erreur du dépôt au logger UI sans faire échouer le slot."""
+    from PySide6.QtWidgets import QInputDialog
+
+    from ankidraft.database.models import FolderModel
+    from ankidraft.ui.views.documents_view import view as documents_view_module
+
+    folder = FolderModel.create(name=f"Folder_{uuid.uuid4().hex[:6]}")
+    view = DocumentsView(ai_manager=None)
+    qtbot.addWidget(view)
+    monkeypatch.setattr(QInputDialog, "getText", lambda *args, **kwargs: ("Renamed", True))
+
+    def fail_rename(self: object, folder_id: int, new_name: str) -> None:
+        raise RuntimeError("rename failed")
+
+    reported_errors: list[tuple[Exception, str]] = []
+
+    def record_error(error: Exception, *, context: str, parent: object, title: str) -> None:
+        reported_errors.append((error, context))
+
+    monkeypatch.setattr(documents_view_module.DocumentRepository, "rename_folder", fail_rename)
+    monkeypatch.setattr(documents_view_module, "log_and_notify_error", record_error)
+
+    view._on_rename_folder(folder.id)
+
+    assert len(reported_errors) == 1
+    error, context = reported_errors[0]
+    assert isinstance(error, RuntimeError)
+    assert str(error) == "rename failed"
+    assert context == "Renommage de dossier"
+
+
 def test_navigate_editor_to_heading_skips_table_of_contents(qtbot, marker_toc_paginated: str):
     """Le clic sur une section du Sommaire saute au corps de cours (page 5), pas à l'index (page 2)."""
     uid = uuid.uuid4().hex[:6]

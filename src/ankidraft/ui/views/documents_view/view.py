@@ -1,7 +1,7 @@
 import logging
 import pathlib
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 from peewee import fn
 from PySide6.QtCore import QPoint, QSize, Qt, QThread, QTimer, Signal, Slot
@@ -630,16 +630,18 @@ class DocumentsView(FileDropMixin, QWidget):
         editor_layout.addWidget(self.audio_player)
 
         self.inner_editor_stack = QStackedWidget()
+        self.pdf_viewer: QWidget | None = None
 
         try:
             from PySide6.QtPdf import QPdfDocument
             from PySide6.QtPdfWidgets import QPdfView
 
             self.pdf_document = QPdfDocument(self)
-            self.pdf_viewer = QPdfView()
-            self.pdf_viewer.setDocument(self.pdf_document)
-            self.pdf_viewer.setPageMode(QPdfView.PageMode.MultiPage)
-            self.inner_editor_stack.addWidget(self.pdf_viewer)
+            pdf_viewer = QPdfView()
+            pdf_viewer.setDocument(self.pdf_document)
+            pdf_viewer.setPageMode(QPdfView.PageMode.MultiPage)
+            self.pdf_viewer = pdf_viewer
+            self.inner_editor_stack.addWidget(pdf_viewer)
         except ImportError:
             self.pdf_viewer = QWidget()
             self.inner_editor_stack.addWidget(self.pdf_viewer)
@@ -1142,7 +1144,7 @@ class DocumentsView(FileDropMixin, QWidget):
                 doc.save()
                 self._expand_folder_chain(target_id)
                 self.refresh_data()
-        elif source_type == "folder":
+        elif source_type == "folder" and isinstance(source_id, int):
             self._move_folder_to_target(source_id, target_id)
 
     def _move_folder_to_target(self, source_id: int, target_id: int | None) -> None:
@@ -2328,8 +2330,6 @@ class DocumentsView(FileDropMixin, QWidget):
             show_toast(self, tr("Dossier renommé en '%1'.", new_name))
         except Exception as e:
             logger.error("Erreur renommage dossier : %s", e)
-            from ankidraft.ui.widgets.toast import log_and_notify_error
-
             log_and_notify_error(e, context="Renommage de dossier", parent=self, title="Erreur")
 
     @Slot(QPoint)
@@ -2553,7 +2553,6 @@ class DocumentsView(FileDropMixin, QWidget):
                 doc.title = self.doc_title_lbl.text()
                 content = self.text_editor.get_content()
                 doc.content = content
-                doc.word_count = len(content.split())
                 doc.save()
 
                 if getattr(doc, "file_type", "") != "album" and not DocumentPageModel.select().where(DocumentPageModel.document == doc).exists():
@@ -2739,7 +2738,8 @@ class DocumentsView(FileDropMixin, QWidget):
     @staticmethod
     def _query_chunk_card_counts(doc_id: int) -> dict[int, int]:
         """Compte les cartes liées par fragment en une seule requête GROUP BY."""
-        rows = (
+        rows = cast(
+            "list[tuple[Any, ...]]",
             NoteChunkLinkModel.select(
                 NoteChunkLinkModel.chunk_id,
                 fn.COUNT(NoteChunkLinkModel.id).alias("card_count"),
@@ -2747,8 +2747,9 @@ class DocumentsView(FileDropMixin, QWidget):
             .join(DocumentChunkModel)
             .where(DocumentChunkModel.document_id == doc_id)
             .group_by(NoteChunkLinkModel.chunk_id)
+            .tuples(),
         )
-        return {int(r.chunk_id): int(r.card_count) for r in rows}
+        return {int(chunk_id): int(card_count) for chunk_id, card_count in rows}
 
     @staticmethod
     def _group_chunks_by_unit(chunks: list[Any], unit_type: str) -> list[tuple[str, list[int]]]:
@@ -3046,21 +3047,23 @@ class DocumentsView(FileDropMixin, QWidget):
         imported_count = 0
         if chosen_doc == "Tous les documents":
             for d in docs:
+                imported_document: DocumentModel | None
                 if d[2] == "album":
-                    new_doc = ProfileContentTransfer.import_album(src_prof, d[0], target_profile=current_prof)
+                    imported_document = ProfileContentTransfer.import_album(src_prof, d[0], target_profile=current_prof)
                 else:
-                    new_doc = CoverageAlignmentService.copy_document_from_profile(src_prof, current_prof, d[0])
-                if new_doc:
-                    CoverageAlignmentService.align_document(new_doc.id)
+                    imported_document = CoverageAlignmentService.copy_document_from_profile(src_prof, current_prof, d[0])
+                if imported_document is not None and imported_document.id is not None:
+                    CoverageAlignmentService.align_document(imported_document.id)
                     imported_count += 1
         else:
             doc_id = int(chosen_doc.split(":")[0].replace("#", "").strip())
+            imported_document = None
             if doc_types.get(doc_id) == "album":
-                new_doc = ProfileContentTransfer.import_album(src_prof, doc_id, target_profile=current_prof)
+                imported_document = ProfileContentTransfer.import_album(src_prof, doc_id, target_profile=current_prof)
             else:
-                new_doc = CoverageAlignmentService.copy_document_from_profile(src_prof, current_prof, doc_id)
-            if new_doc:
-                CoverageAlignmentService.align_document(new_doc.id)
+                imported_document = CoverageAlignmentService.copy_document_from_profile(src_prof, current_prof, doc_id)
+            if imported_document is not None and imported_document.id is not None:
+                CoverageAlignmentService.align_document(imported_document.id)
                 imported_count += 1
 
         self.refresh_data()

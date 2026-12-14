@@ -4,22 +4,13 @@ Permet d'écouter les enregistrements de cours, podcasts et amphis tout en suiva
 la transcription textuelle, avec navigation par clic sur les fragments horodatés.
 """
 
+from __future__ import annotations
+
 import logging
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QTime, QUrl, Signal, Slot
-
-from ankidraft.utils.i18n import tr
-
-try:
-    from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
-
-    HAS_QTMULTIMEDIA = True
-except (ImportError, OSError):
-    QAudioOutput = None  # type: ignore[misc]  # PySide6 QtMultimedia indisponible : repli sur None
-    QMediaPlayer = None  # type: ignore[misc]
-    HAS_QTMULTIMEDIA = False
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -31,9 +22,26 @@ from PySide6.QtWidgets import (
 from ankidraft.ui.components.buttons import IconButton
 from ankidraft.ui.components.inputs import StyledComboBox
 from ankidraft.ui.theme import DesignTokens
+from ankidraft.utils.i18n import tr
 from ankidraft.utils.icon_loader import load_phosphor_icon
 
 logger = logging.getLogger(__name__)
+
+if TYPE_CHECKING:
+    from PySide6.QtMultimedia import QAudioOutput as AudioOutputType
+    from PySide6.QtMultimedia import QMediaPlayer as MediaPlayerType
+
+_QAudioOutput: type[AudioOutputType] | None
+_QMediaPlayer: type[MediaPlayerType] | None
+try:
+    from PySide6.QtMultimedia import QAudioOutput as _QAudioOutput
+    from PySide6.QtMultimedia import QMediaPlayer as _QMediaPlayer
+
+    HAS_QTMULTIMEDIA = True
+except (ImportError, OSError):
+    _QAudioOutput = None
+    _QMediaPlayer = None
+    HAS_QTMULTIMEDIA = False
 
 
 def format_duration(milliseconds: int) -> str:
@@ -72,9 +80,9 @@ class AudioPlayerWidget(QFrame):
 
     def _setup_audio_engine(self) -> None:
         """Initialise le moteur audio Qt (sécurisé contre absence de libpulse)."""
-        if HAS_QTMULTIMEDIA and QMediaPlayer is not None and QAudioOutput is not None:
-            self._player: Any = QMediaPlayer(self)
-            self._audio_output: Any = QAudioOutput(self)
+        if HAS_QTMULTIMEDIA and _QMediaPlayer is not None and _QAudioOutput is not None:
+            self._player: Any = _QMediaPlayer(self)
+            self._audio_output: Any = _QAudioOutput(self)
             self._player.setAudioOutput(self._audio_output)
             self._audio_output.setVolume(0.8)
 
@@ -189,9 +197,9 @@ class AudioPlayerWidget(QFrame):
     @Slot()
     def toggle_play(self) -> None:
         """Alterne entre lecture et pause."""
-        if not self._player or QMediaPlayer is None:
+        if not self._player or _QMediaPlayer is None:
             return
-        is_playing = hasattr(QMediaPlayer, "PlaybackState") and self._player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
+        is_playing = hasattr(_QMediaPlayer, "PlaybackState") and self._player.playbackState() == _QMediaPlayer.PlaybackState.PlayingState
         if is_playing:
             self._player.pause()
         else:
@@ -247,7 +255,7 @@ class AudioPlayerWidget(QFrame):
     @Slot(object)
     def _on_playback_state_changed(self, state: Any) -> None:
         """Met à jour l'icône du bouton play/pause."""
-        is_playing = QMediaPlayer is not None and hasattr(QMediaPlayer, "PlaybackState") and state == QMediaPlayer.PlaybackState.PlayingState
+        is_playing = _QMediaPlayer is not None and hasattr(_QMediaPlayer, "PlaybackState") and state == _QMediaPlayer.PlaybackState.PlayingState
         if is_playing:
             self.btn_play.setIcon(load_phosphor_icon("ph.pause", color=DesignTokens.TEXT_PRIMARY))
             self.btn_play.setToolTip(self.tr("Mettre en pause"))

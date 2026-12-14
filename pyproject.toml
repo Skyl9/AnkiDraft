@@ -157,7 +157,6 @@ module = [
     "ankidraft.ui.dialogs.card_export_dialog",
     "ankidraft.ui.dialogs.change_note_type_dialog",
     "ankidraft.ui.dialogs.doc_reader_dialog",
-    "ankidraft.ui.dialogs.document_scope_dialog",
     "ankidraft.ui.dialogs.leech_wozniak_split_dialog",
     "ankidraft.ui.dialogs.selection_dialog",
     "ankidraft.ui.dialogs.smart_merge_dialog",
@@ -178,10 +177,6 @@ module = [
     "ankidraft.ui.views.creation_view.view",
     "ankidraft.ui.views.creation_view.widgets.document_editor",
     "ankidraft.ui.views.dashboard_view",
-    "ankidraft.ui.views.documents_view.dialogs.delimitation_dialog",
-    "ankidraft.ui.views.documents_view.view",
-    "ankidraft.ui.views.documents_view.widgets.audio_player",
-    "ankidraft.ui.views.documents_view.widgets.tree_widget",
     "ankidraft.ui.views.edition_view.view",
     "ankidraft.ui.views.pipelines_view.widgets.step_inspector",
 ]

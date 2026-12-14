@@ -70,6 +70,7 @@ from ankidraft.utils.region_address import (
     RegionScope,
     covers_region,
     parse_region_address,
+    parse_region_addresses,
     render_region_addresses,
 )
 
@@ -167,10 +168,14 @@ class DocumentStructureTreeWidget(QTreeWidget):
         def _walk(it: QTreeWidgetItem) -> None:
             res.append(it)
             for i in range(it.childCount()):
-                _walk(it.child(i))
+                child = it.child(i)
+                if child is not None:
+                    _walk(child)
 
         for i in range(self.topLevelItemCount()):
-            _walk(self.topLevelItem(i))
+            item = self.topLevelItem(i)
+            if item is not None:
+                _walk(item)
         return res
 
     def count(self) -> int:
@@ -704,6 +709,8 @@ class SlideSelectorBarWidget(QWidget):
         if set(self._buttons.keys()) != set(range(1, total_pages + 1)):
             while self.pills_layout.count():
                 item = self.pills_layout.takeAt(0)
+                if item is None:
+                    continue
                 w = item.widget()
                 if w:
                     w.deleteLater()
@@ -942,6 +949,8 @@ class RangeSegmentsWidget(QWidget):
 
         while self.chips_layout.count():
             item = self.chips_layout.takeAt(0)
+            if item is None:
+                continue
             w = item.widget()
             if w:
                 w.deleteLater()
@@ -1274,18 +1283,19 @@ class DocumentPreviewWidget(QWidget):
         self.view_stack = QStackedWidget()
 
         # 1. Vue PDF
+        self.pdf_viewer: QPdfView | None = None
         if HAVE_QTPDF:
             self.pdf_document = QPdfDocument(self)
             self.pdf_document.statusChanged.connect(self._on_pdf_status_changed)
-            self.pdf_viewer = QPdfView()
-            self.pdf_viewer.setDocument(self.pdf_document)
-            self.pdf_viewer.setPageMode(QPdfView.PageMode.MultiPage)
-            self.pdf_viewer.setZoomMode(QPdfView.ZoomMode.FitToWidth)
-            self.pdf_viewer.setStyleSheet(f"border: none; background-color: {DesignTokens.BG_MAIN};")
-            self.pdf_viewer.pageNavigator().currentPageChanged.connect(self._on_pdf_page_changed)
-            self.view_stack.addWidget(self.pdf_viewer)
+            pdf_viewer = QPdfView()
+            pdf_viewer.setDocument(self.pdf_document)
+            pdf_viewer.setPageMode(QPdfView.PageMode.MultiPage)
+            pdf_viewer.setZoomMode(QPdfView.ZoomMode.FitToWidth)
+            pdf_viewer.setStyleSheet(f"border: none; background-color: {DesignTokens.BG_MAIN};")
+            pdf_viewer.pageNavigator().currentPageChanged.connect(self._on_pdf_page_changed)
+            self.pdf_viewer = pdf_viewer
+            self.view_stack.addWidget(pdf_viewer)
         else:
-            self.pdf_viewer = None
             lbl_no_pdf = QLabel(self.tr("Module PDF non disponible."))
             lbl_no_pdf.setAlignment(Qt.AlignmentFlag.AlignCenter)
             self.view_stack.addWidget(lbl_no_pdf)
@@ -1323,25 +1333,28 @@ class DocumentPreviewWidget(QWidget):
         has_pdf = False
         pdf_path: Path | None = None
 
-        if getattr(self.doc, "original_media", None):
+        original_media = self.doc.original_media
+        if original_media is not None:
             try:
-                cand_path = resolve_media_path(self.doc.original_media.filename)
+                cand_path = resolve_media_path(original_media.filename)
                 if cand_path.exists():
                     pdf_path = cand_path
             except Exception as e:
                 logger.debug("Resolution media path error: %s", e)
 
-        if not pdf_path and getattr(self.doc, "source_url", None):
+        source_url = self.doc.source_url
+        if not pdf_path and source_url:
             try:
-                cand_path = Path(self.doc.source_url)
+                cand_path = Path(source_url)
                 if cand_path.exists():
                     pdf_path = cand_path
             except Exception as err:
                 logger.debug("Résolution du chemin source_url ignorée : %s", err)
 
-        if not pdf_path and getattr(self.doc, "file_path", None):
+        file_path: str | None = getattr(self.doc, "file_path", None)
+        if not pdf_path and file_path:
             try:
-                cand_path = Path(self.doc.file_path)
+                cand_path = Path(file_path)
                 if cand_path.exists():
                     pdf_path = cand_path
             except Exception as err:
@@ -2719,7 +2732,9 @@ class DocumentDelimitationDialog(ScopeModeExclusivityMixin, QDialog):
             own_match = not query or query in haystack
             child_match = False
             for index in range(item.childCount()):
-                child_match = filter_item(item.child(index)) or child_match
+                child = item.child(index)
+                if child is not None:
+                    child_match = filter_item(child) or child_match
             visible = own_match or child_match
             item.setHidden(not visible)
             if visible and query and child_match:
@@ -2727,7 +2742,9 @@ class DocumentDelimitationDialog(ScopeModeExclusivityMixin, QDialog):
             return visible
 
         for index in range(self.sections_list.topLevelItemCount()):
-            filter_item(self.sections_list.topLevelItem(index))
+            item = self.sections_list.topLevelItem(index)
+            if item is not None:
+                filter_item(item)
 
     def _set_section_controls_visible(self, visible: bool) -> None:
         """Affiche les contrôles de sélection fine uniquement en mode sections."""
@@ -2879,9 +2896,9 @@ class DocumentDelimitationDialog(ScopeModeExclusivityMixin, QDialog):
     def _on_custom_pages_text_changed(self, text: str) -> None:
         if not self.is_paginated or self._syncing_selection:
             return
-        parsed = parse_page_ranges(text, max_page=self._max_page)
-        if parsed:
-            self._apply_page_selection(parsed, trigger_jump=False, update_text=False)
+        parsed_pages = set(parse_page_ranges(text, max_page=self._max_page))
+        if parsed_pages:
+            self._apply_page_selection(parsed_pages, trigger_jump=False, update_text=False)
 
     def _on_page_scope_toggled_from_preview(self, page_num: int, should_include: bool) -> None:
         if not self.is_paginated:
@@ -3138,7 +3155,7 @@ class DocumentDelimitationDialog(ScopeModeExclusivityMixin, QDialog):
         le sien : les deux lectures d'une même exclusion divergeaient, et décocher une case pouvait
         laisser la matière dans le périmètre — ou l'inverse. Une seule implémentation, ici.
         """
-        return covers_region(self._manual_exclusions, heading_path=heading_path, page_number=page_number)
+        return covers_region(parse_region_addresses(self._manual_exclusions), heading_path=heading_path, page_number=page_number)
 
     def _row_region_address(self, title: str, heading_path: str, page_number: int | None) -> RegionAddress | None:
         """Adresse de région d'une ligne de l'arbre, dans la portée qui la décrit réellement.
@@ -3183,7 +3200,7 @@ class DocumentDelimitationDialog(ScopeModeExclusivityMixin, QDialog):
 
     def _is_page_hole(self, page_number: int) -> bool:
         """Vrai si cette page est un trou persisté, au sens des adresses de région."""
-        return covers_region(self._manual_exclusions, heading_path=None, page_number=page_number)
+        return covers_region(parse_region_addresses(self._manual_exclusions), heading_path=None, page_number=page_number)
 
     def _persisted_heading_exclusions(self) -> set[str]:
         """Exclusions de *titres* mémorisées sur le document (trous de pages exclus).
@@ -3340,13 +3357,14 @@ class DocumentDelimitationDialog(ScopeModeExclusivityMixin, QDialog):
             """Oriente l'aperçu sur les pages des lignes de chapitres de la plage (mode chapitres seulement)."""
             if self.selection_mode != "chapters" or not self.is_paginated or not hasattr(self, "preview_widget"):
                 return
-            checked_pages = [
-                self._section_meta[i]["page_number"]
-                for i in range(self.sections_list.count())
-                if self.sections_list.item(i).childCount() == 0
-                and min_chapter <= self._section_meta.get(i, {}).get("root_index", -1) <= max_chapter
-                and self._section_meta.get(i, {}).get("page_number") is not None
-            ]
+            checked_pages: list[int] = []
+            for row in range(self.sections_list.count()):
+                item = self.sections_list.item(row)
+                meta = self._section_meta.get(row, {})
+                page_number = meta.get("page_number")
+                root_index = meta.get("root_index", -1)
+                if item is not None and item.childCount() == 0 and min_chapter <= root_index <= max_chapter and isinstance(page_number, int):
+                    checked_pages.append(page_number)
             if checked_pages:
                 self.preview_widget.set_scope_range(min(checked_pages), max(checked_pages), included_pages=set(checked_pages))
                 self.preview_widget.jump_to_page(min(checked_pages))
@@ -3468,6 +3486,8 @@ class DocumentDelimitationDialog(ScopeModeExclusivityMixin, QDialog):
     def _cascade_down(self, item: QTreeWidgetItem, state: Qt.CheckState) -> None:
         for i in range(item.childCount()):
             child = item.child(i)
+            if child is None:
+                continue
             child.setCheckState(0, state)
             w = self.sections_list.itemWidget(child, 0)
             if isinstance(w, SectionRowWidget):
@@ -3484,7 +3504,7 @@ class DocumentDelimitationDialog(ScopeModeExclusivityMixin, QDialog):
         self._cascade_up(parent)
 
     def _update_parent_from_children(self, parent: QTreeWidgetItem) -> None:
-        child_states = [parent.child(i).checkState(0) for i in range(parent.childCount())]
+        child_states = [child.checkState(0) for i in range(parent.childCount()) if (child := parent.child(i)) is not None]
         if all(s == Qt.CheckState.Checked for s in child_states):
             parent_state = Qt.CheckState.Checked
         elif all(s == Qt.CheckState.Unchecked for s in child_states):
@@ -3728,12 +3748,16 @@ class DocumentDelimitationDialog(ScopeModeExclusivityMixin, QDialog):
         self._chapter_cards.clear()
         while self.chapters_list_layout.count():
             item_c = self.chapters_list_layout.takeAt(0)
+            if item_c is None:
+                continue
             w_c = item_c.widget()
             if w_c:
                 w_c.deleteLater()
 
         while self.all_outline_layout.count():
             item_o = self.all_outline_layout.takeAt(0)
+            if item_o is None:
+                continue
             w_o = item_o.widget()
             if w_o:
                 w_o.deleteLater()
@@ -3903,8 +3927,10 @@ class DocumentDelimitationDialog(ScopeModeExclusivityMixin, QDialog):
         state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
         for i in range(self.sections_list.count()):
             item = self.sections_list.item(i)
-            item.setCheckState(state)
-            widget = self.sections_list.itemWidget(item)
+            if item is None:
+                continue
+            item.setCheckState(0, state)
+            widget = self.sections_list.itemWidget(item, 0)
             if isinstance(widget, SectionRowWidget):
                 widget.set_checked(checked)
             meta = self._section_meta.get(i, {})
@@ -3925,14 +3951,12 @@ class DocumentDelimitationDialog(ScopeModeExclusivityMixin, QDialog):
             return
         if self.selection_mode != "sections":
             return
-        active_pages = {
-            self._section_meta[i]["page_number"]
-            for i in range(self.sections_list.count())
-            if self.sections_list.item(i)
-            and self.sections_list.item(i).checkState(0) == Qt.CheckState.Checked
-            and self.sections_list.item(i).childCount() == 0
-            and self._section_meta.get(i, {}).get("page_number") is not None
-        }
+        active_pages: set[int] = set()
+        for row in range(self.sections_list.count()):
+            item = self.sections_list.item(row)
+            page_number = self._section_meta.get(row, {}).get("page_number")
+            if item is not None and item.checkState(0) == Qt.CheckState.Checked and item.childCount() == 0 and isinstance(page_number, int):
+                active_pages.add(page_number)
         if active_pages:
             self._selected_pages = set(active_pages)
             self.preview_widget.set_scope_range(min(active_pages), max(active_pages), included_pages=active_pages)
