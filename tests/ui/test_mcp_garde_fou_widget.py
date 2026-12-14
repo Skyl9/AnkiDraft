@@ -16,6 +16,9 @@ from PySide6.QtWidgets import QLabel
 
 from ankidraft.database.models import (
     DeckModel,
+    DocumentChunkModel,
+    DocumentModel,
+    NoteChunkLinkModel,
     NoteModel,
     NoteTypeModel,
     NoteVersionModel,
@@ -87,6 +90,29 @@ def test_mcp_garde_fou_widget_populate_and_select(qtbot, sample_note):
     rows = widget.diff_viewer.get_field_rows()
     assert "Front" in rows
     assert rows["Front"].mod_editor.toPlainText() == "Question Proposée"
+
+
+def test_garde_fou_renders_anchor_correction_before_and_after(qtbot, sample_note):
+    document = DocumentModel.create(title="Cours garde-fou ancrage", file_type="md")
+    old_chunk = DocumentChunkModel.create(document=document, chunk_index=0, heading_path="Chapitre > Ancien", content="Extrait source précédent.", content_hash="gf-anchor-old")
+    target_chunk = DocumentChunkModel.create(document=document, chunk_index=1, heading_path="Chapitre > Nouveau", content="Extrait source proposé.", content_hash="gf-anchor-new")
+    NoteChunkLinkModel.create(note=sample_note, chunk=old_chunk, resolution="section")
+    from ankidraft.services.ai.mcp_tool_registry import MCPToolRegistry
+
+    result = json.loads(MCPToolRegistry.propose_anchor_correction(sample_note.id, document.id, target_chunk.id))
+    patch = StagedPatchRegistry.get_patch(result["patch_id"])
+    assert patch is not None
+    assert old_chunk.id != target_chunk.id
+
+    widget = MCPGardeFouWidget()
+    qtbot.addWidget(widget)
+    widget.reload_pending_patches()
+
+    assert widget.polymorphic_stack.currentWidget() is widget.anchor_correction_view
+    assert "Cours garde-fou ancrage" in widget.anchor_correction_view.document_label.text()
+    assert "Extrait source précédent." in widget.anchor_correction_view.before_label.text()
+    assert "Extrait source proposé." in widget.anchor_correction_view.after_label.text()
+    assert "restent inchangés" in widget.anchor_correction_view.unchanged_label.text()
 
 
 def test_mcp_garde_fou_widget_apply_with_direct_edit(qtbot, sample_note):

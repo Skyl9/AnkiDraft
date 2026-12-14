@@ -760,7 +760,7 @@ Voulez-vous vraiment continuer ?</source>
         <location line="+50"/>
         <location line="+5"/>
         <location filename="../../ui/views/agents_view/widgets/persona_item.py" line="+49"/>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_tool_catalog_widget.py" line="+741"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_tool_catalog_widget.py" line="+747"/>
         <location filename="../../ui/views/edition_view/view.py" line="-626"/>
         <location line="+211"/>
         <location line="+8"/>
@@ -3606,7 +3606,7 @@ Clic droit pour exclure cette section de l&apos;analyse.</source>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_garde_fou_widget.py" line="+127"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_garde_fou_widget.py" line="+128"/>
         <location line="+109"/>
         <source>Annulé</source>
         <translation type="unfinished"></translation>
@@ -3919,7 +3919,48 @@ Gabarits : %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/consultant_view/widgets/garde_fou_views.py" line="+82"/>
+        <location filename="../../ui/views/consultant_view/widgets/garde_fou_views.py" line="+80"/>
+        <source>Les champs et le contenu de la note restent inchangés.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Document : %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Avant</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Après</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="+240"/>
+        <source>Page %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Page inconnue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Section inconnue</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Aucun extrait disponible.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location line="+36"/>
         <source>Opération sur les paquets</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4313,18 +4354,18 @@ Gabarits : %3</source>
     </message>
     <message>
         <location line="+44"/>
-        <location line="+1397"/>
+        <location line="+1401"/>
         <source>Étape %1 — %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1394"/>
-        <location line="+1410"/>
+        <location line="-1398"/>
+        <location line="+1414"/>
         <source>Proposition — %1 #%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-1374"/>
+        <location line="-1378"/>
         <source>CARTE</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4356,103 +4397,103 @@ Gabarits : %3</source>
     </message>
     <message>
         <location line="+371"/>
-        <location line="+728"/>
+        <location line="+732"/>
         <source>Rétablir l&apos;ensemble des %1 proposition(s) annulée(s) en attente.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-727"/>
-        <location line="+728"/>
+        <location line="-731"/>
+        <location line="+732"/>
         <source>Supprimer définitivement l&apos;ensemble des %1 proposition(s) annulée(s).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-726"/>
+        <location line="-730"/>
         <location line="+1"/>
-        <location line="+727"/>
+        <location line="+731"/>
         <location line="+1"/>
         <source>Aucune proposition annulée à traiter.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-722"/>
+        <location line="-726"/>
         <location line="+31"/>
-        <location line="+701"/>
+        <location line="+705"/>
         <location line="+181"/>
         <location line="+2"/>
         <source>En attente de finalisation par l&apos;agent IA (commit_staged_bundle)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-913"/>
-        <location line="+732"/>
+        <location line="-917"/>
+        <location line="+736"/>
         <source>Valider l&apos;ensemble des %1 proposition(s) en attente.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-730"/>
+        <location line="-734"/>
         <location line="+1"/>
-        <location line="+732"/>
+        <location line="+736"/>
         <location line="+1"/>
         <source>Aucune proposition en attente à traiter.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-733"/>
-        <location line="+730"/>
+        <location line="-737"/>
+        <location line="+734"/>
         <source>Rejeter l&apos;ensemble des %1 proposition(s) en attente.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-723"/>
-        <location line="+800"/>
+        <location line="-727"/>
+        <location line="+804"/>
         <source>Lot : « %1 » • Étape %2 sur %3 • Réf. %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-800"/>
-        <location line="+801"/>
+        <location line="-804"/>
+        <location line="+805"/>
         <source>Sans titre</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-799"/>
-        <location line="+813"/>
+        <location line="-803"/>
+        <location line="+817"/>
         <source>Réf. %1 • Type : %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-811"/>
-        <location line="+813"/>
+        <location line="-815"/>
+        <location line="+817"/>
         <source> • Note ciblée #%1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-794"/>
-        <location line="+784"/>
+        <location line="-798"/>
+        <location line="+788"/>
         <source>Valider cette étape (Ctrl+Entrée)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-783"/>
-        <location line="+787"/>
+        <location line="-787"/>
+        <location line="+791"/>
         <source>Interrompre et rejeter la suite du bloc (Suppr)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-786"/>
-        <location line="+424"/>
+        <location line="-790"/>
+        <location line="+428"/>
         <source>Valider toutes les étapes du lot en une seule transaction</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-386"/>
-        <location line="+649"/>
+        <location line="-390"/>
+        <location line="+653"/>
         <source>PROPOSITIONS EN ATTENTE</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-633"/>
+        <location line="-637"/>
         <source>Replier le volet de sélection</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4493,19 +4534,19 @@ Gabarits : %3</source>
     </message>
     <message>
         <location line="+54"/>
-        <location line="+492"/>
+        <location line="+496"/>
         <source>Garde-Fou au repos</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-491"/>
-        <location line="+492"/>
+        <location line="-495"/>
+        <location line="+496"/>
         <source>Toutes les propositions d&apos;agents IA ont été traitées.
 Votre collection Anki est parfaitement synchronisée et protégée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="-464"/>
+        <location line="-468"/>
         <source>Afficher le volet de sélection</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4530,7 +4571,7 @@ Votre collection Anki est parfaitement synchronisée et protégée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+57"/>
         <location line="+482"/>
         <source>Rejeter la proposition</source>
         <translation type="unfinished"></translation>
@@ -4686,7 +4727,7 @@ Votre collection Anki est parfaitement synchronisée et protégée.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+103"/>
+        <location line="+108"/>
         <source>Cette proposition n&apos;est plus en attente. La liste a été actualisée.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4925,7 +4966,7 @@ Cette action est irréversible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/consultant_view/widgets/mcp_tool_catalog_widget.py" line="-515"/>
+        <location filename="../../ui/views/consultant_view/widgets/mcp_tool_catalog_widget.py" line="-520"/>
         <source>Lecture seule des versions actives des notes du profil.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4935,7 +4976,7 @@ Cette action est irréversible.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+263"/>
+        <location line="+268"/>
         <source>(Aucune description fournie)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5380,7 +5421,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="-399"/>
+        <location filename="../../ui/views/creation_view/widgets/document_editor.py" line="-639"/>
         <source>Extrait filtré</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5436,12 +5477,7 @@ Voulez-vous vraiment fermer sans enregistrer ?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Page %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location line="+223"/>
+        <location line="+225"/>
         <source>Aa %1 chars  |  ~%2 Tokens</source>
         <translation type="unfinished"></translation>
     </message>

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+from html import escape
 from typing import Any
 
 from PySide6.QtCore import Qt
@@ -45,6 +46,63 @@ from ankidraft.utils.icon_loader import load_phosphor_icon
 from ankidraft.utils.tags import split_tag_tokens
 
 logger = logging.getLogger(__name__)
+
+
+class AnchorCorrectionPreviewWidget(QWidget):
+    """Compare les adresses documentaires avant et après une correction staged."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(10)
+        self.document_label = QLabel()
+        self.document_label.setWordWrap(True)
+        self.document_label.setStyleSheet(f"font-weight: 600; color: {DesignTokens.TEXT_PRIMARY};")
+        layout.addWidget(self.document_label)
+
+        self.before_label = QLabel()
+        self.before_label.setObjectName("anchor_before")
+        self.before_label.setWordWrap(True)
+        self.before_label.setStyleSheet(
+            f"padding: 10px; color: {DesignTokens.TEXT_PRIMARY}; background-color: {DesignTokens.BG_PANEL}; border: 1px solid {DesignTokens.BORDER_COLOR}; border-radius: 6px;"
+        )
+        layout.addWidget(self.before_label)
+
+        self.after_label = QLabel()
+        self.after_label.setObjectName("anchor_after")
+        self.after_label.setWordWrap(True)
+        self.after_label.setStyleSheet(
+            f"padding: 10px; color: {DesignTokens.TEXT_PRIMARY}; background-color: {DesignTokens.BG_PANEL}; border: 1px solid {DesignTokens.BORDER_COLOR}; border-radius: 6px;"
+        )
+        layout.addWidget(self.after_label)
+
+        self.unchanged_label = QLabel(tr("Les champs et le contenu de la note restent inchangés."))
+        self.unchanged_label.setWordWrap(True)
+        self.unchanged_label.setStyleSheet(f"color: {DesignTokens.TEXT_MUTED};")
+        layout.addWidget(self.unchanged_label)
+        layout.addStretch(1)
+
+    def set_patch(self, patch: StagedPatchModel) -> None:
+        """Affiche les extraits et adresses bornés de l'aperçu staged."""
+        payload = staged_payload_of(patch)
+        preview = payload.get("preview")
+        preview_data = preview if isinstance(preview, dict) else {}
+        document = str(preview_data.get("document") or payload.get("document_title") or "")
+        before = preview_data.get("before")
+        after = preview_data.get("after")
+        self.document_label.setText(tr("Document : %1", escape(document)))
+        self.before_label.setText(self._render_address(tr("Avant"), before))
+        self.after_label.setText(self._render_address(tr("Après"), after))
+
+    @staticmethod
+    def _render_address(heading: str, raw_address: Any) -> str:
+        address = raw_address if isinstance(raw_address, dict) else {}
+        page = address.get("page_number")
+        page_label = tr("Page %1", escape(str(page))) if page else tr("Page inconnue")
+        breadcrumb = escape(str(address.get("heading_path") or tr("Section inconnue")))
+        excerpt = escape(str(address.get("excerpt") or tr("Aucun extrait disponible."))[:240])
+        return f"<b>{heading}</b><br>{page_label}<br>{breadcrumb}<br><br>{excerpt}"
 
 
 class DeckOperationWidget(QWidget):

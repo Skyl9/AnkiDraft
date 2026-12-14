@@ -46,6 +46,7 @@ from ankidraft.ui.components import (
 from ankidraft.ui.components.panels import EmptyStateWidget
 from ankidraft.ui.theme import DesignTokens, apply_shadow
 from ankidraft.ui.views.consultant_view.widgets.garde_fou_views import (
+    AnchorCorrectionPreviewWidget,
     DeckOperationWidget,
     DeletionImpactWidget,
     NoteTypePatchWidget,
@@ -1159,6 +1160,10 @@ class MCPGardeFouWidget(QWidget):
         self.note_type_view = NoteTypePatchWidget()
         self.polymorphic_stack.addWidget(self.note_type_view)
 
+        # Page 6 : comparaison durable de la provenance documentaire.
+        self.anchor_correction_view = AnchorCorrectionPreviewWidget()
+        self.polymorphic_stack.addWidget(self.anchor_correction_view)
+
         detail_view_layout.addWidget(self.polymorphic_stack, 1)
 
         # ── Barre d'Action Séquentielle Inférieure ───────────────────────────
@@ -1704,6 +1709,9 @@ class MCPGardeFouWidget(QWidget):
         elif p_type in ("card_delete", "deck_delete", "delete_empty_cards", "empty_cards_delete", "note_delete", "batch_card_deletion", "batch_note_delete"):
             self.polymorphic_stack.setCurrentIndex(3)
             self.deletion_view.set_patch(patch)
+        elif p_type == "anchor_correction":
+            self.polymorphic_stack.setCurrentIndex(6)
+            self.anchor_correction_view.set_patch(patch)
         else:
             self.polymorphic_stack.setCurrentIndex(0)
             self.diff_viewer.set_patch(patch)
@@ -1726,6 +1734,8 @@ class MCPGardeFouWidget(QWidget):
             return self.create_view.get_modified_content()
         elif idx == 5:
             return self.note_type_view.get_modified_content()
+        elif idx == 6:
+            return None
         return None
 
     def _filter_list(self, text: str) -> None:
