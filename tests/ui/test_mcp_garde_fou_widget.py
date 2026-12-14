@@ -1497,6 +1497,7 @@ def test_mcp_garde_fou_splitter_collapse_and_toggle(qtbot, sample_note):
         press_event = QMouseEvent(
             QEvent.Type.MouseButtonPress,
             QPointF(2.0, 100.0),
+            QPointF(2.0, 100.0),
             Qt.MouseButton.LeftButton,
             Qt.MouseButton.LeftButton,
             Qt.KeyboardModifier.NoModifier,
@@ -1511,6 +1512,7 @@ def test_mcp_garde_fou_splitter_collapse_and_toggle(qtbot, sample_note):
         edge_click = QMouseEvent(
             QEvent.Type.MouseButtonPress,
             QPointF(10.0, 200.0),
+            QPointF(10.0, 200.0),
             Qt.MouseButton.LeftButton,
             Qt.MouseButton.LeftButton,
             Qt.KeyboardModifier.NoModifier,
@@ -1522,6 +1524,7 @@ def test_mcp_garde_fou_splitter_collapse_and_toggle(qtbot, sample_note):
         # 7. Double-clic sur le séparateur bascule l'état
         dbl_click = QMouseEvent(
             QEvent.Type.MouseButtonDblClick,
+            QPointF(2.0, 100.0),
             QPointF(2.0, 100.0),
             Qt.MouseButton.LeftButton,
             Qt.MouseButton.LeftButton,
