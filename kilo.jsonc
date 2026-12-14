@@ -103,8 +103,8 @@
         // ou met à jour le référentiel DESIGN.md si demandé.
         "edit": {
           "": "deny",
-          "ankiforge_obsidian/Tickets/.md": "allow",
-          "ankiforge_obsidian/Avancement du projet.md": "allow",
+          "ankidraft_obsidian/Tickets/.md": "allow",
+          "ankidraft_obsidian/Avancement du projet.md": "allow",
           "DESIGN.md": "ask"
         },
         "bash": {
@@ -122,7 +122,7 @@
       "mode": "primary",
       "color": "#10b981",
       "steps": 50,
-      "prompt": "Tu es l'architecte d'implémentation PySide6 d'AnkiDraft. Tu implémentes les tickets d'`ankiforge_obsidian/Tickets/` en respectant strictement `DESIGN.md` (zéro couleur hex/rgba en dur, utilisation de `DesignTokens`, `load_phosphor_icon` / `load_on_accent_icon`, `self.tr()` ADR 0013, `catalog.py` ADR 0032, compatibilité des 4 layouts et 24 thèmes via `refresh_theme()`). Toute modification UI doit être validée par un test headless `pytest-qt`.",
+      "prompt": "Tu es l'architecte d'implémentation PySide6 d'AnkiDraft. Tu implémentes les tickets d'`ankidraft_obsidian/Tickets/` en respectant strictement `DESIGN.md` (zéro couleur hex/rgba en dur, utilisation de `DesignTokens`, `load_phosphor_icon` / `load_on_accent_icon`, `self.tr()` ADR 0013, `catalog.py` ADR 0032, compatibilité des 4 layouts et 24 thèmes via `refresh_theme()`). Toute modification UI doit être validée par un test headless `pytest-qt`.",
       "permission": {
         "read": "allow",
         "edit": "allow",
@@ -140,7 +140,7 @@
   "command": {
     "audit-ui": {
       "description": "Lance un audit UI/UX holistique sur un module ou un ensemble de vues et génère les tickets Obsidian",
-      "prompt": "Active la compétence audit-ui-ux-holistique. Analyse de manière transversale les vues, dialogues, sous-widgets et ViewModels concernés en les croisant avec DESIGN.md et .agents/skills/audit-ui-ux-holistique/references/grille-audit-holistique.md. Restitue ton diagnostic Senior en français puis génère les tickets dans ankiforge_obsidian/Tickets/ et ankiforge_obsidian/Avancement du projet.md selon .agents/skills/audit-ui-ux-holistique/references/gabarit-tickets-obsidian.md (règle One-Shot Action & Stop)."
+      "prompt": "Active la compétence audit-ui-ux-holistique. Analyse de manière transversale les vues, dialogues, sous-widgets et ViewModels concernés en les croisant avec DESIGN.md et .agents/skills/audit-ui-ux-holistique/references/grille-audit-holistique.md. Restitue ton diagnostic Senior en français puis génère les tickets dans ankidraft_obsidian/Tickets/ et ankidraft_obsidian/Avancement du projet.md selon .agents/skills/audit-ui-ux-holistique/references/gabarit-tickets-obsidian.md (règle One-Shot Action & Stop)."
     },
     "audit-drift": {
       "description": "Détecte les composants dupliqués, couleurs en dur et violations de DesignTokens sur tout src/ankidraft/ui/",

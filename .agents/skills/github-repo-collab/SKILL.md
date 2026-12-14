@@ -14,7 +14,7 @@ Pilote la collaboration distante et la configuration de `Skyl9/AnkiDraft` via `g
 
 ## 1. Garde-Fous Fondamentaux
 - **Binaire & Réseau** : invoquer `gh` (ou `/opt/homebrew/bin/gh` si hors `$PATH`), avec `BypassSandbox: true` lorsque l'accès réseau est requis.
-- **Frontière Obsidian vs GitHub Issues** : le vault `ankiforge_obsidian/` reste l'unique source de vérité du backlog interne (`obsidian-vault`, `triage`). Les GitHub Issues ne servent qu'aux **retours externes et publics** ; ne jamais créer de doublon d'un ticket Obsidian.
+- **Frontière Obsidian vs GitHub Issues** : le vault `ankidraft_obsidian/` reste l'unique source de vérité du backlog interne (`obsidian-vault`, `triage`). Les GitHub Issues ne servent qu'aux **retours externes et publics** ; ne jamais créer de doublon d'un ticket Obsidian.
 - **Confirmation explicite obligatoire** : lecture libre, mais validation humaine requise avant toute écriture (`pr create/merge/close/review`, `issue create/edit/close`, modification de branche, secret, variable ou protection).
 - **Mode Zero-Secret-Echo** : ne jamais lire, afficher, journaliser ou copier en clair la valeur d'un secret Actions.
 

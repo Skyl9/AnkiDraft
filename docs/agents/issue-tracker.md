@@ -1,6 +1,6 @@
 # Issue tracker: Obsidian Kanban
 
-Issues et specs internes de ce repo vivent dans le vault Obsidian `ankiforge_obsidian/` du repository Git (`Skyl9/AnkiDraft`). Pour le backlog interne, `gh`, `.scratch/` et GitLab **ne sont pas** utilisés. Les GitHub Issues via `gh` (`github-repo-collab`) sont strictement réservées aux retours externes et publics, sans dupliquer les tickets Obsidian.
+Issues et specs internes de ce repo vivent dans le vault Obsidian `ankidraft_obsidian/` du repository Git (`Skyl9/AnkiDraft`). Pour le backlog interne, `gh`, `.scratch/` et GitLab **ne sont pas** utilisés. Les GitHub Issues via `gh` (`github-repo-collab`) sont strictement réservées aux retours externes et publics, sans dupliquer les tickets Obsidian.
 
 > **Important (Séparation des Rôles & Anti-Boucle) :**
 > - **Obsidian = Issue Tracker / Todo List uniquement** : Géré via le skill `.agents/skills/obsidian-vault/SKILL.md`.
@@ -9,7 +9,7 @@ Issues et specs internes de ce repo vivent dans le vault Obsidian `ankiforge_obs
 
 ## Conventions
 
-- **Un ticket = une note markdown** : `ankiforge_obsidian/Tickets/<Nom>.md`, avec l'en-tête canonique dans l'ordre strict :
+- **Un ticket = une note markdown** : `ankidraft_obsidian/Tickets/<Nom>.md`, avec l'en-tête canonique dans l'ordre strict :
   - `**Statut :**` (état bivalent, ex: `🎯 Prêt pour Agent · ready-for-agent`, voir `triage-labels.md`)
   - `**Prérequis :**` (`Aucun` ou `[[Tickets/<TicketBloquant>]]`)
   - `**Difficulté :**` (échelle T-shirt sizing : `🟢 XS`, `🟢 S`, `🟡 M`, `🔴 L`, `🟣 XL`)
@@ -18,12 +18,12 @@ Issues et specs internes de ce repo vivent dans le vault Obsidian `ankiforge_obs
   - `**Lien Tableau :**` `[[Avancement du projet]]`
   - `**Fichiers Cibles :**` (chemins `src/...` visés)
   - puis les sections `## 🎯 Contexte`, `## 🔍 Constats (Analyse de code)`, `## 👤 User Story`, `## 📋 Critères d'Acceptation`.
-- **Le tableau Kanban** est `ankiforge_obsidian/Avancement du projet.md` (note Obsidian `kanban-plugin: board`). Chaque ticket y est référencé par une ligne cochable dans la colonne de son statut, au format `- [ ] [[Tickets/<Nom>|<Libellé>]] #tags ⚡priorité`.
+- **Le tableau Kanban** est `ankidraft_obsidian/Avancement du projet.md` (note Obsidian `kanban-plugin: board`). Chaque ticket y est référencé par une ligne cochable dans la colonne de son statut, au format `- [ ] [[Tickets/<Nom>|<Libellé>]] #tags ⚡priorité`.
 - Les commentaires / conversations s'appendent en bas de la note sous `## Comments`.
 
 ## Quand un skill dit « publier vers le traqueur d'issues »
 
-Créer (ou éditer) la note `ankiforge_obsidian/Tickets/<Nom>.md` dans ce format, puis ajouter/mettre à jour la ligne liée dans la colonne correspondante du kanban (`Avancement du projet.md`).
+Créer (ou éditer) la note `ankidraft_obsidian/Tickets/<Nom>.md` dans ce format, puis ajouter/mettre à jour la ligne liée dans la colonne correspondante du kanban (`Avancement du projet.md`).
 
 ## Quand un skill dit « récupérer le ticket concerné »
 

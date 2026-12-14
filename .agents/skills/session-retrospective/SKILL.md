@@ -30,7 +30,7 @@ Exécuter le script de diagnostic Git multi-dépôts :
 ```bash
 uv run python .agents/skills/session-retrospective/scripts/analyser_session.py
 ```
-Relever les éventuelles divergences entre le dépôt principal AnkiDraft et le sous-dépôt `ankiforge_obsidian/`.
+Relever les éventuelles divergences entre le dépôt principal AnkiDraft et le sous-dépôt `ankidraft_obsidian/`.
 
 ### Étape 2 : Reconstitution Chronologique des Faits
 1. Lister les intentions initiales de l'utilisateur et les compétences activées.

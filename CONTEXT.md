@@ -508,7 +508,7 @@ Glossaire des termes du domaine. Cette page ne contient **aucun** détail d'impl
 
 ## Opérations GitHub & Livraison Continue (GitHub CLI)
 
-- **Retour externe GitHub (GitHub Issue externe)** : signalement ou demande publique ouverte sur le dépôt distant `Skyl9/AnkiDraft`, distincte du backlog interne géré exclusivement dans le vault Obsidian (`ankiforge_obsidian/`).
+- **Retour externe GitHub (GitHub Issue externe)** : signalement ou demande publique ouverte sur le dépôt distant `Skyl9/AnkiDraft`, distincte du backlog interne géré exclusivement dans le vault Obsidian (`ankidraft_obsidian/`).
   _Avoid_ : ticket interne GitHub, doublon Obsidian-GitHub, backlog miroir
 - **Checklist bloquante pré-release** : ensemble de contrôles locaux et distants exigés avant le déclenchement d'une release multi-OS (`release.yml`), vérifiant l'alignement de `pyproject.toml`, du tag `vX.Y.Z`, de `CHANGELOG.md` (`## [Unreleased]`) et du statut CI vert sur `master`.
   _Avoid_ : tag à l'aveugle, publication sans changelog, release non vérifiée

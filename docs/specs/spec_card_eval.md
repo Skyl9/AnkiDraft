@@ -1,6 +1,6 @@
 # Spécification Technique — Banc d'Essai et Évaluation de Régression des Générations (`Card Eval`)
 
-> **Ticket source :** `ankiforge_obsidian/Tickets/ticket-actif/IA - Banc d Essai et Evaluation de Regression des Generations.md`  
+> **Ticket source :** `ankidraft_obsidian/Tickets/ticket-actif/IA - Banc d Essai et Evaluation de Regression des Generations.md`<br>
 > **Portée :** `src/ankidraft/database/models/`, `src/ankidraft/database/migrations/`, `src/ankidraft/services/ai/`, `src/ankidraft/services/audit/`, `src/ankidraft/ui/views/ab_tests_view/`, `tests/`.
 
 ---

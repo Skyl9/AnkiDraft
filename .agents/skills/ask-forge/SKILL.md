@@ -16,7 +16,7 @@ désigne une carte du Kanban ou un ticket existant.
 
 ## Point d'entrée obligatoire : ticket existant
 
-1. Lire `ankiforge_obsidian/Avancement du projet.md`, identifier la carte
+1. Lire `ankidraft_obsidian/Avancement du projet.md`, identifier la carte
    ciblée et relever sa colonne.
 2. Lire la note correspondante dans `Tickets/ticket-actif/` ou
    `Tickets/Archives/` avec le skill **`/obsidian-vault`**. Vérifier le statut,

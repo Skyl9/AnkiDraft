@@ -52,8 +52,8 @@ Soumettre la décision à l'utilisateur :
 
 ### GF-TOQ-1 : Vérification préalable du ticket Obsidian (obligatoire avant toute action)
 Avant de reformuler, d'investiguer ou de proposer des options, l'agent **DOIT** consulter le vault Obsidian pour vérifier si un ticket existe déjà pour le sujet :
-1. Lire `ankiforge_obsidian/Avancement du projet.md` (Kanban) et rechercher le libellé du ticket dans toutes les colonnes.
-2. Lire les notes sous `ankiforge_obsidian/Tickets/` (dossiers `ticket-actif/` et `Archives/`).
+1. Lire `ankidraft_obsidian/Avancement du projet.md` (Kanban) et rechercher le libellé du ticket dans toutes les colonnes.
+2. Lire les notes sous `ankidraft_obsidian/Tickets/` (dossiers `ticket-actif/` et `Archives/`).
 3. Si un ticket existe : noter son statut courant, son chemin et sa difficulté ; ne pas en créer un doublon. Se référer à ce ticket existant pour la traçabilité.
 4. Si aucun ticket n'existe : en créer un selon le format canonique (en-tête `Statut` / `Prérequis` / `Difficulté` / `Priorité` / `Piliers & Modules` / `Lien Tableau` / `Fichiers Cibles`) une fois la décision de l'utilisateur connue.
 

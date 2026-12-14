@@ -46,7 +46,7 @@ Revue de code hybride à deux axes distincts comparant le diff entre `HEAD` et u
 
 ### Phase 1 — Cadrage & Contrôles Déterministes
 1. Identifier la base : `git log <base>..HEAD --oneline` et `git diff <base>...HEAD`.
-2. Identifier le ticket Obsidian : `ankiforge_obsidian/Tickets/<Type> - <Titre>.md` (critères d'acceptation, périmètre).
+2. Identifier le ticket Obsidian : `ankidraft_obsidian/Tickets/<Type> - <Titre>.md` (critères d'acceptation, périmètre).
 3. Exécuter les pré-contrôles statiques déterministes :
    ```bash
    uv run python script/verify.py --no-tests   # linters, formats, mypy strict, bandit

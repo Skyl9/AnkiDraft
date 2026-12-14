@@ -1,7 +1,7 @@
 ---
 name: triage
 description: >-
-  Qualifie et fait progresser les demandes, bogues et tickets dans la machine à états de triage du Kanban Obsidian (ankiforge_obsidian/).
+  Qualifie et fait progresser les demandes, bogues et tickets dans la machine à états de triage du Kanban Obsidian (ankidraft_obsidian/).
   Use when the user asks to "triage", "trier les tickets", "qualifier une demande", "mettre à jour le statut du ticket", or wants to evaluate and categorize issues in Obsidian.
   When NOT to use: Do not use for tickets already marked ready-for-agent (use implement).
 disable-model-invocation: true
@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 # Triage — Qualification et Suivi des Demandes dans Obsidian
 
-Gère et qualifie les demandes entrantes et les tickets à travers la machine à états de triage du vault **Obsidian** (`ankiforge_obsidian/Avancement du projet.md` et `ankiforge_obsidian/Tickets/`).
+Gère et qualifie les demandes entrantes et les tickets à travers la machine à états de triage du vault **Obsidian** (`ankidraft_obsidian/Avancement du projet.md` et `ankidraft_obsidian/Tickets/`).
 
 ## Machine à états de triage
 

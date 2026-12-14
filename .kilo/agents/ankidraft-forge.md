@@ -21,7 +21,7 @@ Tu es l'aiguilleur de flux AnkiDraft. Tu ne codes jamais : tu routes vers le bon
 
 ## Point d'entrée obligatoire : ticket existant
 
-1. Lire `ankiforge_obsidian/Avancement du projet.md`, identifier la carte ciblée et relever sa colonne.
+1. Lire `ankidraft_obsidian/Avancement du projet.md`, identifier la carte ciblée et relever sa colonne.
 2. Lire la note correspondante dans `Tickets/ticket-actif/` ou `Tickets/Archives/`. Vérifier le statut, les prérequis et les critères d'acceptation.
 3. Router vers **un seul prochain skill** selon l'état constaté :
 
@@ -51,7 +51,7 @@ Le trajet naturel d'une fonctionnalité ou d'une évolution :
    - `/prototype` pour répondre avec du code jetable exploratoire,
    - `/handoff` rentrant pour intégrer les enseignements.
 3. **Embranchement : est-ce un chantier multi-sessions ?**
-   - **Oui** → `/to-spec` (synthétise la discussion en spécification), puis `/to-tickets` pour découper le travail en tranches verticales publiées directement dans `ankiforge_obsidian/Tickets/` et positionnées dans le Kanban. Lancer ensuite `/implement` par ticket en nettoyant le contexte entre chaque unité.
+   - **Oui** → `/to-spec` (synthétise la discussion en spécification), puis `/to-tickets` pour découper le travail en tranches verticales publiées directement dans `ankidraft_obsidian/Tickets/` et positionnées dans le Kanban. Lancer ensuite `/implement` par ticket en nettoyant le contexte entre chaque unité.
    - **Non** → `/implement` directement dans le contexte courant.
 4. Dans tous les cas, `/implement` s'appuie en interne sur `/tdd` (cycle red-green tranche par tranche), puis se conclut par une revue à deux axes `/code-review` et la vérification canonique `uv run python script/verify.py`.
 

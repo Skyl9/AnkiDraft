@@ -251,7 +251,7 @@ Consulter le fichier de la compétence qui correspond à la tâche. Chaque fichi
 
 ### Issue tracker
 
-Les issues/tickets vivent dans le vault Obsidian `ankiforge_obsidian/` (une note par ticket dans `Tickets/`, une ligne référencée sur le kanban `Avancement du projet.md`). Géré via le skill `obsidian-vault` en mode atomique one-shot anti-boucle (Obsidian = todo-list pure, documentation canonique dans Zensical `docs/`). Voir `docs/agents/issue-tracker.md`.
+Les issues/tickets vivent dans le vault Obsidian `ankidraft_obsidian/` (une note par ticket dans `Tickets/`, une ligne référencée sur le kanban `Avancement du projet.md`). Géré via le skill `obsidian-vault` en mode atomique one-shot anti-boucle (Obsidian = todo-list pure, documentation canonique dans Zensical `docs/`). Voir `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

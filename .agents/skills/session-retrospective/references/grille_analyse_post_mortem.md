@@ -18,7 +18,7 @@ Ce document fournit la typologie canonique des défaillances agentiques observé
 - **Remédiation** : Imposer la vérification préalable de `git diff` / `git status` et restreindre les éditions à des cibles atomiques strictes.
 
 ### T-3 : Méconnaissance des Frontières Multi-Dépôts (Multi-Repo Blindness)
-- **Symptôme** : L'agent applique des commandes `git` sur la racine du projet en pensant englober un sous-dossier, alors que celui-ci est un sous-dépôt indépendant avec son propre `.git` (ex: `ankiforge_obsidian/` ignoré par le `.gitignore` racine).
+- **Symptôme** : L'agent applique des commandes `git` sur la racine du projet en pensant englober un sous-dossier, alors que celui-ci est un sous-dépôt indépendant avec son propre `.git` (ex: `ankidraft_obsidian/` ignoré par le `.gitignore` racine).
 - **Cause racine** : Omission de la topologie Git dans la spécification du skill concerné.
 - **Remédiation** : Documenter explicitement la structure multi-dépôts dans le `SKILL.md` et interdire les commandes globales transverses aveugles.
 
@@ -196,7 +196,7 @@ Ce document fournit la typologie canonique des défaillances agentiques observé
 ### T-35 : Caractères Réservés Unix et Slash dans les Titres de Tickets Obsidian (Slash in Ticket Note Names)
 - **Symptôme** : Un ticket créé ou référencé avec un slash dans son libellé (ex: `... (vue tabulaire / pagination unitaire).md`) scinde le chemin de fichier sur le système de fichiers Unix/macOS, générant un sous-dossier parasite non valide et rendant le ticket tronqué ou inatteignable.
 - **Cause racine** : En Unix/POSIX et dans les wikilinks Obsidian, le caractère `/` est réservé comme séparateur de sous-répertoire.
-- **Remédiation** : Interdiction formelle d'inclure des caractères séparateurs de chemin (`/`, `\`, `:`) dans les titres et noms de fichiers Markdown sous `ankiforge_obsidian/Tickets/`. Remplacer systématiquement par un tiret `-` ou une virgule. Règle inscrite dans `obsidian-vault/SKILL.md` et `to-tickets/SKILL.md`.
+- **Remédiation** : Interdiction formelle d'inclure des caractères séparateurs de chemin (`/`, `\`, `:`) dans les titres et noms de fichiers Markdown sous `ankidraft_obsidian/Tickets/`. Remplacer systématiquement par un tiret `-` ou une virgule. Règle inscrite dans `obsidian-vault/SKILL.md` et `to-tickets/SKILL.md`.
 
 ### T-36 : Capture Indifférenciée des Requêtes SQL Peewee en Test de Journalisation Sentinelle (Peewee SQL Query Leaks on `caplog`)
 - **Symptôme** : Un test validant qu'une valeur sentinelle secrète ou un contenu de carte ne fuite pas dans les logs (`assert sentinel not in caplog.text`) échoue avec une fausse fuite parce que `caplog.set_level(logging.DEBUG)` capture les requêtes SQL `INSERT INTO ...` brutes émises par le logger racine de `peewee`.
@@ -204,9 +204,9 @@ Ce document fournit la typologie canonique des défaillances agentiques observé
 - **Remédiation** : Dans tout test d'audit de fuite de logs par sentinelle, cibler explicitement les records du logger applicatif concerné (`[r for r in caplog.records if r.name.startswith("ankidraft.<service>")]`), ou isoler/désactiver le logger Peewee (`logging.getLogger("peewee").setLevel(logging.INFO)`). Règle inscrite dans `verification-environnement/SKILL.md` et `implement/SKILL.md`.
 
 ### T-43 : Mauvaise Résolution du Sous-Dépôt Obsidian (Wrong Nested Repository Path)
-- **Symptôme** : L'agent teste un nom de dossier erroné (`ankidraft_obsidian/`), reçoit « no such directory », puis affirme que le vault n'est pas disponible alors que `ankiforge_obsidian/` existe avec son propre historique et des tickets actifs. L'incident peut aussi se produire si le texte d'un skill collé dans le chat est périmé et que l'agent ne relit pas le fichier invoqué sur disque.
+- **Symptôme** : L'agent suit des consignes périmées qui pointent vers l'ancien nom du dossier, reçoit « no such directory », puis affirme que le vault n'est pas disponible alors que le sous-dépôt `ankidraft_obsidian/` existe avec son propre historique et des tickets actifs. L'incident peut aussi se produire si le texte d'un skill collé dans le chat n'est pas comparé à sa version physique courante.
 - **Cause racine** : Confusion entre le nom du produit et le chemin réel, renforcée par l'application d'une copie inline de compétence sans comparaison avec sa source physique courante.
-- **Remédiation** : Lire le `SKILL.md` au chemin exact invoqué, puis résoudre la racine par `git -C ankiforge_obsidian rev-parse --show-toplevel` et contrôler le statut du dépôt. Ne jamais conclure à l'absence du vault à partir d'un chemin non vérifié ni privilégier une copie inline périmée. Règle inscrite dans `implement/SKILL.md`, `obsidian-vault/SKILL.md` et `proposer-commits/SKILL.md`.
+- **Remédiation** : Lire le `SKILL.md` au chemin exact invoqué, puis résoudre la racine par `git -C ankidraft_obsidian rev-parse --show-toplevel` et contrôler le statut du dépôt. Ne jamais conclure à l'absence du vault à partir d'un chemin non vérifié ni privilégier une copie inline périmée. Règle inscrite dans `implement/SKILL.md`, `obsidian-vault/SKILL.md` et `proposer-commits/SKILL.md`.
 
 ### T-44 : Parité MCP Validée Uniquement sur le Singleton (Singleton-Copy Parity Blindness)
 - **Symptôme** : Un refactor de registrars MCP passe les assertions de cardinalité sur l'instance globale, mais les registres d'un `MCPServer` neuf ne sont jamais exécutés ou une resource utilise la closure du singleton. Une façade paresseuse peut aussi exposer des noms de prompts protocole qui ne sont pas des attributs Python.
@@ -259,7 +259,7 @@ Lorsqu'un incident survient, appliquer la règle suivante :
 | Hallucination d'icône dans un ticket (`T-34`) | Validation préalable contre `src/ressources/icons_manifest.txt` | `implement/SKILL.md`, `ui-pyside6-design/SKILL.md` |
 | Caractères slash dans les titres Obsidian (`T-35`) | Bannir `/` et `:` des noms de fichiers de tickets et wikilinks | `obsidian-vault/SKILL.md`, `to-tickets/SKILL.md` |
 | Faux positif de fuite sur requêtes SQL Peewee (`T-36`) | Filtrer sur le logger applicatif `ankidraft.*` en test de sentinelle caplog | `verification-environnement/SKILL.md`, `implement/SKILL.md` |
-| Mauvaise résolution du chemin du vault sous-dépôt (`T-43`) | Vérifier `git -C ankiforge_obsidian rev-parse --show-toplevel` avant de conclure à son absence | `implement/SKILL.md`, `obsidian-vault/SKILL.md`, `proposer-commits/SKILL.md` |
+| Mauvaise résolution du chemin du vault sous-dépôt (`T-43`) | Vérifier `git -C ankidraft_obsidian rev-parse --show-toplevel` avant de conclure à son absence | `implement/SKILL.md`, `obsidian-vault/SKILL.md`, `proposer-commits/SKILL.md` |
 | Parité MCP mesurée seulement sur le singleton (`T-44`) | Tester un MCPServer vierge, le binding des resources et les imports de façade | `code-review/SKILL.md` |
 | Mode exécutable modifié au remplacement (`T-45`) | Contrôler `git diff --summary` avant commit et préserver les modes | `proposer-commits/SKILL.md` |
 | Nouvelle famille d'erreurs récurrente (≥ 3 occurrences) | Admission d'un nouveau skill spécialisé ou script d'audit | `.agents/skills/<nouveau-skill>/` |

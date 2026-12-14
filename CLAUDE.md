@@ -158,4 +158,4 @@ L'agent ne doit **JAMAIS** exécuter de `git commit` ou `git push` de manière a
 
 ## Référence des Compétences Agentiques & Suivi des Tâches
 - Le parc de compétences du projet réside sous `.agents/skills/` et respecte le standard `agentskills.io`.
-- Le suivi des tâches et tickets est géré dans le vault Obsidian local `ankiforge_obsidian/` (`Tickets/`, `Avancement du projet.md`) avec la règle stricte d'interaction atomique en passe unique (One-shot pass anti-boucle).
+- Le suivi des tâches et tickets est géré dans le vault Obsidian local `ankidraft_obsidian/` (`Tickets/`, `Avancement du projet.md`) avec la règle stricte d'interaction atomique en passe unique (One-shot pass anti-boucle).

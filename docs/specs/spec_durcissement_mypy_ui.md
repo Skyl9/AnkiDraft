@@ -1,6 +1,6 @@
 # Spécification Technique — Durcissement Progressif du Typage Strict `mypy` sur `ankidraft.ui.*`
 
-> **Ticket source :** `ankiforge_obsidian/Tickets/ticket-actif/Qualite - Durcissement Progressif Mypy sur l UI.md`  
+> **Ticket source :** `ankidraft_obsidian/Tickets/ticket-actif/Qualite - Durcissement Progressif Mypy sur l UI.md`<br>
 > **Portée :** `pyproject.toml`, `src/ankidraft/ui/**`, annotations de modèles Peewee dans `src/ankidraft/database/models/`, et tests UI associés (`tests/ui/`).  
 > **État de référence mesuré le 2026-12-06 :** `mypy src/ankidraft` retourne `0` erreur avec l'override actuel ; sans l'override `ankidraft.ui.*`, `mypy` relève **636 erreurs** sur **97 des 318 fichiers** de `src/ankidraft/ui/` (**221 fichiers, soit 69,5 %, sont déjà conformes à 100 %**).
 

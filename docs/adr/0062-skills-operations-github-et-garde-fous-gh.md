@@ -12,7 +12,7 @@
 Jusqu'ici, les compétences agentiques d'AnkiDraft couvraient exclusivement les opérations Git locales (`proposer-commits`, `resolving-merge-conflicts`), l'audit statique des workflows (`.github/workflows/` via `audit-tests-ci` et `audit-dependances`) et le suivi interne dans Obsidian (`obsidian-vault`, `triage`).
 
 Avec l'installation et l'authentification de GitHub CLI (`gh` sous `/opt/homebrew/bin/gh`, compte `Skyl9`), il devient possible d'observer et de piloter le dépôt distant `Skyl9/AnkiDraft` (workflows CI/CD, releases multi-OS Nuitka, Pull Requests, GitHub Issues externes, secrets et protections de branches). Toutefois, ouvrir des opérations distantes sans cadrage expose à quatre risques :
-1. **Dérive du backlog** : création de tickets internes en double entre `ankiforge_obsidian/` et GitHub Issues.
+1. **Dérive du backlog** : création de tickets internes en double entre `ankidraft_obsidian/` et GitHub Issues.
 2. **Releases incohérentes ou prématurées** : déclenchement de `release.yml` sans alignement entre `pyproject.toml`, `CHANGELOG.md` (`script/prepare_release_notes.py`) et la CI sur `master`.
 3. **Mutations distantes non approuvées** : fusion de PR, relance ou annulation de runs, modification de secrets/protections sans validation explicite.
 4. **Inflation de contexte et collisions de triggers** : un skill monolithique dépasserait le plafond de 150 lignes (`gouvernance-skills`) et entrerait en conflit avec les skills Git/CI locaux.
@@ -42,7 +42,7 @@ Plutôt qu'un monolithe `github-ops` ou quatre micro-skills émiettés, le péri
 - `github-repo-collab` : cycle des Pull Requests et branches, gestion des GitHub Issues externes et administration du dépôt (secrets, variables, protections de branches).
 
 ### 2. Séparation Stricte Obsidian vs GitHub Issues Externes
-- Le vault `ankiforge_obsidian/` demeure l'**unique source de vérité** du backlog interne (`obsidian-vault`, `triage`).
+- Le vault `ankidraft_obsidian/` demeure l'**unique source de vérité** du backlog interne (`obsidian-vault`, `triage`).
 - Les GitHub Issues manipulées par `github-repo-collab` sont strictement réservées aux **retours externes et publics** sur `Skyl9/AnkiDraft`, sans jamais dupliquer ni remplacer les tickets internes.
 
 ### 3. Politique d'Autonomie : Lecture Libre, Mutation Confirmée

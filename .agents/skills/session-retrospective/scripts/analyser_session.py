@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Script d'assistance pour le skill session-retrospective.
 
-Analyse l'état de l'arbre de travail Git (repo racine et sous-repo ankiforge_obsidian),
+Analyse l'état de l'arbre de travail Git (repo racine et sous-repo ankidraft_obsidian),
 vérifie l'absence de modifications concurrentes non synchronisées et contrôle les garde-fous.
 """
 
@@ -43,7 +43,7 @@ def check_git_status(path: Path, repo_label: str) -> bool:
 
 def main() -> int:
     repo_root = Path(__file__).resolve().parents[4]
-    obsidian_root = repo_root / "ankiforge_obsidian"
+    obsidian_root = repo_root / "ankidraft_obsidian"
 
     _print("============================================================")
     _print("🔍 Rétrospective de Session — Diagnostic de l'Espace de Travail")

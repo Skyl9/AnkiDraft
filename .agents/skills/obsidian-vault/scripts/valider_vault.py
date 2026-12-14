@@ -7,7 +7,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4] / "ankiforge_obsidian"
+ROOT = Path(__file__).resolve().parents[4] / "ankidraft_obsidian"
 BOARD = ROOT / "Avancement du projet.md"
 REGISTER = ROOT / "Archives - Tickets Terminés.md"
 ROLE_RE = re.compile(

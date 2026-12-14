@@ -24,7 +24,7 @@ Accepté
    - **`modeles-cartes-jinja`** : cycle de vie `NoteTypeModel`, atelier de styles Jinja2/HTML/CSS, occlusions et linter Wozniak des 20 règles.
 6. **Flux d'ingénierie AnkiDraft & Intégration native Obsidian** :
    - Le routeur et l'installateur de flux sont baptisés **`ask-forge`** et **`setup-forge-workflow`**.
-   - Suppression totale des artefacts éphémères non versionnés (`.scratch/`) dans les compétences de flux au profit direct des tickets Obsidian sous `ankiforge_obsidian/Tickets/` et du Kanban `Avancement du projet.md`.
+   - Suppression totale des artefacts éphémères non versionnés (`.scratch/`) dans les compétences de flux au profit direct des tickets Obsidian sous `ankidraft_obsidian/Tickets/` et du Kanban `Avancement du projet.md`.
    - Application stricte de la **règle anti-boucle** (one-shot pass) : un agent lit et écrit dans Obsidian de manière atomique, sans jamais relire circulairement une note qu'il vient de créer ou mettre à jour.
 7. **Règle absolue de restitution francophone** : Retenu. Bien que les spécifications des compétences de flux puissent employer une terminologie en anglais pour la compatibilité avec les standards internationaux, toute interaction, rapport d'analyse, message d'étape et proposition de commit doit être restitué en **français**.
 

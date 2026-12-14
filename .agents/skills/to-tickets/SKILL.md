@@ -1,7 +1,7 @@
 ---
 name: to-tickets
 description: >-
-  Découpe un plan, une spécification ou une discussion en tickets traceurs verticaux avec dépendances de blocage, publiés directement dans le vault Obsidian (ankiforge_obsidian/Tickets/) et positionnés sur le Kanban Avancement du projet.md.
+  Découpe un plan, une spécification ou une discussion en tickets traceurs verticaux avec dépendances de blocage, publiés directement dans le vault Obsidian (ankidraft_obsidian/Tickets/) et positionnés sur le Kanban Avancement du projet.md.
   Use when the user asks to "to-tickets", "découper en tickets", "créer les tickets", "découper en tâches", or wants to slice a plan into tracer-bullet issues for Obsidian.
   When NOT to use: Do not use for writing a single high-level spec without ticket breakdown (use to-spec).
 disable-model-invocation: true
@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 Découpe un plan, une spécification ou un fil de conception en **tickets traceurs verticaux** (tracer bullets), chacun déclarant ses dépendances de blocage mutuelles.
 
-Le gestionnaire de tickets cible exclusif est le vault **Obsidian** (`ankiforge_obsidian/Tickets/` et `ankiforge_obsidian/Avancement du projet.md`).
+Le gestionnaire de tickets cible exclusif est le vault **Obsidian** (`ankidraft_obsidian/Tickets/` et `ankidraft_obsidian/Avancement du projet.md`).
 
 ## Processus de découpage
 
@@ -50,7 +50,7 @@ Présenter la liste ordonnée des tickets proposés :
 ### 4. Publication directe dans le Vault Obsidian
 Une fois validé, publier chaque ticket **directement** dans le vault Obsidian selon le format canonique :
 
-1. **Création de la note de ticket** : `ankiforge_obsidian/Tickets/<Type> - <Titre>.md`
+1. **Création de la note de ticket** : `ankidraft_obsidian/Tickets/<Type> - <Titre>.md`
    ```markdown
    # <Type> — <Titre Explicite>
 
